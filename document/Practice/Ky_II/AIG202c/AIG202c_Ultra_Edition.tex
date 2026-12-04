@@ -3821,26 +3821,25 @@ Lưu ý/Khái niệm cần nhớ: Clarity trong Prompt Engineering = Rõ ràng, 
 \choice{B}{Difficulty in generating prompts automatically using AI algorithms}
 \choice{C}{Lack of available tools and resources for prompt engineering}
 \choice{D}{Difficulty in training models using only prompts that produce desired responses}
-\answer{D}
+\answer{C}
 \confidence{high}
-\evidence{Prompt Engineering KHÔNG PHẢI là quá trình huấn luyện mô hình (training models), mà là kỹ thuật tương tác với mô hình đã huấn luyện sẵn. Do đó 'Khó khăn trong việc huấn luyện mô hình...' không phải là thách thức của prompt engineering.}
-\sources{Stanford CS224N: Natural Language Processing with Deep Learning; Prompt Engineering Fundamentals}
-\explain{Hướng giải: Xác định thách thức KHÔNG liên quan đến Kỹ nghệ câu lệnh (Prompt Engineering).
+\evidence{Theo tài liệu học phần IBM Generative AI: Prompt Engineering Basics (AIG202c), hiện có rất nhiều công cụ, thư viện mẫu prompt, hướng dẫn chính thức và tài nguyên cộng đồng hỗ trợ kỹ nghệ câu lệnh (như IBM watsonx Prompt Lab, PromptPerfect, Spellbook, tài liệu OpenAI/Anthropic), nên "Lack of available tools and resources for prompt engineering" (thiếu công cụ và tài nguyên) KHÔNG phải là một thách thức đặc trưng của prompt engineering.}
+\sources{IBM SkillsBuild / Coursera: Generative AI: Prompt Engineering Basics — Prompt Engineering Tools & Challenges}
+\explain{Hướng giải: Xác định phương án KHÔNG phải là thách thức tiềm ẩn (NOT a potential challenge) gắn liền với Kỹ nghệ câu lệnh (Prompt Engineering).
 
 Các bước phân tích:
-1. Phân biệt rõ: 'Huấn luyện mô hình' (Model Training) là quá trình cập nhật trọng số nơ-ron bằng dữ liệu lớn và thuật toán lan truyền ngược (backpropagation).
-2. Prompt Engineering chỉ diễn ra ở giai đoạn suy luận (Inference time), hoàn toàn không huấn luyện hay thay đổi trọng số của mô hình.
-3. Do đó, 'Difficulty in training models using only prompts...' là một phát biểu sai bản chất, không phải thách thức của prompt engineering.
+1. Hệ sinh thái công cụ và tài nguyên dành cho Prompt Engineering hiện nay rất phong phú và dễ tiếp cận: từ các nền tảng trực quan như IBM watsonx Prompt Lab, OpenAI Playground, PromptPerfect, cho đến hàng loạt thư viện prompt mẫu và tài liệu hướng dẫn miễn phí từ nhà cung cấp mô hình và cộng đồng.
+2. Do đó, **"Lack of available tools and resources for prompt engineering"** (Thiếu hụt công cụ và tài nguyên — Phương án **C**) KHÔNG phải là một thách thức thực sự của lĩnh vực này.
 
-Kiểm tra: Các thách thức thực tế của prompt engineering là: khó kiểm soát tính ngẫu nhiên của đầu ra (A), khó tự động hóa sinh prompt hoàn hảo (B), và sự phụ thuộc vào công cụ hỗ trợ (C).
+Kiểm tra: Chọn **C. Lack of available tools and resources for prompt engineering**.
 
-Vì sao các phương án khác là thách thức thực tế:
-- A: Đúng, LLM có tính chất sinh ngẫu nhiên nên khó kiểm soát 100% kết quả.
-- B: Đúng, việc tạo prompt tự động thích ứng với mọi tác vụ là bài toán khó.
-- C: Đúng, hệ sinh thái công cụ quản trị prompt vẫn đang trong giai đoạn hoàn thiện.
+Vì sao các phương án khác là những thách thức có thật:
+- **A (Limited control over the output of AI models)**: Đúng là thách thức thực tế vì các mô hình AI tạo sinh hoạt động theo xác suất nên đầu ra vẫn có thể biến thiên, khó kiểm soát tuyệt đối dù đã thiết kế prompt cẩn thận.
+- **B (Difficulty in generating prompts automatically using AI algorithms)**: Việc tự động tạo ra các prompt tối ưu cho mọi ngữ cảnh bằng thuật toán AI là bài toán phức tạp trong thực tế.
+- **D (Difficulty in training models using only prompts that produce desired responses)**: Việc tinh chỉnh/định hướng hành vi mô hình chỉ dựa vào các prompt tạo phản hồi mong muốn đòi hỏi nhiều thử nghiệm lặp đi lặp lại và có giới hạn nhất định.
 
-Lưu ý/Khái niệm cần nhớ: Prompt Engineering hoàn toàn tách biệt với Model Training.}
-\vocab{Inference Time | Thời điểm suy luận | Giai đoạn mô hình AI sử dụng tri thức đã học để dự đoán mà không cập nhật trọng số}
+Lưu ý/Khái niệm cần nhớ: Công cụ và tài nguyên hỗ trợ Prompt Engineering rất đa dạng và sẵn có — thách thức thực sự nằm ở việc kiểm soát tính ngẫu nhiên của đầu ra mô hình và thiết kế/tự động hóa câu lệnh hiệu quả.}
+\vocab{Prompt Engineering Tools | Công cụ kỹ nghệ câu lệnh | Các nền tảng và tài nguyên hỗ trợ viết, kiểm thử, tối ưu hóa và quản lý prompt cho AI tạo sinh}
 \end{question}
 
 % ==============================================================================
