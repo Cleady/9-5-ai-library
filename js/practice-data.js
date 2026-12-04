@@ -31531,7 +31531,7 @@
     {
       "id": 70070,
       "quizId": 801,
-      "text": "After you uploaded your document, and it has finished processing. You click on the \"Search\" tag, what are the Wo search option in which you can extract useful information extracted from your document?",
+      "text": "After you uploaded your document, and it has finished processing. You click on the \"Search\" tab, what are the two search options in which you can extract useful information from your document?",
       "options": [
         "Use the English Language",
         "Use natural language",
