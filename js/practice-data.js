@@ -31202,7 +31202,7 @@
         "Relies on providing the machine learning algorithm human-labeled data - the more samples you provide, the more precise the algorithm becomes in classifying new data",
         "Relies on providing the machine learning algorithm with a set of rules and constraints and letting it learn how to achieve its goals"
       ],
-      "correctIndex": 1,
+      "correctIndex": 2,
       "explanation": "Hướng giải: Xác định thuộc tính bản chất của Học có giám sát (Supervised Learning).\n\nCác bước phân tích:\n1. Học có giám sát là mô hình học từ các cặp dữ liệu vào - ra \\((x_i, y_i)\\), trong đó \\(y_i\\) là nhãn (label) do con người hoặc hệ thống gán từ trước.\n2. Mục tiêu là học hàm số \\(f(X) \\to Y\\) để dự đoán nhãn cho các dữ liệu mới.\n\nKiểm tra: Đối lập với Unsupervised Learning (học không giám sát - dữ liệu không có nhãn) và Reinforcement Learning (học qua phần thưởng/phạt).\n\nVì sao các phương án khác sai:\n- Dữ liệu không có nhãn (Unlabeled data) là của Unsupervised Learning.\n- Phần thưởng môi trường (Rewards) là của Reinforcement Learning.\n\nLưu ý/Khái niệm cần nhớ: Supervised Learning = Input Data + Correct Labels.\n\n**Thuật ngữ**: Supervised Learning | Học có giám sát | Phương pháp học máy mà thuật toán được huấn luyện trên dữ liệu đã gán nhãn\n\nXuất hiện trong: Q15.webp"
     },
     {
