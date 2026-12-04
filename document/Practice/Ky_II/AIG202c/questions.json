@@ -1,6 +1,6 @@
 {
   "subject": "AIG202c",
-  "updatedAt": "2026-12-04T08:34:00.186Z",
+  "updatedAt": "2026-12-04T08:35:49.754Z",
   "totalQuizzes": 4,
   "totalQuestions": 190,
   "quizzes": [
@@ -648,8 +648,8 @@
         "Customers not being aware that they are interacting with a chatbot on a company website.",
         "AI systems in call centers providing context sensitive assistance to staff."
       ],
-      "correctIndex": 2,
-      "explanation": "Hướng giải: Nhận diện tác vụ xử lý ngôn ngữ tự nhiên khi phân tích cảm xúc từ bài đăng mạng xã hội.\n\nCác bước phân tích:\n1. Dữ liệu văn bản từ bình luận khách hàng (text comments) được phân tích để xác định thái độ, cảm xúc (tích cực, tiêu cực, trung tính).\n2. Kỹ thuật này được gọi là Sentiment Analysis (Phân tích tình cảm / cảm xúc).\n\nKiểm tra: Đây là một trong những ứng dụng phổ biến nhất của NLP trong chăm sóc khách hàng và tiếp thị số.\n\nVì sao các phương án khác sai:\n- Nhận diện khuôn mặt (Face recognition) thuộc về Computer Vision.\n- Dự báo chuỗi thời gian doanh số thuộc về Time-series Regression.\n\nLưu ý/Khái niệm cần nhớ: Sentiment Analysis = Phân tích thái độ/cảm xúc từ văn bản.\n\n**Thuật ngữ**: Sentiment Analysis | Phân tích cảm xúc | Tác vụ NLP xác định thái độ tích cực, tiêu cực hoặc trung tính của văn bản\n\nXuất hiện trong: Q16.webp"
+      "correctIndex": 1,
+      "explanation": "Hướng giải: Nhận diện ví dụ điển hình của hiện tượng thiên kiến (Bias) trong hệ thống Trí tuệ nhân tạo.\n\nCác bước phân tích:\n1. Thiên kiến trong AI (AI Bias) xảy ra khi mô hình học và khuếch đại các định kiến, khuôn mẫu xã hội có sẵn trong tập dữ liệu huấn luyện, dẫn đến kết quả bất công hoặc sai lệch đối với các nhóm đối tượng khác nhau.\n2. Phương án **B** (\"Image recognition systems associating images of kitchens, shops, and laundry with women rather than men\") là ví dụ điển hình về **thiên kiến giới tính (gender bias)** khi mô hình gán nhãn hình ảnh dựa trên khuôn mẫu giới thay vì nội dung khách quan.\n\nKiểm tra: Chọn B. Image recognition systems associating images of kitchens, shops, and laundry with women rather than men.\n\nVì sao các phương án khác sai:\n- Phương án A (\"Facial recognition systems performing well for individuals of all skin tones\"): Đây là biểu hiện của hệ thống **công bằng (fair / unbiased)** vì hoạt động tốt đồng đều trên mọi tông màu da.\n- Phương án C (\"Customers not being aware that they are interacting with a chatbot...\"): Đây là vấn đề thuộc về **Tính minh bạch (AI Transparency / Disclosure)**, không phải thiên kiến (Bias).\n- Phương án D (\"AI systems in call centers providing context sensitive assistance to staff\"): Đây là ứng dụng hỗ trợ tích cực thông thường của AI, không phải ví dụ về thiên kiến.\n\nLưu ý/Khái niệm cần nhớ: AI Bias bắt nguồn từ dữ liệu huấn luyện mất cân bằng hoặc mang khuôn mẫu định kiến (ví dụ: giới tính, chủng tộc), khác với AI Transparency (sự minh bạch cho người dùng biết họ đang tương tác với AI).\n\n**Thuật ngữ**: AI Bias | Thiên kiến AI | Sự sai lệch có hệ thống và bất công trong kết quả của hệ thống AI do dữ liệu huấn luyện hoặc thiết kế thuật toán mang định kiến\n\nXuất hiện trong: Q16.webp"
     },
     {
       "id": 70047,
