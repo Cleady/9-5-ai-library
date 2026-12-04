@@ -1439,7 +1439,7 @@ Lưu ý/công thức cần nhớ:
 } else if (isEnvironmentFormat) {
   // Format JPD113 / Ultra Edition: \begin{question}{num} ... \choice{A}{...} ... \answer{...} ... \explain{...} ... \end{question}
   console.log(`    (Định dạng phát hiện: Môi trường \\begin{question} kèm \\choice / \\answer / \\explain)`);
-  const qRegex = /\\begin\{question\}\{([^}]+)\}([\s\S]*?)\\end\{question\}/g;
+  const qRegex = /\\begin\{question\}\{([^}]+)\}(?:\{[^}]*\})?([\s\S]*?)\\end\{question\}/g;
   let qm;
   while ((qm = qRegex.exec(content)) !== null) {
     const qNum = qm[1].trim();
@@ -1456,8 +1456,11 @@ Lưu ý/công thức cần nhớ:
     const source = sourceM ? sourceM[1].trim() : '';
 
     let promptRaw = '';
+    const promptM = body.match(/\\prompt\{([\s\S]*?)\}\s*(?=\\choice)/);
     const textM = body.match(/\\text\{([\s\S]*?)\}\s*(?=\\choice)/);
-    if (textM) {
+    if (promptM) {
+      promptRaw = promptM[1];
+    } else if (textM) {
       promptRaw = textM[1];
     } else {
       const beforeChoice = body.split(/\\choice/)[0];
@@ -1469,15 +1472,24 @@ Lưu ý/công thức cần nhớ:
     const choiceMatches = [...body.matchAll(/\\choice\{([A-Za-z0-9]+)\}\{([\s\S]*?)\}/g)];
     const options = choiceMatches.map(m => cleanTexWithMath(m[2]));
 
-    const ansM = body.match(/\\answer\{([A-Za-z]+)\}/i);
-    const answerLetter = ansM ? ansM[1].trim().toUpperCase() : 'A';
-    const correctIndex = answerLetter.charCodeAt(0) - 65;
-    const correctIndices = answerLetter.length > 1
-      ? answerLetter.split('').map(c => c.charCodeAt(0) - 65).filter(i => i >= 0 && i < options.length)
+    const ansM = body.match(/\\answer\{([A-Za-z,\s&]+)\}/i);
+    const answerRaw = ansM ? ansM[1].trim().toUpperCase() : 'A';
+    const letters = answerRaw.match(/[A-Z]/g) || ['A'];
+    const answerLetter = letters.join('');
+    const correctIndex = letters[0].charCodeAt(0) - 65;
+    const correctIndices = letters.length > 1
+      ? letters.map(c => c.charCodeAt(0) - 65).filter(i => i >= 0 && i < options.length)
       : undefined;
 
-    const expM = body.match(/\\explain\{([\s\S]*?)\}(?=\s*(?:\\end\{question\}|$))/);
+    const expM = body.match(/\\explain\{([\s\S]*?)\}(?=\s*(?:\\vocab\{|\\end\{question\}|$))/);
     let explanation = expM ? cleanTexWithMath(expM[1]) : '';
+    const vocabM = body.match(/\\vocab\{([\s\S]*?)\}(?=\s*(?:\\end\{question\}|$))/);
+    if (vocabM) {
+      const vocabText = cleanTexWithMath(vocabM[1]);
+      if (vocabText) {
+        explanation += `\n\n**Thuật ngữ**: ${vocabText}`;
+      }
+    }
     if (source && !explanation.includes(source)) {
       explanation += `\n\nXuất hiện trong: ${source}`;
     }

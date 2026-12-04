@@ -110,26 +110,25 @@ Lưu ý/Khái niệm cần nhớ: AI Transparency đối mặt với thách th�
 \choice{B}{Not genuinely troubling, and the concern of very few AI experts}
 \choice{C}{Something that should be the concern of every AI developer, so they can be mitigated for as AI systems are developed}
 \choice{D}{Short term and easily addressed when developing new AI systems.}
-\answer{A}
+\answer{C}
 \confidence{high}
-\evidence{Thuật toán K-Means Clustering phân chia dữ liệu thành \(K\) cụm bằng cách tối thiểu hóa khoảng cách từ các điểm tới tâm cụm (centroid) tương ứng.}
-\sources{MacQueen (1967), Some Methods for classification and Analysis of Multivariate Observations; Scikit-Learn K-Means}
-\explain{Hướng giải: Xác định mục tiêu toán học và cơ chế phân cụm của thuật toán K-Means.
+\evidence{Theo tài liệu IBM AI Foundations (AI Ethics & Trustworthy AI), các vấn đề đạo đức trong hệ thống AI (như thiên lệch dữ liệu, quyền riêng tư, tính minh bạch và trách nhiệm giải trình) phải là mối quan tâm cốt lõi của mọi nhà phát triển AI để có thể phòng ngừa và giảm thiểu (mitigate) ngay trong suốt quá trình thiết kế và phát triển hệ thống.}
+\sources{IBM SkillsBuild / Coursera: Introduction to Artificial Intelligence (AI) — AI Ethics & Governance}
+\explain{Hướng giải: Xác định quan điểm cốt lõi về đạo đức AI (AI Ethics) trong quá trình xây dựng và triển khai các hệ thống trí tuệ nhân tạo.
 
 Các bước phân tích:
-1. K-Means là thuật toán học không giám sát phân chia \(n\) quan sát thành \(K\) cụm.
-2. Mỗi quan sát thuộc về cụm có tâm (centroid) gần nhất dựa trên khoảng cách Euclidean: \[
-\min_{S} \sum_{i=1}^{K} \sum_{x \in S_i} \|x - \mu_i\|^2
-\]
+1. Các rủi ro đạo đức của AI (thiên lệch thuật toán/bias, xâm phạm quyền riêng tư, thiếu minh bạch, tác động xã hội) là những vấn đề nghiêm trọng và dài hạn, không thể xem nhẹ.
+2. Quan điểm chuẩn mực của ngành AI (đặc biệt được nhấn mạnh trong chương trình IBM AI Foundations) là mọi nhà phát triển AI (every AI developer) đều cần chủ động quan tâm đến các vấn đề đạo đức ngay từ đầu để tích hợp các biện pháp giảm thiểu rủi ro (mitigation) trong suốt vòng đời phát triển hệ thống AI ("Ethics by Design").
 
-Kiểm tra: Hàm mục tiêu của K-Means là tối thiểu hóa tổng bình phương khoảng cách trong từng cụm (Within-Cluster Sum of Squares - WCSS).
+Kiểm tra: Đối chiếu các phương án, phương án C ("Something that should be the concern of every AI developer, so they can be mitigated for as AI systems are developed") phản ánh chính xác nhất quan điểm trên.
 
 Vì sao các phương án khác sai:
-- K-Means không sử dụng siêu phẳng phân cách cực đại (đó là SVM).
-- K-Means không xây dựng cây quyết định (đó là Decision Trees).
+- Phương án A ("Something that can't be mitigated for"): Sai vì các rủi ro đạo đức AI hoàn toàn có thể và cần được giảm thiểu thông qua kiểm soát dữ liệu, kiểm toán mô hình, tăng tính giải thích (explainability) và quản trị AI.
+- Phương án B ("Not genuinely troubling, and the concern of very few AI experts"): Sai vì đạo đức AI là vấn đề đáng quan ngại thực sự và là trách nhiệm chung của toàn ngành, không phải chỉ của một nhóm nhỏ chuyên gia.
+- Phương án D ("Short term and easily addressed..."): Sai vì các thách thức đạo đức AI mang tính dài hạn, phức tạp và cần theo dõi liên tục chứ không dễ dàng giải quyết trong ngắn hạn.
 
-Lưu ý/Khái niệm cần nhớ: K-Means gán điểm dữ liệu vào tâm cụm gần nhất dựa trên khoảng cách hình học.}
-\vocab{Centroid | Tâm cụm | Điểm trung tâm đại diện cho một cụm trong thuật toán phân cụm K-Means}
+Lưu ý/Khái niệm cần nhớ: Ethics by Design — Đạo đức AI phải là mối quan tâm thường trực của mọi nhà phát triển để chủ động phòng ngừa và giảm thiểu rủi ro ngay khi xây dựng hệ thống.}
+\vocab{AI Ethics | Đạo đức AI | Tập hợp các nguyên tắc đạo đức nhằm đảm bảo hệ thống AI được phát triển công bằng, minh bạch, an toàn và có trách nhiệm}
 \end{question}
 
 % ==============================================================================

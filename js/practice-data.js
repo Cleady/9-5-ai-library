@@ -30658,8 +30658,8 @@
         "Something that should be the concern of every AI developer, so they can be mitigated for as AI systems are developed",
         "Short term and easily addressed when developing new AI systems."
       ],
-      "correctIndex": 0,
-      "explanation": "Hướng giải: Xác định mục tiêu toán học và cơ chế phân cụm của thuật toán K-Means.\n\nCác bước phân tích:\n1. K-Means là thuật toán học không giám sát phân chia \\(n\\) quan sát thành \\(K\\) cụm.\n2. Mỗi quan sát thuộc về cụm có tâm (centroid) gần nhất dựa trên khoảng cách Euclidean: \\(\\min_{S} \\sum_{i=1}^{K} \\sum_{x \\in S_i} \\|x - \\mu_i\\|^2\\)\n\nKiểm tra: Hàm mục tiêu của K-Means là tối thiểu hóa tổng bình phương khoảng cách trong từng cụm (Within-Cluster Sum of Squares - WCSS).\n\nVì sao các phương án khác sai:\n- K-Means không sử dụng siêu phẳng phân cách cực đại (đó là SVM).\n- K-Means không xây dựng cây quyết định (đó là Decision Trees).\n\nLưu ý/Khái niệm cần nhớ: K-Means gán điểm dữ liệu vào tâm cụm gần nhất dựa trên khoảng cách hình học.\n\n**Thuật ngữ**: Centroid | Tâm cụm | Điểm trung tâm đại diện cho một cụm trong thuật toán phân cụm K-Means\n\nXuất hiện trong: AIG202c_-_SP_2025_-_FE_3755_7.webp"
+      "correctIndex": 2,
+      "explanation": "Hướng giải: Xác định quan điểm cốt lõi về đạo đức AI (AI Ethics) trong quá trình xây dựng và triển khai các hệ thống trí tuệ nhân tạo.\n\nCác bước phân tích:\n1. Các rủi ro đạo đức của AI (thiên lệch thuật toán/bias, xâm phạm quyền riêng tư, thiếu minh bạch, tác động xã hội) là những vấn đề nghiêm trọng và dài hạn, không thể xem nhẹ.\n2. Quan điểm chuẩn mực của ngành AI (đặc biệt được nhấn mạnh trong chương trình IBM AI Foundations) là mọi nhà phát triển AI (every AI developer) đều cần chủ động quan tâm đến các vấn đề đạo đức ngay từ đầu để tích hợp các biện pháp giảm thiểu rủi ro (mitigation) trong suốt vòng đời phát triển hệ thống AI (\"Ethics by Design\").\n\nKiểm tra: Đối chiếu các phương án, phương án C (\"Something that should be the concern of every AI developer, so they can be mitigated for as AI systems are developed\") phản ánh chính xác nhất quan điểm trên.\n\nVì sao các phương án khác sai:\n- Phương án A (\"Something that can't be mitigated for\"): Sai vì các rủi ro đạo đức AI hoàn toàn có thể và cần được giảm thiểu thông qua kiểm soát dữ liệu, kiểm toán mô hình, tăng tính giải thích (explainability) và quản trị AI.\n- Phương án B (\"Not genuinely troubling, and the concern of very few AI experts\"): Sai vì đạo đức AI là vấn đề đáng quan ngại thực sự và là trách nhiệm chung của toàn ngành, không phải chỉ của một nhóm nhỏ chuyên gia.\n- Phương án D (\"Short term and easily addressed...\"): Sai vì các thách thức đạo đức AI mang tính dài hạn, phức tạp và cần theo dõi liên tục chứ không dễ dàng giải quyết trong ngắn hạn.\n\nLưu ý/Khái niệm cần nhớ: Ethics by Design — Đạo đức AI phải là mối quan tâm thường trực của mọi nhà phát triển để chủ động phòng ngừa và giảm thiểu rủi ro ngay khi xây dựng hệ thống.\n\n**Thuật ngữ**: AI Ethics | Đạo đức AI | Tập hợp các nguyên tắc đạo đức nhằm đảm bảo hệ thống AI được phát triển công bằng, minh bạch, an toàn và có trách nhiệm\n\nXuất hiện trong: AIG202c_-_SP_2025_-_FE_3755_7.webp"
     },
     {
       "id": 70005,
@@ -31011,7 +31011,12 @@
         "It uses intelligent agents that interact with the environment and make decisions to reach a specific goals."
       ],
       "correctIndex": 1,
-      "explanation": "Hướng giải: Xác định hai đặc điểm cốt lõi cấu thành nên khái niệm Trí tuệ nhân tạo (AI).\n\nCác bước phân tích:\n1. Phương án B phản ánh định nghĩa nhận thức: AI sử dụng các hệ thống mô phỏng chức năng nhận thức của con người như tư duy, suy luận, học hỏi và giải quyết vấn đề.\n2. Phương án E phản ánh định nghĩa tác tử (agent-based definition): AI được xây dựng dưới dạng các tác tử thông minh quan sát môi trường qua cảm biến và hành động qua bộ phận tác động để đạt mục tiêu.\n\nKiểm tra: Đối chiếu với giáo trình chuẩn AI: A Modern Approach, 2 trụ cột định nghĩa AI là 'Hệ thống tư duy/hành động như con người' và 'Tác tử hành động hợp lý (Rational Agents)'.\n\nVì sao các phương án khác sai:\n- Phương án A sai vì đây là định nghĩa về công nghệ mạng linh hoạt (Agile Network Technology), không phải AI.\n- Phương án C sai vì đây là khái niệm về Mạng điều khiển dựa trên mục đích (Intent-Based Networking - IBN).\n- Phương án D là định nghĩa riêng của Học máy (Machine Learning), hẹp hơn so với khái niệm tổng thể của AI.\n\nLưu ý/Khái niệm cần nhớ: AI bao gồm mô phỏng nhận thức con người và kiến trúc tác tử thông minh tương tác môi trường.\n\n**Thuật ngữ**: Intelligent Agent | Tác tử thông minh | Thực thể nhận thức môi trường và hành động để tối ưu hóa mục tiêu\n\nXuất hiện trong: Q13.webp"
+      "explanation": "**Đáp án đúng**: B & E\n\nHướng giải: Xác định hai đặc điểm cốt lõi cấu thành nên khái niệm Trí tuệ nhân tạo (AI).\n\nCác bước phân tích:\n1. Phương án B phản ánh định nghĩa nhận thức: AI sử dụng các hệ thống mô phỏng chức năng nhận thức của con người như tư duy, suy luận, học hỏi và giải quyết vấn đề.\n2. Phương án E phản ánh định nghĩa tác tử (agent-based definition): AI được xây dựng dưới dạng các tác tử thông minh quan sát môi trường qua cảm biến và hành động qua bộ phận tác động để đạt mục tiêu.\n\nKiểm tra: Đối chiếu với giáo trình chuẩn AI: A Modern Approach, 2 trụ cột định nghĩa AI là 'Hệ thống tư duy/hành động như con người' và 'Tác tử hành động hợp lý (Rational Agents)'.\n\nVì sao các phương án khác sai:\n- Phương án A sai vì đây là định nghĩa về công nghệ mạng linh hoạt (Agile Network Technology), không phải AI.\n- Phương án C sai vì đây là khái niệm về Mạng điều khiển dựa trên mục đích (Intent-Based Networking - IBN).\n- Phương án D là định nghĩa riêng của Học máy (Machine Learning), hẹp hơn so với khái niệm tổng thể của AI.\n\nLưu ý/Khái niệm cần nhớ: AI bao gồm mô phỏng nhận thức con người và kiến trúc tác tử thông minh tương tác môi trường.\n\n**Thuật ngữ**: Intelligent Agent | Tác tử thông minh | Thực thể nhận thức môi trường và hành động để tối ưu hóa mục tiêu\n\nXuất hiện trong: Q13.webp",
+      "correctIndices": [
+        1,
+        4
+      ],
+      "multiple": true
     },
     {
       "id": 70032,
@@ -31257,7 +31262,12 @@
         "Use unnatural language"
       ],
       "correctIndex": 1,
-      "explanation": "Hướng giải: Xác định hai cơ chế tìm kiếm trong công cụ phân tích tài liệu IBM Watson Discovery.\n\nCác bước phân tích:\n1. IBM Watson Discovery cho phép người dùng tìm kiếm thông tin theo 2 phương thức chính:\n - Natural Language Query (Phương án B): Nhập câu hỏi bình thường bằng ngôn ngữ tự nhiên (ví dụ: 'What is the refund policy?').\n - Discovery Query Language (Phương án C): Sử dụng cú pháp truy vấn có cấu trúc đặc biệt của Discovery (DQL) để lọc chính xác theo các trường, thực thể hoặc quan hệ.\n\nKiểm tra: Trong tài liệu chính thức của IBM Watson Discovery, giao diện tìm kiếm chỉ có 2 chế độ này.\n\nVì sao các phương án khác sai:\n- A (Use the English Language): Không phải là tên một tùy chọn tìm kiếm kỹ thuật trong giao diện Discovery.\n- D (Use unnatural language): Phương án vô nghĩa, được tạo ra làm bẫy.\n\nLưu ý/Khái niệm cần nhớ: Watson Discovery hỗ trợ 2 chế độ tìm kiếm: Natural Language và Discovery Query Language (DQL).\n\n**Thuật ngữ**: Discovery Query Language (DQL) | Ngôn ngữ truy vấn Discovery | Cú pháp truy vấn chuyên dụng của IBM Watson để tìm kiếm dữ liệu có cấu trúc\n\nXuất hiện trong: Q30.webp"
+      "explanation": "**Đáp án đúng**: B & C\n\nHướng giải: Xác định hai cơ chế tìm kiếm trong công cụ phân tích tài liệu IBM Watson Discovery.\n\nCác bước phân tích:\n1. IBM Watson Discovery cho phép người dùng tìm kiếm thông tin theo 2 phương thức chính:\n - Natural Language Query (Phương án B): Nhập câu hỏi bình thường bằng ngôn ngữ tự nhiên (ví dụ: 'What is the refund policy?').\n - Discovery Query Language (Phương án C): Sử dụng cú pháp truy vấn có cấu trúc đặc biệt của Discovery (DQL) để lọc chính xác theo các trường, thực thể hoặc quan hệ.\n\nKiểm tra: Trong tài liệu chính thức của IBM Watson Discovery, giao diện tìm kiếm chỉ có 2 chế độ này.\n\nVì sao các phương án khác sai:\n- A (Use the English Language): Không phải là tên một tùy chọn tìm kiếm kỹ thuật trong giao diện Discovery.\n- D (Use unnatural language): Phương án vô nghĩa, được tạo ra làm bẫy.\n\nLưu ý/Khái niệm cần nhớ: Watson Discovery hỗ trợ 2 chế độ tìm kiếm: Natural Language và Discovery Query Language (DQL).\n\n**Thuật ngữ**: Discovery Query Language (DQL) | Ngôn ngữ truy vấn Discovery | Cú pháp truy vấn chuyên dụng của IBM Watson để tìm kiếm dữ liệu có cấu trúc\n\nXuất hiện trong: Q30.webp",
+      "correctIndices": [
+        1,
+        2
+      ],
+      "multiple": true
     },
     {
       "id": 70051,
@@ -31517,7 +31527,12 @@
         "Use unnatural language"
       ],
       "correctIndex": 1,
-      "explanation": "Hướng giải: Xác định hai cơ chế tìm kiếm tài liệu trong IBM Watson Discovery (câu hỏi tương tự UQ030).\n\nCác bước phân tích:\n1. Watson Discovery cho phép tìm kiếm linh hoạt:\n - Natural language: Nhập truy vấn tự nhiên như trò chuyện hàng ngày.\n - Discovery Query Language: Cú pháp lọc dữ liệu theo trường JSON có cấu trúc.\n\nKiểm tra: Đây là cặp lựa chọn tiêu chuẩn trong giao diện Discovery.\n\nVì sao các phương án khác sai:\n- A & D: Không phải tên chế độ tìm kiếm của công cụ.\n\nLưu ý/Khái niệm cần nhớ: Watson Discovery hỗ trợ Natural language và Discovery Query Language (DQL).\n\n**Thuật ngữ**: Discovery Query Language (DQL) | Ngôn ngữ truy vấn Discovery | Cú pháp truy vấn chuyên dụng của IBM Watson\n\nXuất hiện trong: Q25.jpg"
+      "explanation": "**Đáp án đúng**: B & C\n\nHướng giải: Xác định hai cơ chế tìm kiếm tài liệu trong IBM Watson Discovery (câu hỏi tương tự UQ030).\n\nCác bước phân tích:\n1. Watson Discovery cho phép tìm kiếm linh hoạt:\n - Natural language: Nhập truy vấn tự nhiên như trò chuyện hàng ngày.\n - Discovery Query Language: Cú pháp lọc dữ liệu theo trường JSON có cấu trúc.\n\nKiểm tra: Đây là cặp lựa chọn tiêu chuẩn trong giao diện Discovery.\n\nVì sao các phương án khác sai:\n- A & D: Không phải tên chế độ tìm kiếm của công cụ.\n\nLưu ý/Khái niệm cần nhớ: Watson Discovery hỗ trợ Natural language và Discovery Query Language (DQL).\n\n**Thuật ngữ**: Discovery Query Language (DQL) | Ngôn ngữ truy vấn Discovery | Cú pháp truy vấn chuyên dụng của IBM Watson\n\nXuất hiện trong: Q25.jpg",
+      "correctIndices": [
+        1,
+        2
+      ],
+      "multiple": true
     },
     {
       "id": 70071,
@@ -31919,7 +31934,12 @@
         "Clarity ensures the prompt is lengthy"
       ],
       "correctIndex": 1,
-      "explanation": "Hướng giải: Xác định hai lý do tại sao tính rõ ràng (Clarity) lại mang tính sống còn khi viết prompt cho GenAI.\n\nCác bước phân tích:\n1. Mô hình ngôn ngữ phụ thuộc hoàn toàn vào ngữ cảnh được cung cấp trong câu lệnh.\n2. Sự rõ ràng giúp:\n - (B) Mô hình hiểu chính xác mục tiêu của bài toán, từ đó kích hoạt đúng không gian tri thức và sinh ra câu trả lời có tính liên quan cao (relevant responses).\n - (D) Tránh được sự mơ hồ (ambiguity), hạn chế nguy cơ mô hình suy diễn sai lệch hoặc bịa đặt thông tin (hallucination).\n\nKiểm tra: Nguyên tắc số 1 trong tài liệu hướng dẫn của OpenAI và Anthropic luôn là: 'Be clear and specific'.\n\nVì sao các phương án khác sai:\n- A: Rõ ràng không làm prompt kém hấp dẫn, ngược lại giúp tăng tính hiệu quả.\n- C: Các phương án gây nhiễu khác trái ngược với mục tiêu giao tiếp rõ ràng.\n\nLưu ý/Khái niệm cần nhớ: Clarity = Hiểu đúng tác vụ + Triệt tiêu sự mơ hồ.\n\n**Thuật ngữ**: Clarity in Prompting | Tính rõ ràng trong câu lệnh | Việc sử dụng ngôn từ minh bạch, chính xác và không gây hiểu lầm trong prompt\n\nXuất hiện trong: AIG202c_-_SP_2025_-_FE_3755_18.webp"
+      "explanation": "**Đáp án đúng**: B & D\n\nHướng giải: Xác định hai lý do tại sao tính rõ ràng (Clarity) lại mang tính sống còn khi viết prompt cho GenAI.\n\nCác bước phân tích:\n1. Mô hình ngôn ngữ phụ thuộc hoàn toàn vào ngữ cảnh được cung cấp trong câu lệnh.\n2. Sự rõ ràng giúp:\n - (B) Mô hình hiểu chính xác mục tiêu của bài toán, từ đó kích hoạt đúng không gian tri thức và sinh ra câu trả lời có tính liên quan cao (relevant responses).\n - (D) Tránh được sự mơ hồ (ambiguity), hạn chế nguy cơ mô hình suy diễn sai lệch hoặc bịa đặt thông tin (hallucination).\n\nKiểm tra: Nguyên tắc số 1 trong tài liệu hướng dẫn của OpenAI và Anthropic luôn là: 'Be clear and specific'.\n\nVì sao các phương án khác sai:\n- A: Rõ ràng không làm prompt kém hấp dẫn, ngược lại giúp tăng tính hiệu quả.\n- C: Các phương án gây nhiễu khác trái ngược với mục tiêu giao tiếp rõ ràng.\n\nLưu ý/Khái niệm cần nhớ: Clarity = Hiểu đúng tác vụ + Triệt tiêu sự mơ hồ.\n\n**Thuật ngữ**: Clarity in Prompting | Tính rõ ràng trong câu lệnh | Việc sử dụng ngôn từ minh bạch, chính xác và không gây hiểu lầm trong prompt\n\nXuất hiện trong: AIG202c_-_SP_2025_-_FE_3755_18.webp",
+      "correctIndices": [
+        1,
+        3
+      ],
+      "multiple": true
     },
     {
       "id": 70102,
@@ -32114,7 +32134,12 @@
         "Analyzing responses from the generative AI model"
       ],
       "correctIndex": 1,
-      "explanation": "Hướng giải: Xác định hai bước đầu tiên trong quy trình xây dựng prompt có cấu trúc tốt.\n\nCác bước phân tích:\n1. Quy trình Prompt Engineering chuẩn mực gồm các bước tuần tự:\n - Bước 1: Defining the goal (Xác định mục tiêu: Ta muốn mô hình làm gì, giải quyết bài toán nào, định dạng mong muốn là gì?).\n - Bước 2: Drafting & Testing the prompt (Soạn thảo prompt ban đầu và kiểm thử phản hồi của mô hình để xem nó hoạt động thế nào).\n - Bước 3: Analyzing responses (Phân tích các phản hồi để tìm lỗi sai hoặc điểm chưa đạt).\n - Bước 4: Refining the prompt (Tinh chỉnh lại prompt dựa trên kết quả phân tích).\n2. Hai bước khởi đầu cấu thành giai đoạn thiết lập ban đầu chính là: B (Defining the goal) và C (Testing the prompt for response quality).\n\nKiểm tra: Xác định mục tiêu rõ ràng là tiền đề bắt buộc trước khi bắt tay vào viết bất kỳ câu lệnh nào.\n\nVì sao các phương án khác ở bước sau:\n- D (Analyzing responses) diễn ra ở bước 3 sau khi đã thử nghiệm.\n- A (Refining the prompt) là bước tinh chỉnh cuối cùng trong chu trình lặp.\n\nLưu ý/Khái niệm cần nhớ: Quy trình Prompt: Xác định mục tiêu (Define Goal) -> Thử nghiệm (Test) -> Phân tích (Analyze) -> Tinh chỉnh (Refine).\n\n**Thuật ngữ**: Goal Definition | Xác định mục tiêu | Bước đầu tiên làm rõ yêu cầu nghiệp vụ và kết quả đầu ra mong đợi của prompt\n\nXuất hiện trong: Q33.webp"
+      "explanation": "**Đáp án đúng**: B & C\n\nHướng giải: Xác định hai bước đầu tiên trong quy trình xây dựng prompt có cấu trúc tốt.\n\nCác bước phân tích:\n1. Quy trình Prompt Engineering chuẩn mực gồm các bước tuần tự:\n - Bước 1: Defining the goal (Xác định mục tiêu: Ta muốn mô hình làm gì, giải quyết bài toán nào, định dạng mong muốn là gì?).\n - Bước 2: Drafting & Testing the prompt (Soạn thảo prompt ban đầu và kiểm thử phản hồi của mô hình để xem nó hoạt động thế nào).\n - Bước 3: Analyzing responses (Phân tích các phản hồi để tìm lỗi sai hoặc điểm chưa đạt).\n - Bước 4: Refining the prompt (Tinh chỉnh lại prompt dựa trên kết quả phân tích).\n2. Hai bước khởi đầu cấu thành giai đoạn thiết lập ban đầu chính là: B (Defining the goal) và C (Testing the prompt for response quality).\n\nKiểm tra: Xác định mục tiêu rõ ràng là tiền đề bắt buộc trước khi bắt tay vào viết bất kỳ câu lệnh nào.\n\nVì sao các phương án khác ở bước sau:\n- D (Analyzing responses) diễn ra ở bước 3 sau khi đã thử nghiệm.\n- A (Refining the prompt) là bước tinh chỉnh cuối cùng trong chu trình lặp.\n\nLưu ý/Khái niệm cần nhớ: Quy trình Prompt: Xác định mục tiêu (Define Goal) -> Thử nghiệm (Test) -> Phân tích (Analyze) -> Tinh chỉnh (Refine).\n\n**Thuật ngữ**: Goal Definition | Xác định mục tiêu | Bước đầu tiên làm rõ yêu cầu nghiệp vụ và kết quả đầu ra mong đợi của prompt\n\nXuất hiện trong: Q33.webp",
+      "correctIndices": [
+        1,
+        2
+      ],
+      "multiple": true
     },
     {
       "id": 70117,
@@ -32127,7 +32152,12 @@
         "Clarity ensures the prompt is lengthy"
       ],
       "correctIndex": 1,
-      "explanation": "Hướng giải: Xác định hai lý do tại sao tính rõ ràng (Clarity) lại mang tính sống còn khi viết prompt cho GenAI.\n\nCác bước phân tích:\n1. Mô hình ngôn ngữ phụ thuộc hoàn toàn vào ngữ cảnh được cung cấp trong câu lệnh.\n2. Sự rõ ràng giúp:\n - (B) Mô hình hiểu chính xác mục tiêu của bài toán, từ đó kích hoạt đúng không gian tri thức và sinh ra câu trả lời có tính liên quan cao (relevant responses).\n - (D) Tránh được sự mơ hồ (ambiguity), hạn chế nguy cơ mô hình suy diễn sai lệch hoặc bịa đặt thông tin (hallucination).\n\nKiểm tra: Nguyên tắc số 1 trong tài liệu hướng dẫn của OpenAI và Anthropic luôn là: 'Be clear and specific'.\n\nVì sao các phương án khác sai:\n- A: Rõ ràng không làm prompt kém hấp dẫn, ngược lại giúp tăng tính hiệu quả.\n- C: Các phương án gây nhiễu khác trái ngược với mục tiêu giao tiếp rõ ràng.\n\nLưu ý/Khái niệm cần nhớ: Clarity = Hiểu đúng tác vụ + Triệt tiêu sự mơ hồ.\n\n**Thuật ngữ**: Clarity in Prompting | Tính rõ ràng trong câu lệnh | Việc sử dụng ngôn từ minh bạch, chính xác và không gây hiểu lầm trong prompt\n\nXuất hiện trong: Q34.webp"
+      "explanation": "**Đáp án đúng**: B & D\n\nHướng giải: Xác định hai lý do tại sao tính rõ ràng (Clarity) lại mang tính sống còn khi viết prompt cho GenAI.\n\nCác bước phân tích:\n1. Mô hình ngôn ngữ phụ thuộc hoàn toàn vào ngữ cảnh được cung cấp trong câu lệnh.\n2. Sự rõ ràng giúp:\n - (B) Mô hình hiểu chính xác mục tiêu của bài toán, từ đó kích hoạt đúng không gian tri thức và sinh ra câu trả lời có tính liên quan cao (relevant responses).\n - (D) Tránh được sự mơ hồ (ambiguity), hạn chế nguy cơ mô hình suy diễn sai lệch hoặc bịa đặt thông tin (hallucination).\n\nKiểm tra: Nguyên tắc số 1 trong tài liệu hướng dẫn của OpenAI và Anthropic luôn là: 'Be clear and specific'.\n\nVì sao các phương án khác sai:\n- A: Rõ ràng không làm prompt kém hấp dẫn, ngược lại giúp tăng tính hiệu quả.\n- C: Các phương án gây nhiễu khác trái ngược với mục tiêu giao tiếp rõ ràng.\n\nLưu ý/Khái niệm cần nhớ: Clarity = Hiểu đúng tác vụ + Triệt tiêu sự mơ hồ.\n\n**Thuật ngữ**: Clarity in Prompting | Tính rõ ràng trong câu lệnh | Việc sử dụng ngôn từ minh bạch, chính xác và không gây hiểu lầm trong prompt\n\nXuất hiện trong: Q34.webp",
+      "correctIndices": [
+        1,
+        3
+      ],
+      "multiple": true
     },
     {
       "id": 70118,
