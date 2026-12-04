@@ -1,6 +1,6 @@
 {
   "subject": "AIG202c",
-  "updatedAt": "2026-12-04T08:37:24.664Z",
+  "updatedAt": "2026-12-04T08:38:27.665Z",
   "totalQuizzes": 4,
   "totalQuestions": 190,
   "quizzes": [
@@ -699,9 +699,9 @@
     {
       "id": 70050,
       "quizId": 801,
-      "text": "After you uploaded your document, and it has finished processing. You click on the \"Search\" tag, what are the buo search option in which you can extract useful information extracted from your document?",
+      "text": "After you uploaded your document, and it has finished processing. You click on the \"Search\" tab, what are the two search options in which you can extract useful information from your document?",
       "options": [
-        "I-Jse the English Language",
+        "Use the English Language",
         "Use natural language",
         "Use the Discovery Query Language",
         "Use unnatural language"
