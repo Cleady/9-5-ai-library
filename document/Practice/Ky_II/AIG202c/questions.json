@@ -1,6 +1,6 @@
 {
   "subject": "AIG202c",
-  "updatedAt": "2026-12-04T09:17:05.080Z",
+  "updatedAt": "2026-12-04T14:49:44.912Z",
   "totalQuizzes": 4,
   "totalQuestions": 190,
   "quizzes": [
@@ -1379,12 +1379,7 @@
         "Clarity ensures the prompt is lengthy"
       ],
       "correctIndex": 1,
-      "explanation": "**Đáp án đúng**: B & D\n\nHướng giải: Xác định hai lý do tại sao tính rõ ràng (Clarity) lại mang tính sống còn khi viết prompt cho GenAI.\n\nCác bước phân tích:\n1. Mô hình ngôn ngữ phụ thuộc hoàn toàn vào ngữ cảnh được cung cấp trong câu lệnh.\n2. Sự rõ ràng giúp:\n - (B) Mô hình hiểu chính xác mục tiêu của bài toán, từ đó kích hoạt đúng không gian tri thức và sinh ra câu trả lời có tính liên quan cao (relevant responses).\n - (D) Tránh được sự mơ hồ (ambiguity), hạn chế nguy cơ mô hình suy diễn sai lệch hoặc bịa đặt thông tin (hallucination).\n\nKiểm tra: Nguyên tắc số 1 trong tài liệu hướng dẫn của OpenAI và Anthropic luôn là: 'Be clear and specific'.\n\nVì sao các phương án khác sai:\n- A: Rõ ràng không làm prompt kém hấp dẫn, ngược lại giúp tăng tính hiệu quả.\n- C: Các phương án gây nhiễu khác trái ngược với mục tiêu giao tiếp rõ ràng.\n\nLưu ý/Khái niệm cần nhớ: Clarity = Hiểu đúng tác vụ + Triệt tiêu sự mơ hồ.\n\n**Thuật ngữ**: Clarity in Prompting | Tính rõ ràng trong câu lệnh | Việc sử dụng ngôn từ minh bạch, chính xác và không gây hiểu lầm trong prompt\n\nXuất hiện trong: AIG202c_-_SP_2025_-_FE_3755_18.webp",
-      "correctIndices": [
-        1,
-        3
-      ],
-      "multiple": true
+      "explanation": "Hướng giải: Xác định lý do cốt lõi tại sao tính rõ ràng (Clarity) lại quan trọng khi viết prompt cho mô hình AI tạo sinh (Generative AI).\n\nCác bước phân tích:\n1. Mô hình ngôn ngữ phụ thuộc trực tiếp vào hướng dẫn và ngữ cảnh được cung cấp trong prompt.\n2. Khi prompt rõ ràng và cụ thể, mô hình sẽ hiểu đúng yêu cầu của tác vụ và sinh ra câu trả lời chính xác, liên quan (Phương án **B**: \"Clarity helps the model understand the task and produce relevant responses\").\n\nKiểm tra: Chỉ có duy nhất phương án **B** là đúng; cả ba phương án A, C, D đều mô tả đặc điểm tiêu cực/sai lệch.\n\nVì sao các phương án khác sai:\n- A (\"helps make the prompt less engaging\"): Sai, sự rõ ràng làm prompt hiệu quả hơn chứ không phải kém hấp dẫn hơn.\n- C (\"adds to the complexity of the prompt\"): Sai, sự rõ ràng giúp đơn giản hóa và loại bỏ mơ hồ, không làm tăng độ phức tạp.\n- D (\"ensures the prompt is lengthy\"): Sai, một prompt rõ ràng cần ngắn gọn, súc tích và đi thẳng vào trọng tâm — không nhất thiết phải dài dòng (lengthy).\n\nLưu ý/Khái niệm cần nhớ: Clarity trong Prompt Engineering = Rõ ràng, cụ thể để mô hình hiểu đúng tác vụ và tạo phản hồi liên quan (không phải viết dài dòng hay phức tạp).\n\n**Thuật ngữ**: Clarity in Prompting | Tính rõ ràng trong câu lệnh | Việc sử dụng ngôn từ minh bạch, chính xác và không gây hiểu lầm trong prompt\n\nXuất hiện trong: AIG202c_-_SP_2025_-_FE_3755_18.webp"
     },
     {
       "id": 70102,
@@ -1589,7 +1584,7 @@
     {
       "id": 70117,
       "quizId": 803,
-      "text": "Why is clarity important when writing prompts for generative AI models? (Choose two)",
+      "text": "Why is clarity important when writing prompts for generative AI models?",
       "options": [
         "Clarity helps make the prompt less engaging",
         "Clarity helps the model understand the task and produce relevant responses",
@@ -1597,12 +1592,7 @@
         "Clarity ensures the prompt is lengthy"
       ],
       "correctIndex": 1,
-      "explanation": "**Đáp án đúng**: B & D\n\nHướng giải: Xác định hai lý do tại sao tính rõ ràng (Clarity) lại mang tính sống còn khi viết prompt cho GenAI.\n\nCác bước phân tích:\n1. Mô hình ngôn ngữ phụ thuộc hoàn toàn vào ngữ cảnh được cung cấp trong câu lệnh.\n2. Sự rõ ràng giúp:\n - (B) Mô hình hiểu chính xác mục tiêu của bài toán, từ đó kích hoạt đúng không gian tri thức và sinh ra câu trả lời có tính liên quan cao (relevant responses).\n - (D) Tránh được sự mơ hồ (ambiguity), hạn chế nguy cơ mô hình suy diễn sai lệch hoặc bịa đặt thông tin (hallucination).\n\nKiểm tra: Nguyên tắc số 1 trong tài liệu hướng dẫn của OpenAI và Anthropic luôn là: 'Be clear and specific'.\n\nVì sao các phương án khác sai:\n- A: Rõ ràng không làm prompt kém hấp dẫn, ngược lại giúp tăng tính hiệu quả.\n- C: Các phương án gây nhiễu khác trái ngược với mục tiêu giao tiếp rõ ràng.\n\nLưu ý/Khái niệm cần nhớ: Clarity = Hiểu đúng tác vụ + Triệt tiêu sự mơ hồ.\n\n**Thuật ngữ**: Clarity in Prompting | Tính rõ ràng trong câu lệnh | Việc sử dụng ngôn từ minh bạch, chính xác và không gây hiểu lầm trong prompt\n\nXuất hiện trong: Q34.webp",
-      "correctIndices": [
-        1,
-        3
-      ],
-      "multiple": true
+      "explanation": "Hướng giải: Xác định lý do cốt lõi tại sao tính rõ ràng (Clarity) lại quan trọng khi viết prompt cho mô hình AI tạo sinh (Generative AI).\n\nCác bước phân tích:\n1. Mô hình ngôn ngữ phụ thuộc trực tiếp vào hướng dẫn và ngữ cảnh được cung cấp trong prompt.\n2. Khi prompt rõ ràng và cụ thể, mô hình sẽ hiểu đúng yêu cầu của tác vụ và sinh ra câu trả lời chính xác, liên quan (Phương án **B**: \"Clarity helps the model understand the task and produce relevant responses\").\n\nKiểm tra: Chỉ có duy nhất phương án **B** là đúng; cả ba phương án A, C, D đều mô tả đặc điểm tiêu cực/sai lệch.\n\nVì sao các phương án khác sai:\n- A (\"helps make the prompt less engaging\"): Sai, sự rõ ràng làm prompt hiệu quả hơn chứ không phải kém hấp dẫn hơn.\n- C (\"adds to the complexity of the prompt\"): Sai, sự rõ ràng giúp đơn giản hóa và loại bỏ mơ hồ, không làm tăng độ phức tạp.\n- D (\"ensures the prompt is lengthy\"): Sai, một prompt rõ ràng cần ngắn gọn, súc tích và đi thẳng vào trọng tâm — không nhất thiết phải dài dòng (lengthy).\n\nLưu ý/Khái niệm cần nhớ: Clarity trong Prompt Engineering = Rõ ràng, cụ thể để mô hình hiểu đúng tác vụ và tạo phản hồi liên quan (không phải viết dài dòng hay phức tạp).\n\n**Thuật ngữ**: Clarity in Prompting | Tính rõ ràng trong câu lệnh | Việc sử dụng ngôn từ minh bạch, chính xác và không gây hiểu lầm trong prompt\n\nXuất hiện trong: Q34.webp"
     },
     {
       "id": 70118,

@@ -3290,25 +3290,24 @@ Lưu ý/Khái niệm cần nhớ: Chain-of-Thought yêu cầu đề bài kèm c�
 \choice{B}{Clarity helps the model understand the task and produce relevant responses}
 \choice{C}{Clarity adds to the complexity of the prompt}
 \choice{D}{Clarity ensures the prompt is lengthy}
-\answer{B, D}
+\answer{B}
 \confidence{high}
-\evidence{Tính rõ ràng (clarity) trong câu lệnh rất quan trọng vì nó giúp mô hình hiểu chính xác nhiệm vụ để tạo phản hồi đúng trọng tâm (helps model understand task and produce relevant responses) đồng thời loại bỏ sự mơ hồ, tránh hiểu lầm trong quá trình sinh văn bản.}
-\sources{OpenAI Prompt Engineering Best Practices: Write clear instructions; Anthropic Prompt Guide}
-\explain{Hướng giải: Xác định hai lý do tại sao tính rõ ràng (Clarity) lại mang tính sống còn khi viết prompt cho GenAI.
+\evidence{Tính rõ ràng (clarity) trong câu lệnh rất quan trọng vì nó giúp mô hình hiểu chính xác nhiệm vụ để tạo phản hồi đúng trọng tâm (Clarity helps the model understand the task and produce relevant responses).}
+\sources{IBM SkillsBuild / Coursera: Generative AI: Prompt Engineering Basics; OpenAI Prompt Engineering Best Practices}
+\explain{Hướng giải: Xác định lý do cốt lõi tại sao tính rõ ràng (Clarity) lại quan trọng khi viết prompt cho mô hình AI tạo sinh (Generative AI).
 
 Các bước phân tích:
-1. Mô hình ngôn ngữ phụ thuộc hoàn toàn vào ngữ cảnh được cung cấp trong câu lệnh.
-2. Sự rõ ràng giúp:
-   - (B) Mô hình hiểu chính xác mục tiêu của bài toán, từ đó kích hoạt đúng không gian tri thức và sinh ra câu trả lời có tính liên quan cao (relevant responses).
-   - (D) Tránh được sự mơ hồ (ambiguity), hạn chế nguy cơ mô hình suy diễn sai lệch hoặc bịa đặt thông tin (hallucination).
+1. Mô hình ngôn ngữ phụ thuộc trực tiếp vào hướng dẫn và ngữ cảnh được cung cấp trong prompt.
+2. Khi prompt rõ ràng và cụ thể, mô hình sẽ hiểu đúng yêu cầu của tác vụ và sinh ra câu trả lời chính xác, liên quan (Phương án **B**: "Clarity helps the model understand the task and produce relevant responses").
 
-Kiểm tra: Nguyên tắc số 1 trong tài liệu hướng dẫn của OpenAI và Anthropic luôn là: 'Be clear and specific'.
+Kiểm tra: Chỉ có duy nhất phương án **B** là đúng; cả ba phương án A, C, D đều mô tả đặc điểm tiêu cực/sai lệch.
 
 Vì sao các phương án khác sai:
-- A: Rõ ràng không làm prompt kém hấp dẫn, ngược lại giúp tăng tính hiệu quả.
-- C: Các phương án gây nhiễu khác trái ngược với mục tiêu giao tiếp rõ ràng.
+- A ("helps make the prompt less engaging"): Sai, sự rõ ràng làm prompt hiệu quả hơn chứ không phải kém hấp dẫn hơn.
+- C ("adds to the complexity of the prompt"): Sai, sự rõ ràng giúp đơn giản hóa và loại bỏ mơ hồ, không làm tăng độ phức tạp.
+- D ("ensures the prompt is lengthy"): Sai, một prompt rõ ràng cần ngắn gọn, súc tích và đi thẳng vào trọng tâm — không nhất thiết phải dài dòng (lengthy).
 
-Lưu ý/Khái niệm cần nhớ: Clarity = Hiểu đúng tác vụ + Triệt tiêu sự mơ hồ.}
+Lưu ý/Khái niệm cần nhớ: Clarity trong Prompt Engineering = Rõ ràng, cụ thể để mô hình hiểu đúng tác vụ và tạo phản hồi liên quan (không phải viết dài dòng hay phức tạp).}
 \vocab{Clarity in Prompting | Tính rõ ràng trong câu lệnh | Việc sử dụng ngôn từ minh bạch, chính xác và không gây hiểu lầm trong prompt}
 \end{question}
 
@@ -3785,30 +3784,29 @@ Lưu ý/Khái niệm cần nhớ: Quy trình Prompt: Xác định mục tiêu (D
 % ==============================================================================
 \begin{question}{117}{mcq}
 \source{Q34.webp}
-\prompt{Why is clarity important when writing prompts for generative AI models? (Choose two)}
+\prompt{Why is clarity important when writing prompts for generative AI models?}
 \choice{A}{Clarity helps make the prompt less engaging}
 \choice{B}{Clarity helps the model understand the task and produce relevant responses}
 \choice{C}{Clarity adds to the complexity of the prompt}
 \choice{D}{Clarity ensures the prompt is lengthy}
-\answer{B, D}
+\answer{B}
 \confidence{high}
-\evidence{Tính rõ ràng (clarity) trong câu lệnh rất quan trọng vì nó giúp mô hình hiểu chính xác nhiệm vụ để tạo phản hồi đúng trọng tâm (helps model understand task and produce relevant responses) đồng thời loại bỏ sự mơ hồ, tránh hiểu lầm trong quá trình sinh văn bản.}
-\sources{OpenAI Prompt Engineering Best Practices: Write clear instructions; Anthropic Prompt Guide}
-\explain{Hướng giải: Xác định hai lý do tại sao tính rõ ràng (Clarity) lại mang tính sống còn khi viết prompt cho GenAI.
+\evidence{Tính rõ ràng (clarity) trong câu lệnh rất quan trọng vì nó giúp mô hình hiểu chính xác nhiệm vụ để tạo phản hồi đúng trọng tâm (Clarity helps the model understand the task and produce relevant responses).}
+\sources{IBM SkillsBuild / Coursera: Generative AI: Prompt Engineering Basics; OpenAI Prompt Engineering Best Practices}
+\explain{Hướng giải: Xác định lý do cốt lõi tại sao tính rõ ràng (Clarity) lại quan trọng khi viết prompt cho mô hình AI tạo sinh (Generative AI).
 
 Các bước phân tích:
-1. Mô hình ngôn ngữ phụ thuộc hoàn toàn vào ngữ cảnh được cung cấp trong câu lệnh.
-2. Sự rõ ràng giúp:
-   - (B) Mô hình hiểu chính xác mục tiêu của bài toán, từ đó kích hoạt đúng không gian tri thức và sinh ra câu trả lời có tính liên quan cao (relevant responses).
-   - (D) Tránh được sự mơ hồ (ambiguity), hạn chế nguy cơ mô hình suy diễn sai lệch hoặc bịa đặt thông tin (hallucination).
+1. Mô hình ngôn ngữ phụ thuộc trực tiếp vào hướng dẫn và ngữ cảnh được cung cấp trong prompt.
+2. Khi prompt rõ ràng và cụ thể, mô hình sẽ hiểu đúng yêu cầu của tác vụ và sinh ra câu trả lời chính xác, liên quan (Phương án **B**: "Clarity helps the model understand the task and produce relevant responses").
 
-Kiểm tra: Nguyên tắc số 1 trong tài liệu hướng dẫn của OpenAI và Anthropic luôn là: 'Be clear and specific'.
+Kiểm tra: Chỉ có duy nhất phương án **B** là đúng; cả ba phương án A, C, D đều mô tả đặc điểm tiêu cực/sai lệch.
 
 Vì sao các phương án khác sai:
-- A: Rõ ràng không làm prompt kém hấp dẫn, ngược lại giúp tăng tính hiệu quả.
-- C: Các phương án gây nhiễu khác trái ngược với mục tiêu giao tiếp rõ ràng.
+- A ("helps make the prompt less engaging"): Sai, sự rõ ràng làm prompt hiệu quả hơn chứ không phải kém hấp dẫn hơn.
+- C ("adds to the complexity of the prompt"): Sai, sự rõ ràng giúp đơn giản hóa và loại bỏ mơ hồ, không làm tăng độ phức tạp.
+- D ("ensures the prompt is lengthy"): Sai, một prompt rõ ràng cần ngắn gọn, súc tích và đi thẳng vào trọng tâm — không nhất thiết phải dài dòng (lengthy).
 
-Lưu ý/Khái niệm cần nhớ: Clarity = Hiểu đúng tác vụ + Triệt tiêu sự mơ hồ.}
+Lưu ý/Khái niệm cần nhớ: Clarity trong Prompt Engineering = Rõ ràng, cụ thể để mô hình hiểu đúng tác vụ và tạo phản hồi liên quan (không phải viết dài dòng hay phức tạp).}
 \vocab{Clarity in Prompting | Tính rõ ràng trong câu lệnh | Việc sử dụng ngôn từ minh bạch, chính xác và không gây hiểu lầm trong prompt}
 \end{question}
 
