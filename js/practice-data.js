@@ -31002,7 +31002,7 @@
     {
       "id": 70031,
       "quizId": 801,
-      "text": "What are two characteristics of artificial intelligence? (Choose Wo)",
+      "text": "What are two characteristics of artificial intelligence? (Choose two)",
       "options": [
         "It is an agile, responsive network technology that scales easily and adapts to meet business requirements.",
         "It uses systems that mimic human cognitive functions such as learning and problem solving.",
@@ -32144,7 +32144,7 @@
     {
       "id": 70117,
       "quizId": 803,
-      "text": "Why is clarity important when writing prompts for generative AI models? (choose Wo)",
+      "text": "Why is clarity important when writing prompts for generative AI models? (Choose two)",
       "options": [
         "Clarity helps make the prompt less engaging",
         "Clarity helps the model understand the task and produce relevant responses",
