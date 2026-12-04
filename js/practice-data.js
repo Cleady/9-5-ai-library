@@ -32210,8 +32210,14 @@
         "Frustrating experiences interacting with customers lead to high agent attrition.",
         "Consumers prefer to interact with customer service agents by email or by voice."
       ],
-      "correctIndex": 2,
-      "explanation": "Hướng giải: Hiểu tác động của việc thiết kế câu lệnh chi tiết trong mô hình sinh hình ảnh (Text-to-Image Generative AI).\n\nCác bước phân tích:\n1. Mô hình sinh ảnh hoạt động dựa trên việc điều hướng phân phối xác suất trong không gian tiềm ẩn (latent space) dựa trên các từ khóa (tokens) của prompt.\n2. Cung cấp các thuộc tính nghệ thuật cụ thể như ánh sáng, góc máy, chất liệu giúp mô hình thu hẹp không gian sinh mẫu, tạo ra hình ảnh đúng phong cách mong muốn.\n\nKiểm tra: Prompt engineering cho ảnh luôn đòi hỏi chỉ định rõ phong cách hội họa hoặc kỹ thuật nhiếp ảnh.\n\nVì sao các phương án khác sai:\n- Mô hình không bị giới hạn số lượng màu hay giảm chất lượng khi mô tả chi tiết, ngược lại càng chi tiết càng kiểm soát tốt chất lượng.\n\nLưu ý/Khái niệm cần nhớ: Kỹ thuật prompt chi tiết là chìa khóa định hình phong cách ảnh sinh ra từ GenAI.\n\n**Thuật ngữ**: Prompt Engineering | Kỹ thuật kỹ nghệ câu lệnh | Quá trình thiết kế và tối ưu hóa văn bản đầu vào để mô hình sinh ra kết quả mong muốn\n\nXuất hiện trong: Q17.webp"
+      "correctIndex": 0,
+      "explanation": "**Đáp án đúng**: A & B & C\n\nHướng giải: Nhận diện đầy đủ các thách thức mà LivePerson đã chỉ ra trong việc thúc đẩy tương tác tích cực giữa khách hàng và doanh nghiệp (câu hỏi chọn nhiều đáp án).\n\nCác bước phân tích:\n1. **Phương án A (Đúng)**: Khách hàng đang chuyển dịch mạnh sang các kênh tự phục vụ (self-service) và nhắn tin (messaging) như phương thức ưa thích để tương tác với bộ phận chăm sóc khách hàng.\n2. **Phương án B (Đúng)**: Các kênh tổng đài thoại truyền thống (legacy voice channels) vừa gây khó chịu cho khách hàng, vừa tốn kém chi phí vận hành mà hiệu quả lại không cao.\n3. **Phương án C (Đúng)**: Những trải nghiệm tương tác gây bức xúc với khách hàng dẫn đến tình trạng nhân viên tổng đài nghỉ việc ở mức cao (high agent attrition).\n\nKiểm tra: Cả ba phương án **A, B, C** đều là những thách thức được LivePerson nêu trực tiếp trong bài học.\n\nVì sao phương án D sai:\n- **D (\"Consumers prefer to interact with customer service agents by email or by voice\")**: Sai và trái ngược trực tiếp với nhận định (A) và (B) — khách hàng hiện đại ưu tiên nhắn tin (messaging) và tự phục vụ hơn là gọi thoại hay gửi email truyền thống.\n\nLưu ý/Khái niệm cần nhớ: 3 thách thức LivePerson chỉ ra: (1) Xu hướng tự phục vụ & nhắn tin, (2) Kênh thoại cũ tốn kém/kém hiệu quả, (3) Tỷ lệ nghỉ việc cao của nhân viên hỗ trợ (high agent attrition).\n\n**Thuật ngữ**: Agent Attrition | Tỷ lệ nghỉ việc của nhân viên hỗ trợ | Hiện tượng nhân viên chăm sóc khách hàng rời bỏ công việc do áp lực và trải nghiệm tương tác tiêu cực\n\nXuất hiện trong: Q17.webp",
+      "correctIndices": [
+        0,
+        1,
+        2
+      ],
+      "multiple": true
     },
     {
       "id": 70122,
