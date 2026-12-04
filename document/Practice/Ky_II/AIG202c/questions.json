@@ -1,6 +1,6 @@
 {
   "subject": "AIG202c",
-  "updatedAt": "2026-12-04T08:10:11.915Z",
+  "updatedAt": "2026-12-04T08:16:52.522Z",
   "totalQuizzes": 4,
   "totalQuestions": 190,
   "quizzes": [
@@ -299,8 +299,8 @@
         "Perform independent tasks",
         "Can perform specific tasks, but cannot learn new ones"
       ],
-      "correctIndex": 0,
-      "explanation": "Hướng giải: Xác định thuộc tính bản chất của Trí tuệ nhân tạo mạnh (Strong AI / Generalized AI).\n\nCác bước phân tích:\n1. Phân biệt Strong AI và Weak AI:\n - Weak AI (Narrow AI): Chỉ thực hiện tốt một tác vụ cụ thể, không có ý thức hay khả năng khái quát hóa sang tác vụ khác (các hệ thống AI hiện nay đều là Weak AI).\n - Strong AI (AGI): Hệ thống có trí tuệ ngang ngửa con người, có khả năng tự học mọi lĩnh vực và được lý thuyết hóa là có thể vận hành với mức độ tự ý thức tương đương con người (Operate with human-level consciousness/cognition).\n2. Phương án A phản ánh định nghĩa triết học kinh điển về Strong AI của John Searle và các nhà nghiên cứu nhận thức.\n\nKiểm tra: Các phương án B, D là đặc tính của AI yếu/hẹp (Narrow AI), phương án C quá chung chung.\n\nVì sao các phương án khác sai:\n- B: Không thể tự dạy chiến lược mới là nhược điểm của các hệ thống thuật toán tĩnh, không phải Strong AI.\n- C: Thực hiện tác vụ độc lập thì Narrow AI cũng làm được.\n- D: Thực hiện tác vụ cụ thể nhưng không thể học tác vụ mới chính là định nghĩa của Narrow AI.\n\nLưu ý/Khái niệm cần nhớ: Strong AI (AGI) = Trí tuệ nhân tạo tổng quát ngang tầm con người với ý thức và năng lực đa lĩnh vực.\n\n**Thuật ngữ**: Strong AI (AGI) | AI mạnh / AI tổng quát | Hệ thống AI giả định có năng lực tư duy, học tập và ý thức toàn diện như con người\n\nXuất hiện trong: AIG202c_-_SP_2025_-_FE_3755_47.webp"
+      "correctIndex": 2,
+      "explanation": "Hướng giải: Xác định thuộc tính đặc trưng của Trí tuệ nhân tạo mạnh / tổng quát (Strong or Generalized AI) theo giáo trình IBM AIG202c.\n\nCác bước phân tích:\n1. Phân biệt các cấp độ AI theo tài liệu IBM AI Foundations:\n - **Narrow AI (Weak AI)**: Chỉ thực hiện các tác vụ cụ thể được lập trình/huấn luyện trước, không thể tự học các tác vụ hoàn toàn mới ngoài phạm vi của nó.\n - **Strong AI / Generalized AI (AGI)**: Có khả năng **thực hiện các tác vụ độc lập (Perform independent tasks)**, tự học chiến lược mới và áp dụng tri thức linh hoạt để giải quyết các vấn đề đa dạng tương tự con người.\n - **Super AI (Self-Aware AI)**: Cấp độ vượt trội hơn với ý thức/tự nhận thức (consciousness) ngang hoặc vượt con người.\n2. Đối chiếu các phương án, phương án **C (Perform independent tasks)** là thuộc tính chuẩn xác của Strong / Generalized AI theo ngân hàng đề thi AIG202c.\n\nKiểm tra: Chọn C. Perform independent tasks.\n\nVì sao các phương án khác sai:\n- A (Operate with human-level consciousness): Thuộc về cấp độ Siêu AI / AI tự nhận thức (Super AI / Self-Aware AI) trong phân loại của giáo trình IBM.\n- B (Cannot teach itself new strategies): Sai, Strong AI có khả năng tự học các chiến lược mới.\n- D (Can perform specific tasks, but cannot learn new ones): Đây là đặc tính của Weak / Narrow AI, không phải Strong AI.\n\nLưu ý/Khái niệm cần nhớ: Strong / Generalized AI = Thực hiện tác vụ độc lập (Perform independent tasks) + Tự học chiến lược mới + Giải quyết vấn đề đa lĩnh vực.\n\n**Thuật ngữ**: Strong / Generalized AI | AI mạnh / AI tổng quát | Hệ thống AI có khả năng thực hiện tác vụ độc lập, tự học chiến lược mới và giải quyết nhiều dạng bài toán khác nhau\n\nXuất hiện trong: AIG202c_-_SP_2025_-_FE_3755_47.webp"
     },
     {
       "id": 70021,
