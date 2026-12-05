@@ -5982,11 +5982,11 @@ Lưu ý/Khái niệm cần nhớ: Chatbot không bao giờ được đột ngộ
 \choice{C}{Greetings overshadows Goodbyes, and therefore Goodbyes is never executed.}
 \choice{D}{In this case, rearranging the order to be Welcome, Thank You, Greetings, Goodbyes and Anything else would not cause problems.}
 \choice{E}{If no known intent is detected in the user input, the Anything else node will be executed.}
-\answer{E}
-\confidence{medium}
-\evidence{In IBM Watson Assistant dialog tree architecture, node conditions are evaluated from top to bottom. If no known intent or condition matches the user input, the catch-all 'Anything else' (anything_else condition) node placed at the bottom is executed. (In multi-select versions of this Cognitive Class question, A, D, and E are correct statements; for single-choice format, E describes the primary operational rule of the fallback node).}
+\answer{A, D, E}
+\confidence{high}
+\evidence{Trong cây hội thoại (dialog tree) của IBM Watson Assistant, các nút được đánh giá từ trên xuống dưới: nút Welcome (điều kiện welcome) tự động thực thi mở đầu hội thoại (A); các nút intent độc lập như Greetings, Thank you, Goodbyes có thể hoán đổi thứ tự giữa Welcome và Anything else mà không gây lỗi (D); và nút Anything else (điều kiện anything\_else) ở cuối sẽ được thực thi làm fallback khi không có intent nào khớp (E).}
 \sources{Cognitive Class 'Build Your Own Chatbot' Final Exam; IBM watsonx Assistant Dialog Node Evaluation Docs}
-\explain{Hướng giải: Phân tích nguyên lý đánh giá thứ tự các nút (dialog nodes) và điều kiện kích hoạt trong cây hội thoại IBM Watson Assistant.
+\explain{Hướng giải: Phân tích nguyên lý đánh giá thứ tự các nút (dialog nodes) và điều kiện kích hoạt trong cây hội thoại IBM Watson Assistant (câu hỏi chọn nhiều đáp án — Multiple Select).
 
 Các bước phân tích:
 1. Cấu trúc cây hội thoại đã cho gồm:
@@ -5995,24 +5995,19 @@ Các bước phân tích:
    - Thank you (điều kiện `#thank_you`)
    - Goodbyes (điều kiện `#goodbyes`)
    - Anything else (điều kiện `anything_else`)
-2. Nguyên lý hoạt động của IBM Watson Assistant:
-   - Các nút ngang hàng được duyệt tuần tự từ trên xuống dưới.
-   - Nút `Welcome` kích hoạt tự động ở đầu phiên khi vừa mở chat.
-   - Nút `Anything else` luôn đặt ở cuối cùng đóng vai trò là lưới đỡ (fallback / catch-all). Nếu không có intent hoặc điều kiện nào ở trên thỏa mãn, nút `Anything else` sẽ được kích hoạt để thông báo bot chưa hiểu.
-3. Đánh giá các phương án:
-   - B sai vì vị trí của Welcome và Anything else cực kỳ quan trọng (Anything else phải ở cuối; nếu đặt ở trên sẽ chặn mọi node bên dưới).
-   - C sai vì Greetings và Goodbyes có intent riêng biệt, không đè lên nhau.
-   - E là phát biểu kinh điển mô tả chính xác cơ chế của nút Anything else: 'Nếu không phát hiện được intent đã biết nào trong câu nhập, nút Anything else sẽ được thực thi'.
+2. Đánh giá 3 phát biểu ĐÚNG (A, D, E):
+   - **A (Đúng)**: Nút `Welcome` sử dụng điều kiện hệ thống `welcome`, chứa lời chào/gợi ý mở đầu của chatbot và tự động thực thi ngay khi cuộc hội thoại bắt đầu.
+   - **D (Đúng)**: Ba nút `Greetings` (`#greetings`), `Thank you` (`#thank_you`) và `Goodbyes` (`#goodbyes`) kiểm tra các ý định (intents) độc lập, tách biệt nhau, nên việc hoán đổi vị trí giữa `Thank you` và `Greetings` (miễn là vẫn nằm sau `Welcome` và trước `Anything else`) hoàn toàn không gây xung đột hay lỗi điều hướng.
+   - **E (Đúng)**: Nút `Anything else` sử dụng điều kiện `anything_else` đóng vai trò nhánh dự phòng (fallback / catch-all) ở cuối danh sách, sẽ được thực thi khi đầu vào của người dùng không khớp với bất kỳ intent/điều kiện đã biết nào phía trên.
 
-Kiểm tra:
-Lưu ý đây là câu hỏi từ khóa học Cognitive Class 'Build Your Own Chatbot'. Trong đề thi gốc dạng chọn nhiều phương án, A, D và E đều đúng. Trong bài thi trắc nghiệm một đáp án (Single choice), phương án E thể hiện quy tắc hoạt động cốt lõi nhất của nút fallback `anything_else`.
+Kiểm tra: Câu hỏi chuẩn dạng chọn nhiều đáp án trong khóa IBM Cognitive Class "Build Your Own Chatbot" có cả 3 đáp án đúng là **A, D, E**.
 
 Vì sao các phương án khác sai:
-- B sai nghiêm trọng về mặt kiến trúc cây hội thoại (thứ tự của Anything else mang tính quyết định).
-- C sai vì các intent khác nhau không thể triệt tiêu nhau.
+- **B (Sai)**: Vị trí của `Welcome` (ở đầu) và `Anything else` (ở cuối) rất quan trọng; nếu đặt `Anything else` lên trên, nó sẽ chặn mọi nút bên dưới vì điều kiện `anything_else` luôn khớp mọi đầu vào.
+- **C (Sai)**: `Greetings` (`#greetings`) và `Goodbyes` (`#goodbyes`) là hai intent độc lập nên không có chuyện `Greetings` che khuất hay làm `Goodbyes` không bao giờ chạy.
 
 Lưu ý/Khái niệm cần nhớ:
-Nút Anything else (`anything_else`) phải nằm ở cuối cùng và được kích hoạt khi không có intent nào khác khớp.}
+`Welcome` đặt ở đầu, `Anything else` đặt ở cuối làm fallback, còn các nút intent độc lập ở giữa có thể sắp xếp linh hoạt.}
 \vocab{Anything Else Node | Nút dự phòng mặc định | Nút cuối cùng trong cây hội thoại Watson Assistant được kích hoạt khi không có điều kiện nào khác thỏa mãn}
 \end{question}
 
