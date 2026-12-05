@@ -5344,25 +5344,25 @@ Lưu ý/Khái niệm cần nhớ: Biến chuẩn lưu toàn bộ chuỗi đầu 
 \choice{B}{Asking for the user's name}
 \choice{C}{Confirming the user's credit card number}
 \choice{D}{Providing the restaurant's menu}
-\answer{D}
+\answer{C}
 \confidence{high}
-\evidence{Một luồng hội thoại đặt bàn nhà hàng bao gồm: Chào hỏi khách, Hỏi tên, Hỏi số lượng khách, thời gian và Xác nhận đặt bàn. Các tác vụ như 'Tính toán quỹ đạo tên lửa' hoặc các hành vi nằm ngoài phạm vi nhà hàng không thuộc luồng hội thoại này.}
-\sources{Conversational AI Design Guidelines; IBM Watson Assistant Dialog Nodes}
-\explain{Hướng giải: Xác định bước KHÔNG thuộc luồng hội thoại đặt bàn nhà hàng thông thường.
+\evidence{Trong luồng hội thoại của chatbot đặt bàn nhà hàng thông thường, các bước chuẩn bao gồm chào hỏi (greeting), hỏi tên/thông tin đặt bàn (asking for user's name) và cung cấp thực đơn (providing the menu). Việc yêu cầu/xác nhận trực tiếp số thẻ tín dụng trong hội thoại chat (Confirming the user's credit card number) vừa không cần thiết cho đặt bàn cơ bản vừa vi phạm nguyên tắc bảo mật dữ liệu thanh toán (PCI-DSS).}
+\sources{IBM SkillsBuild / Coursera: Building AI Powered Chatbots Without Programming — Designing Dialog Flows & Security Best Practices}
+\explain{Hướng giải: Xác định bước KHÔNG thuộc luồng hội thoại chuẩn của một chatbot đặt bàn nhà hàng (restaurant reservation chatbot).
 
 Các bước phân tích:
-1. Luồng hội thoại nhà hàng chuẩn: Chào khách -> Hỏi thông tin (tên, số người, ngày giờ, số điện thoại) -> Kiểm tra bàn trống -> Xác nhận đặt bàn thành công.
-2. Phương án D là một hành động phi lý không liên quan đến ngữ cảnh dịch vụ ẩm thực.
+1. Một chatbot đặt bàn nhà hàng thông thường hỗ trợ khách qua các bước hội thoại an toàn và phổ biến: chào đón khách, hỏi tên cùng thông tin đặt bàn (số người, ngày giờ), và cung cấp thực đơn của nhà hàng khi khách hỏi.
+2. Việc hỏi và xác nhận trực tiếp **số thẻ tín dụng của người dùng** (**Phương án C**: "Confirming the user's credit card number") không thuộc luồng hội thoại đặt bàn chuẩn và vi phạm nghiêm trọng nguyên tắc bảo mật thông tin thanh toán (PCI-DSS — không thu thập/lưu trữ thô số thẻ tín dụng trong khung chat thông thường).
 
-Kiểm tra: Trong thiết kế Chatbot, phạm vi nghiệp vụ (domain scope) của bot đặt bàn chỉ giới hạn trong quy trình tiếp nhận và lưu thông tin bàn ăn.
+Kiểm tra: Chọn **C. Confirming the user's credit card number**.
 
-Vì sao các phương án khác là thành phần chuẩn:
-- A (Greeting): Chào hỏi mở đầu phiên hội thoại.
-- B (Asking for user\'s name): Thu thập thông tin định danh khách hàng.
-- C (Confirming reservation): Chốt lại thông tin đặt chỗ.
+Vì sao các phương án khác là thành phần hợp lệ của dialog flow:
+- **A (Greeting the user)**: Bước mở đầu chuẩn mực để chào đón và hướng dẫn người dùng.
+- **B (Asking for the user's name)**: Thu thập thông tin định danh khách hàng để lưu vào đặt bàn.
+- **D (Providing the restaurant's menu)**: Tiện ích rất phổ biến giúp khách tham khảo món ăn ngay trong quá trình đặt bàn nhà hàng.
 
-Lưu ý/Khái niệm cần nhớ: Dialog flow phải bám sát mục tiêu nghiệp vụ của kịch bản ứng dụng.}
-\vocab{Dialog Flow | Luồng hội thoại | Cấu trúc phân nhánh các bước giao tiếp giữa người dùng và chatbot}
+Lưu ý/Khái niệm cần nhớ: Không bao giờ thu thập hoặc xác nhận trực tiếp thông tin thanh toán nhạy cảm (như số thẻ tín dụng) qua luồng hội thoại văn bản thông thường của chatbot.}
+\vocab{Dialog Flow | Luồng hội thoại | Cấu trúc phân nhánh các bước giao tiếp hợp lệ và an toàn giữa người dùng và chatbot}
 \end{question}
 
 % ==============================================================================

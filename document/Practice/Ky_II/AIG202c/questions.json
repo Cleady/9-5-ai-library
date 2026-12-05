@@ -1,6 +1,6 @@
 {
   "subject": "AIG202c",
-  "updatedAt": "2026-12-05T01:39:50.884Z",
+  "updatedAt": "2026-12-05T01:40:53.882Z",
   "totalQuizzes": 4,
   "totalQuestions": 190,
   "quizzes": [
@@ -2223,8 +2223,8 @@
         "Confirming the user's credit card number",
         "Providing the restaurant's menu"
       ],
-      "correctIndex": 3,
-      "explanation": "Hướng giải: Xác định bước KHÔNG thuộc luồng hội thoại đặt bàn nhà hàng thông thường.\n\nCác bước phân tích:\n1. Luồng hội thoại nhà hàng chuẩn: Chào khách -> Hỏi thông tin (tên, số người, ngày giờ, số điện thoại) -> Kiểm tra bàn trống -> Xác nhận đặt bàn thành công.\n2. Phương án D là một hành động phi lý không liên quan đến ngữ cảnh dịch vụ ẩm thực.\n\nKiểm tra: Trong thiết kế Chatbot, phạm vi nghiệp vụ (domain scope) của bot đặt bàn chỉ giới hạn trong quy trình tiếp nhận và lưu thông tin bàn ăn.\n\nVì sao các phương án khác là thành phần chuẩn:\n- A (Greeting): Chào hỏi mở đầu phiên hội thoại.\n- B (Asking for user\\'s name): Thu thập thông tin định danh khách hàng.\n- C (Confirming reservation): Chốt lại thông tin đặt chỗ.\n\nLưu ý/Khái niệm cần nhớ: Dialog flow phải bám sát mục tiêu nghiệp vụ của kịch bản ứng dụng.\n\n**Thuật ngữ**: Dialog Flow | Luồng hội thoại | Cấu trúc phân nhánh các bước giao tiếp giữa người dùng và chatbot\n\nXuất hiện trong: Q46.webp"
+      "correctIndex": 2,
+      "explanation": "Hướng giải: Xác định bước KHÔNG thuộc luồng hội thoại chuẩn của một chatbot đặt bàn nhà hàng (restaurant reservation chatbot).\n\nCác bước phân tích:\n1. Một chatbot đặt bàn nhà hàng thông thường hỗ trợ khách qua các bước hội thoại an toàn và phổ biến: chào đón khách, hỏi tên cùng thông tin đặt bàn (số người, ngày giờ), và cung cấp thực đơn của nhà hàng khi khách hỏi.\n2. Việc hỏi và xác nhận trực tiếp **số thẻ tín dụng của người dùng** (**Phương án C**: \"Confirming the user's credit card number\") không thuộc luồng hội thoại đặt bàn chuẩn và vi phạm nghiêm trọng nguyên tắc bảo mật thông tin thanh toán (PCI-DSS — không thu thập/lưu trữ thô số thẻ tín dụng trong khung chat thông thường).\n\nKiểm tra: Chọn **C. Confirming the user's credit card number**.\n\nVì sao các phương án khác là thành phần hợp lệ của dialog flow:\n- **A (Greeting the user)**: Bước mở đầu chuẩn mực để chào đón và hướng dẫn người dùng.\n- **B (Asking for the user's name)**: Thu thập thông tin định danh khách hàng để lưu vào đặt bàn.\n- **D (Providing the restaurant's menu)**: Tiện ích rất phổ biến giúp khách tham khảo món ăn ngay trong quá trình đặt bàn nhà hàng.\n\nLưu ý/Khái niệm cần nhớ: Không bao giờ thu thập hoặc xác nhận trực tiếp thông tin thanh toán nhạy cảm (như số thẻ tín dụng) qua luồng hội thoại văn bản thông thường của chatbot.\n\n**Thuật ngữ**: Dialog Flow | Luồng hội thoại | Cấu trúc phân nhánh các bước giao tiếp hợp lệ và an toàn giữa người dùng và chatbot\n\nXuất hiện trong: Q46.webp"
     },
     {
       "id": 70166,
