@@ -5311,24 +5311,26 @@ Lưu ý/Khái niệm cần nhớ: Intents = Phân loại mục đích hoặc m�
 \choice{C}{input-text}
 \choice{D}{user.text}
 \choice{E}{None of the others}
-\answer{C}
+\answer{E}
 \confidence{high}
-\evidence{Trong nền tảng phát triển chatbot Watson Assistant / generic dialog chatbot, biến ngữ cảnh chứa toàn bộ chuỗi văn bản đầu vào của người dùng là `input.text` (hoặc `input-text`).}
-\sources{IBM Watson Assistant Dialog Documentation: Context Variables and SpEL expressions}
-\explain{Hướng giải: Xác định biến hệ thống chuẩn lưu trữ văn bản người dùng nhập vào trong nền tảng chatbot.
+\evidence{Trong nền tảng IBM Watson Assistant (và các nền tảng chatbot chuẩn trong học phần AIG202c), biến chứa toàn bộ văn bản thô người dùng nhập vào là `input.text` (dùng dấu chấm `.`), không phải `input-text`, `text.input` hay `user.text`. Do không có phương án nào viết đúng `input.text`, đáp án đúng là E (None of the others).}
+\sources{IBM Watson Assistant Dialog Documentation: Context Variables and SpEL Expressions (`input.text`)}
+\explain{Hướng giải: Xác định tên biến hệ thống chuẩn lưu trữ toàn bộ văn bản người dùng nhập vào trong nền tảng chatbot (IBM Watson Assistant).
 
 Các bước phân tích:
-1. Khi người dùng gửi một tin nhắn đến chatbot, hệ thống tiếp nhận chuỗi ký tự đó vào đối tượng ngữ cảnh `input`.
-2. Thuộc tính lưu trữ chuỗi văn bản gốc là `input.text` (trong định dạng biểu thức thường được ánh xạ là `input-text`).
+1. Khi người dùng gửi một tin nhắn đến chatbot, toàn bộ chuỗi văn bản thô đầu vào được lưu trong thuộc tính **`input.text`** (sử dụng cú pháp dấu chấm truy cập thuộc tính `text` của đối tượng `input`).
+2. Đối chiếu với các phương án A, B, C, D: không có phương án nào ghi đúng cú pháp `input.text`. Do đó phương án đúng là **E. None of the others**.
 
-Kiểm tra: Biến `@sys-date` là thực thể ngày tháng (system entity), không phải toàn bộ văn bản.
+Kiểm tra: Chọn **E. None of the others**.
 
 Vì sao các phương án khác sai:
-- A (@sys-date): Thực thể hệ thống nhận diện ngày tháng.
-- B, D: Tên biến không đúng chuẩn cú pháp của nền tảng chatbot IBM/generic.
+- **A (`@sys-date`)**: Đây là thực thể hệ thống (system entity) dùng để nhận diện ngày tháng trong câu nói, không chứa toàn bộ văn bản đầu vào.
+- **B (`text.input`)**: Bị đảo ngược thứ tự đối tượng và thuộc tính (chuẩn là `input.text`).
+- **C (`input-text`)**: Sai cú pháp vì dùng dấu gạch ngang (`-`) thay cho dấu chấm (`.`).
+- **D (`user.text`)**: Không phải tên biến hệ thống chuẩn của nền tảng chatbot (phải là `input.text`).
 
-Lưu ý/Khái niệm cần nhớ: `input.text` chứa toàn bộ câu nói người dùng gửi đến bot.}
-\vocab{Input Variable | Biến đầu vào | Biến hệ thống chứa dữ liệu văn bản người dùng truyền vào trong phiên hội thoại}
+Lưu ý/Khái niệm cần nhớ: Biến chuẩn lưu toàn bộ chuỗi đầu vào người dùng trong Watson Assistant là **`input.text`** (chú ý dấu chấm `.`).}
+\vocab{input.text | Biến văn bản đầu vào | Biến hệ thống chuẩn trong Watson Assistant lưu trữ toàn bộ chuỗi văn bản thô mà người dùng vừa gửi}
 \end{question}
 
 % ==============================================================================
