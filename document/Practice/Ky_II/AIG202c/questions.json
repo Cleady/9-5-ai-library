@@ -1,6 +1,6 @@
 {
   "subject": "AIG202c",
-  "updatedAt": "2026-12-05T01:40:53.882Z",
+  "updatedAt": "2026-12-05T01:42:14.007Z",
   "totalQuizzes": 4,
   "totalQuestions": 190,
   "quizzes": [
@@ -2236,8 +2236,8 @@
         "Providing varied and engaging conversation experiences",
         "Reducing the chatbot's vocabulary"
       ],
-      "correctIndex": 0,
-      "explanation": "Hướng giải: Định nghĩa khái niệm Ý định (Intent) trong hệ thống hội thoại AI.\n\nCác bước phân tích:\n1. Ý định là nhãn phân loại phản ánh mục tiêu giao tiếp của người dùng.\n2. Ví dụ: 'Thời tiết hôm nay thế nào?' -> Intent: #CheckWeather; 'Tôi muốn đổi mật khẩu' -> Intent: #ResetPassword.\n3. Khối NLU phân loại câu nói của người dùng vào một trong các Intent đã định nghĩa trước.\n\nKiểm tra: Intent Classification là bài toán phân loại văn bản có giám sát cơ bản trong Chatbot.\n\nVì sao các phương án khác sai:\n- Tham số chi tiết là Entity, không phải Intent.\n- Thời gian phản hồi là chỉ số hiệu năng kỹ thuật.\n\nLưu ý/Khái niệm cần nhớ: Intent = Mục đích/Ý định của người dùng.\n\n**Thuật ngữ**: Intent | Ý định | Mục tiêu hành động mà người dùng muốn hệ thống thực hiện qua phát ngôn\n\nXuất hiện trong: Q48.webp"
+      "correctIndex": 2,
+      "explanation": "Hướng giải: Xác định vai trò của cơ chế digressions (chuyển hướng chủ đề tạm thời) trong việc duy trì sự hứng thú của người dùng khi tương tác với chatbot.\n\nCác bước phân tích:\n1. Trong giao tiếp tự nhiên, người dùng thường nảy sinh câu hỏi phụ ngay giữa một luồng tác vụ (ví dụ: đang đặt phòng lại hỏi thêm về chính sách hủy hoặc giờ nhận phòng).\n2. Cơ chế digressions cho phép chatbot linh hoạt rẽ nhánh sang giải đáp câu hỏi phát sinh rồi quay trở về đúng điểm đang dở trong luồng chính.\n3. Nhờ tránh được cảm giác rập khuôn, cứng nhắc theo một kịch bản cố định, digressions tạo ra trải nghiệm hội thoại đa dạng, tự nhiên và lôi cuốn hơn (C).\n\nKiểm tra: Đáp án C mô tả chính xác giá trị của digressions trong việc duy trì sự hứng thú và gắn kết của người dùng.\n\nVì sao các phương án khác sai:\n- **A (Limiting conversation options)**: Sai — ngược lại, digressions mở rộng phạm vi các nhánh hội thoại mà chatbot có thể xử lý ngoài kịch bản tuyến tính.\n- **B (Keeping conversations strictly on-topic)**: Sai — bản chất của digressions là cho phép tạm thời rời khỏi chủ đề hiện tại khi người dùng muốn hỏi nội dung khác.\n- **D (Reducing the chatbot's vocabulary)**: Sai — digressions không liên quan đến việc thu hẹp vốn từ vựng của chatbot.\n\nLưu ý/Khái niệm cần nhớ: Digressions giúp hội thoại bớt cứng nhắc, linh hoạt xử lý câu hỏi phát sinh và duy trì trải nghiệm tương tác đa dạng, hấp dẫn.\n\n**Thuật ngữ**: Digression | Sự chuyển hướng chủ đề tạm thời | Cơ chế cho phép người dùng tạm rẽ sang hỏi chủ đề khác giữa luồng hội thoại chính rồi quay lại hoàn tất tác vụ\n\nXuất hiện trong: Q48.webp"
     },
     {
       "id": 70167,
