@@ -11,11 +11,11 @@ async function seed() {
             database: process.env.DB_NAME
         });
 
-        console.log("Đang mã hóa mật khẩu...");
+        console.log("Hashing passwords...");
         const ownerPass = await bcrypt.hash('owner1234', 10);
         const adminPass = await bcrypt.hash('admin1234', 10);
 
-        console.log("Đang chèn dữ liệu vào Database...");
+        console.log("Inserting seed accounts into Database...");
         
         // Dùng INSERT IGNORE để nếu chạy lại file này cũng không bị lỗi trùng lặp (UNIQUE)
         await pool.query(
@@ -28,10 +28,10 @@ async function seed() {
             ['admin95aidev@internal.edu.vn', adminPass, 'admin']
         );
 
-        console.log("✅ Tạo tài khoản Owner và Admin thành công!");
+        console.log("✅ Owner and Admin accounts created successfully!");
         process.exit(0);
     } catch (error) {
-        console.error("❌ Lỗi:", error);
+        console.error("❌ Error:", error);
         process.exit(1);
     }
 }

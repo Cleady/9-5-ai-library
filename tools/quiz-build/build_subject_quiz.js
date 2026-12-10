@@ -20,7 +20,7 @@ const SUBJECTS_CONFIG = {
   CEA201: {
     subjectId: 1,
     code: 'CEA201',
-    name: 'Computer Architecture',
+    name: 'Computer Organization and Architecture',
     dir: 'document/Practice/Ky_II/CEA201',
     startQuestionId: 1001,
     startQuizId: 1,
@@ -53,7 +53,7 @@ const SUBJECTS_CONFIG = {
   JPD113: {
     subjectId: 8,
     code: 'JPD113',
-    name: 'Elementary Japanese 1- A1.1',
+    name: 'Elementary Japanese 1 - A1.1',
     dir: 'document/Practice/Ky_II/JPD113',
     startQuestionId: 60001,
     startQuizId: 701,
@@ -64,60 +64,175 @@ const SUBJECTS_CONFIG = {
   AIG202C: {
     subjectId: 9,
     code: 'AIG202c',
-    name: 'Artificial Intelligence Foundation IBM',
+    name: 'AI Foundation IBM',
     dir: 'document/Practice/Ky_II/AIG202c',
     startQuestionId: 70001,
     startQuizId: 801,
     questionIdMin: 70000,
     questionIdMax: 79999,
     icon: 'subject9-icon'
+  },
+  PFP191: {
+    subjectId: 3,
+    code: 'PFP191',
+    name: 'Programming Fundamentals',
+    dir: 'document/Practice/Ky_I/PFP191/PFP - Ultimate Edition V2',
+    texFile: 'extracted_questions_by_chapter.tex',
+    startQuestionId: 30000,
+    startQuizId: 201,
+    questionIdMin: 30000,
+    questionIdMax: 39999,
+    icon: 'subject3-icon'
+  },
+  CSI106: {
+    subjectId: 5,
+    code: 'CSI106',
+    name: 'Foundations of Computer Science',
+    dir: 'document/Practice/Ky_I/CSI106/CSI106 - Ultimate Edition',
+    texFile: 'extracted_questions_by_chapter.tex',
+    startQuestionId: 20000,
+    startQuizId: 400,
+    questionIdMin: 20000,
+    questionIdMax: 29999,
+    icon: 'subject6-icon'
   }
 };
 
-// Đọc tham số dòng lệnh
-const args = process.argv.slice(2);
-let subjectArg = 'CEA201';
-let isDryRun = false;
-
-args.forEach(arg => {
-  if (arg.startsWith('--subject=')) {
-    subjectArg = arg.split('=')[1].trim().toUpperCase();
-  } else if (arg === '--dry-run') {
-    isDryRun = true;
-  }
-});
-
-const config = SUBJECTS_CONFIG[subjectArg];
-if (!config) {
-  console.error(`[ERROR] Môn học "${subjectArg}" chưa được cấu hình. Danh sách hỗ trợ: ${Object.keys(SUBJECTS_CONFIG).join(', ')}`);
-  process.exit(1);
-}
-
 const rootDir = path.resolve(__dirname, '../..');
-const subjectDir = path.join(rootDir, config.dir);
 
-if (!fs.existsSync(subjectDir)) {
-  console.error(`[ERROR] Không tìm thấy thư mục môn học: ${subjectDir}`);
-  process.exit(1);
+function getSubjectConfig(subjectCode) {
+  if (!subjectCode) return null;
+  const key = String(subjectCode).trim().toUpperCase();
+  return SUBJECTS_CONFIG[key] || null;
 }
 
-// Tìm file .tex nguồn (ưu tiên file chứa "Ultra_Edition" hoặc bất kỳ file .tex nào)
-const texFiles = fs.readdirSync(subjectDir).filter(f => f.endsWith('.tex'));
-if (texFiles.length === 0) {
-  console.error(`[ERROR] Không tìm thấy file .tex nào trong ${subjectDir}`);
-  process.exit(1);
+function getSubjectConfigById(subjectId) {
+  const num = Number(subjectId);
+  if (!Number.isFinite(num)) return null;
+  return Object.values(SUBJECTS_CONFIG).find(c => c.subjectId === num) || null;
 }
 
-let targetTex = texFiles.find(f => f.toLowerCase().includes('ultra_edition')) || texFiles[0];
-const texFilePath = path.join(subjectDir, targetTex);
+function resolveSubjectTexFile(config) {
+  if (!config) return null;
+  const subjectDir = path.join(rootDir, config.dir);
+  if (!fs.existsSync(subjectDir)) return null;
+  if (config.texFile) {
+    const exact = path.join(subjectDir, config.texFile);
+    return fs.existsSync(exact) ? exact : null;
+  }
+  const texFiles = fs.readdirSync(subjectDir).filter(f => f.endsWith('.tex'));
+  if (texFiles.length === 0) return null;
+  const targetTex = texFiles.find(f => f.toLowerCase().includes('ultra_edition')) || texFiles[0];
+  return path.join(subjectDir, targetTex);
+}
 
-console.log(`====================================================`);
-console.log(`Open Era Quiz Builder — Subject: ${config.code}`);
-console.log(`File nguồn .tex: ${path.relative(rootDir, texFilePath)}`);
-if (isDryRun) console.log(`[CHẾ ĐỘ DRY-RUN] Không ghi đè file`);
-console.log(`====================================================\n`);
+/**
+ * Đọc cặp ngoặc nhọn cân bằng { ... } bắt đầu tại openBraceIdx
+ * Trả về { content, endIndex } (endIndex là vị trí ngay sau dấu '}' đóng)
+ */
+function readBalancedBraces(str, openBraceIdx) {
+  if (!str || str[openBraceIdx] !== '{') return null;
+  let depth = 0;
+  for (let i = openBraceIdx; i < str.length; i++) {
+    const ch = str[i];
+    if (ch === '\\' && i + 1 < str.length) {
+      i++; // Bỏ qua ký tự được escape (\{, \}, \\...)
+      continue;
+    }
+    if (ch === '{') {
+      depth++;
+    } else if (ch === '}') {
+      depth--;
+      if (depth === 0) {
+        return {
+          content: str.slice(openBraceIdx + 1, i),
+          endIndex: i + 1
+        };
+      }
+    }
+  }
+  return null;
+}
 
-const content = fs.readFileSync(texFilePath, 'utf8');
+/**
+ * Trích xuất đối số macro dạng \macroName{...} có hỗ trợ ngoặc nhọn lồng nhau
+ */
+function extractBalancedMacro(str, macroName, fromPos = 0) {
+  const re = new RegExp(`\\\\${macroName}\\s*\\{`, 'g');
+  re.lastIndex = fromPos;
+  const m = re.exec(str);
+  if (!m) return null;
+  const openIdx = m.index + m[0].length - 1;
+  const parsed = readBalancedBraces(str, openIdx);
+  if (!parsed) return null;
+  return {
+    startIndex: m.index,
+    endIndex: parsed.endIndex,
+    content: parsed.content
+  };
+}
+
+/**
+ * Trích xuất tất cả \choice{KEY}{TEXT} có hỗ trợ ngoặc nhọn lồng nhau (VD: \frac{1}{2})
+ */
+function extractAllMacroChoices(str) {
+  const results = [];
+  const re = /\\choice\s*\{/g;
+  let m;
+  while ((m = re.exec(str)) !== null) {
+    const openKeyIdx = m.index + m[0].length - 1;
+    const keyParsed = readBalancedBraces(str, openKeyIdx);
+    if (!keyParsed) break;
+    let nextIdx = keyParsed.endIndex;
+    while (nextIdx < str.length && /\s/.test(str[nextIdx])) nextIdx++;
+    if (str[nextIdx] !== '{') continue;
+    const textParsed = readBalancedBraces(str, nextIdx);
+    if (!textParsed) break;
+    results.push({
+      startIndex: m.index,
+      endIndex: textParsed.endIndex,
+      key: keyParsed.content.trim(),
+      rawText: textParsed.content
+    });
+    re.lastIndex = textParsed.endIndex;
+  }
+  return results;
+}
+
+/**
+ * Đọc bản js/practice-data.js hiện tại (dùng để bảo toàn lời giải gốc cho các môn chưa nhúng giải thích trong .tex)
+ */
+function readCurrentPracticeData() {
+  const practiceDataPath = path.join(rootDir, 'js/practice-data.js');
+  if (!fs.existsSync(practiceDataPath)) return null;
+  const practiceDataContent = fs.readFileSync(practiceDataPath, 'utf8');
+  const sandbox = { window: {} };
+  vm.createContext(sandbox);
+  vm.runInContext(practiceDataContent, sandbox);
+  return sandbox.window && sandbox.window.Lib95 && sandbox.window.Lib95.practice
+    ? sandbox.window.Lib95.practice.data
+    : null;
+}
+
+function writeFileAtomic(filePath, data) {
+  const tmpPath = `${filePath}.tmp.${process.pid}.${Date.now()}`;
+  fs.writeFileSync(tmpPath, data, 'utf8');
+  let lastErr = null;
+  for (let attempt = 0; attempt < 5; attempt++) {
+    try {
+      fs.renameSync(tmpPath, filePath);
+      return;
+    } catch (err) {
+      lastErr = err;
+      if (!['EPERM', 'EBUSY', 'EACCES', 'UNKNOWN'].includes(err.code) || attempt === 4) {
+        try { if (fs.existsSync(tmpPath)) fs.unlinkSync(tmpPath); } catch (_) {}
+        throw lastErr;
+      }
+      const waitUntil = Date.now() + 40 * (attempt + 1);
+      while (Date.now() < waitUntil) {}
+    }
+  }
+}
 
 /**
  * Chuyển đổi môi trường tabular của LaTeX thành bảng Markdown
@@ -291,144 +406,170 @@ function cleanTexWithMath(str) {
   return s;
 }
 
-// 1. Bóc tách danh sách chương
-const hasChapters = /\\chapter\{/.test(content);
-const chapterPattern = hasChapters 
-  ? /\\chapter\*?(?:\{[^{}]+\})?\{([^}]+)\}|\\chapter\*?\{([^}]+)\}/g 
-  : /\\section\*?(?:\{[^{}]+\})?\{([^}]+)\}|\\section\*?\{([^}]+)\}/g;
-const chapters = [];
-let sm;
-while ((sm = chapterPattern.exec(content)) !== null) {
-  const fullTitle = cleanTexWithMath(sm[1] || sm[2]);
-  const numMatch = fullTitle.match(/(?:Chapter|Chương)\s+(\d+)/i) || fullTitle.match(/^(\d+)\.\s*/);
-  const num = numMatch ? parseInt(numMatch[1], 10) : (chapters.length + 1);
-  const cleanTitle = fullTitle.replace(/^(?:(?:Chapter|Chương)\s+\d+:?|\d+\.)\s*/i, '');
-  chapters.push({
-    num,
-    title: cleanTitle,
-    rawTitle: fullTitle,
-    index: sm.index
-  });
-}
+/**
+ * Phân tích nội dung file .tex trong bộ nhớ (không ghi đĩa).
+ * Trả về cấu trúc chuẩn gồm chapters, newQuizzes, newQuestions, blocks (với offset startIndex/endIndex), và danh sách lỗi.
+ */
+function parseTexContent(content, config, opts = {}) {
+  const silent = Boolean(opts.silent);
+  const log = (...a) => { if (!silent) console.log(...a); };
+  const logErr = (...a) => { if (!silent) console.error(...a); };
+  const subjectDir = path.join(rootDir, config.dir);
+  const errors = [];
 
-console.log(`[1] Đã tìm thấy ${chapters.length} chương.`);
-
-// 2. Bóc tách danh sách câu hỏi
-const isChoicesFormat = content.includes('\\begin{choices}');
-const isEnvironmentFormat = !isChoicesFormat && content.includes('\\begin{question}');
-const isCauHoiFormat = content.includes('\\begin{cauhoi}');
-const isItemizeQuestionFormat = !isChoicesFormat && !isEnvironmentFormat && !isCauHoiFormat && /\\textbf\{Question\s+\d+:?\}/i.test(content);
-const rawQuestions = [];
-
-if (isChoicesFormat) {
-  // Format CSD203: \begin{question}{num} ... \begin{choices} ... \end{choices}
-  console.log(`    (Định dạng phát hiện: Môi trường \\begin{question} kèm \\begin{choices})`);
-  const qRegex = /\\begin\{question\}\{([^}]+)\}([\s\S]*?)\\end\{question\}/g;
-  let qm;
-  while ((qm = qRegex.exec(content)) !== null) {
-    const qNum = qm[1].trim();
-    const body = qm[2];
-    const qPos = qm.index;
-
-    const chIndex = chapters.findIndex((c, i) => {
-      const nextCh = chapters[i + 1];
-      return qPos >= c.index && (!nextCh || qPos < nextCh.index);
+  // 1. Bóc tách danh sách chương
+  const hasChapters = /\\chapter\{/.test(content);
+  const chapterPattern = hasChapters
+    ? /\\chapter\*?(?:\{[^{}]+\})?\{([^}]+)\}|\\chapter\*?\{([^}]+)\}/g
+    : /\\section\*?(?:\{[^{}]+\})?\{([^}]+)\}|\\section\*?\{([^}]+)\}/g;
+  const chapters = [];
+  let sm;
+  while ((sm = chapterPattern.exec(content)) !== null) {
+    const fullTitle = cleanTexWithMath(sm[1] || sm[2]);
+    const numMatch = fullTitle.match(/(?:Chapter|Chương)\s+(\d+)/i) || fullTitle.match(/^(\d+)\.\s*/);
+    const num = numMatch ? parseInt(numMatch[1], 10) : (chapters.length + 1);
+    const cleanTitle = fullTitle.replace(/^(?:(?:Chapter|Chương)\s+\d+:?|\d+\.)\s*/i, '');
+    chapters.push({
+      num,
+      title: cleanTitle,
+      rawTitle: fullTitle,
+      index: sm.index
     });
-    const chapter = chapters[chIndex >= 0 ? chIndex : 0];
+  }
 
-    const cs = body.indexOf('\\begin{choices}');
-    const ce = body.indexOf('\\end{choices}');
-    if (cs === -1 || ce === -1) {
-      console.error(`[LỖI] Không tìm thấy choices trong câu hỏi ${qNum}`);
-      continue;
-    }
+  log(`[1] Đã tìm thấy ${chapters.length} chương.`);
 
-    // Trích xuất ID ổn định từ comment: % [ID: 10001]
-    const idM = body.match(/%\s*\[ID:\s*(\d+)\]/i);
-    const qId = idM ? parseInt(idM[1], 10) : undefined;
+  // 2. Bóc tách danh sách câu hỏi
+  const isChoicesFormat = content.includes('\\begin{choices}');
+  const isEnvironmentFormat = !isChoicesFormat && content.includes('\\begin{question}');
+  const isCauHoiFormat = content.includes('\\begin{cauhoi}');
+  const isMinipageFormat = !isChoicesFormat && !isEnvironmentFormat && !isCauHoiFormat &&
+    content.includes('\\begin{minipage}{\\textwidth}') && /\\subsection\*\{Question\s+\d+/i.test(content);
+  const isItemizeQuestionFormat = !isChoicesFormat && !isEnvironmentFormat && !isCauHoiFormat && !isMinipageFormat &&
+    /\\textbf\{Question\s+\d+:?\}/i.test(content);
 
-    // Trích xuất hình ảnh nếu có: \includegraphics{...}
-    const imgM = body.match(/\\includegraphics(?:\[[^\]]*\])?\{([^}]+)\}/);
-    let diagrams = undefined;
-    if (imgM) {
-      const fileName = path.basename(imgM[1].trim());
-      const src = `/assets/images/practice/csd203/${fileName}`;
-      const altM = body.match(/\\figdesc\{([^}]+)\}/);
-      diagrams = [{
-        src,
-        alt: altM ? altM[1].trim() : 'Sơ đồ câu hỏi'
-      }];
-    }
+  let detectedFormat = 'unknown';
+  const rawQuestions = [];
 
-    let promptRaw = body.substring(0, cs);
-    promptRaw = promptRaw.replace(/^[\t ]*%[^\r\n]*/gm, '');
+  if (isChoicesFormat) {
+    detectedFormat = 'choices_env';
+    // Format CSD203 / DBI202: \begin{question}{num} ... \begin{choices} ... \end{choices}
+    log(`    (Định dạng phát hiện: Môi trường \\begin{question} kèm \\begin{choices})`);
+    const qRegex = /\\begin\{question\}\{([^}]+)\}([\s\S]*?)\\end\{question\}/g;
+    let qm;
+    while ((qm = qRegex.exec(content)) !== null) {
+      const qNum = qm[1].trim();
+      const body = qm[2];
+      const qPos = qm.index;
+      const qEnd = qm.index + qm[0].length;
 
-    promptRaw = convertTabularToMarkdown(promptRaw);
-    promptRaw = promptRaw.replace(/\\begin\{codebox\}([\s\S]*?)\\end\{codebox\}/g, (_, code) => '\n```python\n' + code.trim() + '\n```\n');
-    promptRaw = promptRaw.replace(/\\begin\{verbatim\}([\s\S]*?)\\end\{verbatim\}/g, (_, code) => '\n```python\n' + code.trim() + '\n```\n');
-    promptRaw = promptRaw.replace(/<pre>([\s\S]*?)<\/pre>/gi, (_, code) => '\n```python\n' + code.trim() + '\n```\n');
-    promptRaw = promptRaw.replace(/\\begin\{center\}([\s\S]*?)\\end\{center\}/g, (b) => (b.includes('tikzpicture') || b.includes('includegraphics')) ? '' : b);
-    promptRaw = promptRaw.replace(/\\begin\{tikzpicture\}[\s\S]*?\\end\{tikzpicture\}/g, '');
-    promptRaw = promptRaw.replace(/\\figdesc\{[^}]*\}/g, '');
+      const chIndex = chapters.findIndex((c, i) => {
+        const nextCh = chapters[i + 1];
+        return qPos >= c.index && (!nextCh || qPos < nextCh.index);
+      });
+      const chapter = chapters[chIndex >= 0 ? chIndex : 0];
 
-    const choicesBody = body.substring(cs + '\\begin{choices}'.length, ce);
-    const rawChoices = choicesBody.split(/\\choice\b/).map(s => s.trim()).filter(s => s.length > 0);
-    const options = rawChoices.map(opt => cleanTexWithMath(opt));
-
-    const afterChoices = body.substring(ce + '\\end{choices}'.length);
-    const ansMatch = afterChoices.match(/\\textbf\{Đáp án:\}\s*([A-Za-z,\s&]+)/i);
-    let answerStr = ansMatch ? ansMatch[1].trim().toUpperCase() : 'A';
-    const letters = answerStr.match(/[A-Z]/g) || ['A'];
-    const correctIndices = letters.map(c => c.charCodeAt(0) - 65).filter(i => i >= 0 && i < options.length);
-    const isMultiple = letters.length > 1;
-    const answerLetter = letters.join(', ');
-
-    let explanation = '';
-    const expMatch = afterChoices.match(/\\textbf\{Giải thích:\}\s*([\s\S]*?)$/i);
-    if (expMatch) {
-      explanation = cleanTexWithMath(expMatch[1]);
-    }
-    if (isMultiple) {
-      if (!explanation.includes('Đáp án đúng')) {
-        explanation = `**Đáp án đúng**: ${letters.join(' & ')}\n\n` + explanation;
+      const cs = body.indexOf('\\begin{choices}');
+      const ce = body.indexOf('\\end{choices}');
+      if (cs === -1 || ce === -1) {
+        const errMsg = `Không tìm thấy \\begin{choices}...\\end{choices} trong câu hỏi ${qNum}`;
+        logErr(`[LỖI] ${errMsg}`);
+        errors.push(errMsg);
+        continue;
       }
+
+      // Trích xuất ID ổn định từ comment: % [ID: 10001]
+      const idM = body.match(/%\s*\[ID:\s*(\d+)\]/i);
+      const qId = idM ? parseInt(idM[1], 10) : undefined;
+
+      // Trích xuất hình ảnh nếu có: \includegraphics{...}
+      const imgM = body.match(/\\includegraphics(?:\[[^\]]*\])?\{([^}]+)\}/);
+      let diagrams = undefined;
+      if (imgM) {
+        const fileName = path.basename(imgM[1].trim());
+        const src = `/assets/images/practice/${config.code.toLowerCase()}/${fileName}`;
+        const altM = body.match(/\\figdesc\{([^}]+)\}/);
+        diagrams = [{
+          src,
+          alt: altM ? altM[1].trim() : 'Sơ đồ câu hỏi'
+        }];
+      }
+
+      let promptRaw = body.substring(0, cs);
+      promptRaw = promptRaw.replace(/^[\t ]*%[^\r\n]*/gm, '');
+
+      promptRaw = convertTabularToMarkdown(promptRaw);
+      promptRaw = promptRaw.replace(/\\begin\{codebox\}([\s\S]*?)\\end\{codebox\}/g, (_, code) => '\n```python\n' + code.trim() + '\n```\n');
+      promptRaw = promptRaw.replace(/\\begin\{verbatim\}([\s\S]*?)\\end\{verbatim\}/g, (_, code) => '\n```python\n' + code.trim() + '\n```\n');
+      promptRaw = promptRaw.replace(/<pre>([\s\S]*?)<\/pre>/gi, (_, code) => '\n```python\n' + code.trim() + '\n```\n');
+      promptRaw = promptRaw.replace(/\\begin\{center\}([\s\S]*?)\\end\{center\}/g, (b) => (b.includes('tikzpicture') || b.includes('includegraphics')) ? '' : b);
+      promptRaw = promptRaw.replace(/\\begin\{tikzpicture\}[\s\S]*?\\end\{tikzpicture\}/g, '');
+      promptRaw = promptRaw.replace(/\\figdesc\{[^}]*\}/g, '');
+
+      const choicesBody = body.substring(cs + '\\begin{choices}'.length, ce);
+      const rawChoices = choicesBody.split(/\\choice\b/).map(s => s.trim()).filter(s => s.length > 0);
+      const options = rawChoices.map(opt => cleanTexWithMath(opt));
+
+      const afterChoices = body.substring(ce + '\\end{choices}'.length);
+      const ansMatch = afterChoices.match(/\\textbf\{Đáp án:\}\s*([A-Za-z,\s&]+)/i);
+      let answerStr = ansMatch ? ansMatch[1].trim().toUpperCase() : 'A';
+      const letters = answerStr.match(/[A-Z]/g) || ['A'];
+      const correctIndices = letters.map(c => c.charCodeAt(0) - 65).filter(i => i >= 0 && i < options.length);
+      const isMultiple = letters.length > 1;
+      const answerLetter = letters.join(', ');
+
+      let explanation = '';
+      const expMatch = afterChoices.match(/\\textbf\{Giải thích:\}\s*([\s\S]*?)$/i);
+      if (expMatch) {
+        explanation = cleanTexWithMath(expMatch[1]);
+      }
+      if (isMultiple) {
+        if (!explanation.includes('Đáp án đúng')) {
+          explanation = `**Đáp án đúng**: ${letters.join(' & ')}\n\n` + explanation;
+        }
+      }
+
+      rawQuestions.push({
+        qId,
+        blockStart: qPos,
+        blockEnd: qEnd,
+        diagrams,
+        multiple: isMultiple,
+        rawQNum: qNum,
+        chapterIndex: chIndex >= 0 ? chIndex : 0,
+        chapterNum: chapter ? chapter.num : 1,
+        chapterTitle: chapter ? chapter.title : '',
+        text: cleanTexWithMath(promptRaw),
+        options,
+        answerLetter,
+        correctIndex: correctIndices && correctIndices.length > 0 ? correctIndices[0] : 0,
+        correctIndices: isMultiple ? correctIndices : undefined,
+        explanation
+      });
+    }
+  } else if (isItemizeQuestionFormat) {
+    detectedFormat = 'itemize_question';
+    // Format CEA201 / PFP191: \textbf{Question X:} ... \begin{itemize} ... \end{itemize} [+ optional \noindent\textbf{Giải thích:} ...]
+    log(`    (Định dạng phát hiện: \\textbf{Question} kèm \\begin{itemize})`);
+    let existingQuestions = [];
+    const existingJsonPath = path.join(subjectDir, 'questions.json');
+    if (fs.existsSync(existingJsonPath)) {
+      try {
+        const parsedJson = JSON.parse(fs.readFileSync(existingJsonPath, 'utf8'));
+        existingQuestions = parsedJson.questions || [];
+      } catch (e) {}
+    }
+    if (existingQuestions.length === 0 && Array.isArray(opts.existingSubjectQuestions)) {
+      existingQuestions = opts.existingSubjectQuestions;
     }
 
-    rawQuestions.push({
-      qId,
-      diagrams,
-      multiple: isMultiple,
-      rawQNum: qNum,
-      chapterIndex: chIndex,
-      chapterNum: chapter.num,
-      chapterTitle: chapter.title,
-      text: cleanTexWithMath(promptRaw),
-      options,
-      answerLetter,
-      correctIndex: correctIndices && correctIndices.length > 0 ? correctIndices[0] : 0,
-      correctIndices: isMultiple ? correctIndices : undefined,
-      explanation
-    });
-  }
-} else if (isItemizeQuestionFormat) {
-  // Format CEA201: \textbf{Question X:} ... \begin{itemize} ... \end{itemize}
-  console.log(`    (Định dạng phát hiện: \\textbf{Question} kèm \\begin{itemize})`);
-  let existingQuestions = [];
-  const existingJsonPath = path.join(subjectDir, 'questions.json');
-  if (fs.existsSync(existingJsonPath)) {
-    try {
-      const parsedJson = JSON.parse(fs.readFileSync(existingJsonPath, 'utf8'));
-      existingQuestions = parsedJson.questions || [];
-    } catch (e) {}
-  }
-
-  function norm(str) {
-    return str.toLowerCase()
-      .replace(/_{2,}/g, '___')
-      .replace(/[^a-z0-9]/g, ' ')
-      .replace(/\s+/g, ' ')
-      .trim();
-  }
+    function norm(str) {
+      return String(str || '').toLowerCase()
+        .replace(/_{2,}/g, '___')
+        .replace(/[^a-z0-9]/g, ' ')
+        .replace(/\s+/g, ' ')
+        .trim();
+    }
 
   // Khởi tạo map cho các câu giải thích đặc thù / mới sửa
   const specialExplanations = {
@@ -1338,11 +1479,22 @@ Lưu ý/công thức cần nhớ:
 
   const qPattern = /\\textbf\{Question\s+(\d+):?\}\s*([\s\S]*?)\\begin\{itemize\}([\s\S]*?)\\end\{itemize\}/gi;
   let qm;
+  let seqIdx = 0;
   while ((qm = qPattern.exec(content)) !== null) {
     const qNum = parseInt(qm[1], 10);
     let promptRaw = qm[2].trim();
     const optionsBlock = qm[3];
     const qPos = qm.index;
+    let qEnd = qm.index + qm[0].length;
+
+    // Kiểm tra xem ngay sau \end{itemize} có khối giải thích inline \noindent\textbf{Giải thích:} hay không
+    let inlineTexExplanation = null;
+    const afterEnd = content.slice(qEnd);
+    const inlineExpMatch = afterEnd.match(/^([ \t]*\r?\n[ \t]*(?:\\noindent\s*)?\\textbf\{(?:Giải thích|Explanation):?\}[ \t]*([\s\S]*?))(?=\r?\n[ \t]*(?:\\vspace|\\textbf\{Question\s+\d+|\\section|\\chapter|\\end\{document\})|\s*$)/i);
+    if (inlineExpMatch) {
+      qEnd += inlineExpMatch[1].length;
+      inlineTexExplanation = cleanTexWithMath(inlineExpMatch[2]);
+    }
 
     const chIndex = chapters.findIndex((c, i) => {
       const nextCh = chapters[i + 1];
@@ -1357,11 +1509,11 @@ Lưu ý/công thức cần nhớ:
       const fileName = path.basename(imgM[1].trim());
       const altM = promptRaw.match(/\\figdesc\{([^}]+)\}/);
       diagrams = [{
-        src: `/assets/images/practice/cea201/${fileName}`,
+        src: `/assets/images/practice/${config.code.toLowerCase()}/${fileName}`,
         alt: altM ? altM[1].trim() : 'Sơ đồ câu hỏi'
       }];
     }
-    if (!diagrams && specialDiagrams[String(qNum)]) {
+    if (!diagrams && config.code === 'CEA201' && specialDiagrams[String(qNum)]) {
       diagrams = specialDiagrams[String(qNum)];
     }
 
@@ -1396,8 +1548,9 @@ Lưu ý/công thức cần nhớ:
       correctIndex = correctIndices[0];
     }
 
+    const expectedQId = config.startQuestionId + seqIdx;
     const promptNorm = norm(promptText);
-    const matchedOld = existingQuestions.find(eq => {
+    const matchedOld = existingQuestions.find(eq => eq.id === expectedQId) || existingQuestions.find(eq => {
       const oldNorm = norm(eq.text);
       return oldNorm === promptNorm ||
              (promptNorm.length > 20 && oldNorm.includes(promptNorm.slice(0, 30))) ||
@@ -1405,14 +1558,16 @@ Lưu ý/công thức cần nhớ:
     });
 
     let explanation = '';
-    if (specialExplanations[String(qNum)]) {
+    if (inlineTexExplanation !== null) {
+      explanation = inlineTexExplanation;
+    } else if (config.code === 'CEA201' && specialExplanations[String(qNum)]) {
       explanation = specialExplanations[String(qNum)];
     } else if (matchedOld && matchedOld.explanation) {
-      explanation = cleanTexWithMath(matchedOld.explanation);
+      explanation = config.code === 'PFP191' ? matchedOld.explanation : cleanTexWithMath(matchedOld.explanation);
     } else {
       const correctLetter = String.fromCharCode(65 + Math.max(0, correctIndex));
       const correctText = options[correctIndex] || '';
-      explanation = `**Giải thích**: \n\n **Đáp án đúng**: **${correctLetter}. ${correctText}**\n\n **Cơ sở lý thuyết**: Nội dung câu hỏi thuộc giáo trình William Stallings COA 11th Edition (${chapter.rawTitle}).`;
+      explanation = `**Giải thích**: \n\n **Đáp án đúng**: **${correctLetter}. ${correctText}**\n\n **Cơ sở lý thuyết**: Nội dung câu hỏi thuộc ${config.code} (${chapter ? chapter.rawTitle : ''}).`;
     }
 
     // Nếu câu hỏi có nhiều đáp án đúng, bổ sung danh sách đáp án vào giải thích
@@ -1424,10 +1579,12 @@ Lưu ý/công thức cần nhớ:
     }
 
     rawQuestions.push({
+      blockStart: qPos,
+      blockEnd: qEnd,
       rawQNum: qNum,
-      chapterIndex: chIndex,
-      chapterNum: chapter.num,
-      chapterTitle: chapter.title,
+      chapterIndex: chIndex >= 0 ? chIndex : 0,
+      chapterNum: chapter ? chapter.num : 1,
+      chapterTitle: chapter ? chapter.title : '',
       text: promptText,
       diagrams,
       options,
@@ -1435,16 +1592,19 @@ Lưu ý/công thức cần nhớ:
       correctIndices: correctIndices.length > 1 ? correctIndices : undefined,
       explanation
     });
+    seqIdx++;
   }
 } else if (isEnvironmentFormat) {
-  // Format JPD113 / Ultra Edition: \begin{question}{num} ... \choice{A}{...} ... \answer{...} ... \explain{...} ... \end{question}
-  console.log(`    (Định dạng phát hiện: Môi trường \\begin{question} kèm \\choice / \\answer / \\explain)`);
+  detectedFormat = 'env_macro';
+  // Format JPD113 / AIG202c: \begin{question}{num} ... \choice{A}{...} ... \answer{...} ... \explain{...} ... \end{question}
+  log(`    (Định dạng phát hiện: Môi trường \\begin{question} kèm \\choice / \\answer / \\explain)`);
   const qRegex = /\\begin\{question\}\{([^}]+)\}(?:\{[^}]*\})?([\s\S]*?)\\end\{question\}/g;
   let qm;
   while ((qm = qRegex.exec(content)) !== null) {
     const qNum = qm[1].trim();
     const body = qm[2];
     const qPos = qm.index;
+    const qEnd = qm.index + qm[0].length;
 
     const chIndex = chapters.findIndex((c, i) => {
       const nextCh = chapters[i + 1];
@@ -1452,28 +1612,30 @@ Lưu ý/công thức cần nhớ:
     });
     const chapter = chapters[chIndex >= 0 ? chIndex : 0];
 
-    const sourceM = body.match(/\\source\{([^}]+)\}/);
-    const source = sourceM ? sourceM[1].trim() : '';
+    const sourceM = extractBalancedMacro(body, 'source');
+    const source = sourceM ? sourceM.content.trim() : '';
 
     let promptRaw = '';
-    const promptM = body.match(/\\prompt\{([\s\S]*?)\}\s*(?=\\choice)/);
-    const textM = body.match(/\\text\{([\s\S]*?)\}\s*(?=\\choice)/);
-    if (promptM) {
-      promptRaw = promptM[1];
-    } else if (textM) {
-      promptRaw = textM[1];
+    const promptM = extractBalancedMacro(body, 'prompt');
+    const textM = extractBalancedMacro(body, 'text');
+    const choiceMatches = extractAllMacroChoices(body);
+    const firstChoicePos = choiceMatches.length > 0 ? choiceMatches[0].startIndex : body.length;
+
+    if (promptM && promptM.startIndex < firstChoicePos) {
+      promptRaw = promptM.content;
+    } else if (textM && textM.startIndex < firstChoicePos) {
+      promptRaw = textM.content;
     } else {
-      const beforeChoice = body.split(/\\choice/)[0];
+      const beforeChoice = body.slice(0, firstChoicePos);
       promptRaw = beforeChoice.replace(/\\source\{[^}]*\}/g, '').trim();
     }
     promptRaw = convertTabularToMarkdown(promptRaw);
     const promptText = cleanTexWithMath(promptRaw);
 
-    const choiceMatches = [...body.matchAll(/\\choice\{([A-Za-z0-9]+)\}\{([\s\S]*?)\}/g)];
-    const options = choiceMatches.map(m => cleanTexWithMath(m[2]));
+    const options = choiceMatches.map(m => cleanTexWithMath(m.rawText));
 
-    const ansM = body.match(/\\answer\{([A-Za-z,\s&]+)\}/i);
-    const answerRaw = ansM ? ansM[1].trim().toUpperCase() : 'A';
+    const ansM = extractBalancedMacro(body, 'answer');
+    const answerRaw = ansM ? ansM.content.trim().toUpperCase() : 'A';
     const letters = answerRaw.match(/[A-Z]/g) || ['A'];
     const answerLetter = letters.join('');
     const correctIndex = letters[0].charCodeAt(0) - 65;
@@ -1481,12 +1643,12 @@ Lưu ý/công thức cần nhớ:
       ? letters.map(c => c.charCodeAt(0) - 65).filter(i => i >= 0 && i < options.length)
       : undefined;
 
-    const expM = body.match(/\\explain\{([\s\S]*?)\}(?=\s*(?:\\vocab\{|\\end\{question\}|$))/);
-    let explanation = expM ? cleanTexWithMath(expM[1]) : '';
-    const vocabM = body.match(/\\vocab\{([\s\S]*?)\}(?=\s*(?:\\end\{question\}|$))/);
+    const expM = extractBalancedMacro(body, 'explain');
+    let explanation = expM ? cleanTexWithMath(expM.content) : '';
+    const vocabM = extractBalancedMacro(body, 'vocab');
     if (vocabM) {
-      const vocabText = cleanTexWithMath(vocabM[1]);
-      if (vocabText) {
+      const vocabText = cleanTexWithMath(vocabM.content);
+      if (vocabText && !explanation.includes(vocabText)) {
         explanation += `\n\n**Thuật ngữ**: ${vocabText}`;
       }
     }
@@ -1495,17 +1657,19 @@ Lưu ý/công thức cần nhớ:
     }
 
     if (answerLetter.length > 1) {
-      const letters = (correctIndices || []).map(i => String.fromCharCode(65 + i));
+      const multiLetters = (correctIndices || []).map(i => String.fromCharCode(65 + i));
       if (!explanation.includes('Đáp án đúng')) {
-        explanation = `**Đáp án đúng**: ${letters.join(' & ')}\n\n` + explanation;
+        explanation = `**Đáp án đúng**: ${multiLetters.join(' & ')}\n\n` + explanation;
       }
     }
 
     rawQuestions.push({
+      blockStart: qPos,
+      blockEnd: qEnd,
       rawQNum: qNum,
-      chapterIndex: chIndex,
-      chapterNum: chapter.num,
-      chapterTitle: chapter.title,
+      chapterIndex: chIndex >= 0 ? chIndex : 0,
+      chapterNum: chapter ? chapter.num : 1,
+      chapterTitle: chapter ? chapter.title : '',
       text: promptText,
       options,
       answerLetter,
@@ -1514,12 +1678,87 @@ Lưu ý/công thức cần nhớ:
       explanation
     });
   }
+} else if (isMinipageFormat) {
+  detectedFormat = 'minipage_enumerate';
+  // Format CSI106: \begin{minipage}{\textwidth}\subsection*{Question N ...} ... \begin{enumerate}[label=\Alph*.] ... \end{enumerate} ... \end{minipage}
+  log(`    (Định dạng phát hiện: Môi trường \\begin{minipage} kèm \\begin{enumerate})`);
+  const qRegex = /\\begin\{minipage\}\{\\textwidth\}([\s\S]*?)\\end\{minipage\}/g;
+  let qm;
+  while ((qm = qRegex.exec(content)) !== null) {
+    const body = qm[1];
+    const qPos = qm.index;
+    const qEnd = qm.index + qm[0].length;
+    const subM = body.match(/\\subsection\*\{Question\s+(\d+)[\s\S]*?\}/i);
+    if (!subM) continue;
+    const qNum = parseInt(subM[1], 10);
+
+    const chIndex = chapters.findIndex((c, i) => {
+      const nextCh = chapters[i + 1];
+      return qPos >= c.index && (!nextCh || qPos < nextCh.index);
+    });
+    const chapter = chapters[chIndex >= 0 ? chIndex : 0];
+
+    const enumStart = body.indexOf('\\begin{enumerate}');
+    const enumEnd = body.indexOf('\\end{enumerate}');
+    if (enumStart === -1 || enumEnd === -1) {
+      const errMsg = `Không tìm thấy enumerate trong câu hỏi ${qNum}`;
+      logErr(`[LỖI] ${errMsg}`);
+      errors.push(errMsg);
+      continue;
+    }
+
+    const beforeEnum = body.slice(subM.index + subM[0].length, enumStart).trim();
+    const promptText = cleanTexWithMath(convertTabularToMarkdown(beforeEnum));
+
+    const enumInner = body.slice(enumStart + '\\begin{enumerate}'.length, enumEnd).replace(/^\s*\[[^\]]*\]/, '');
+    const itemMatches = [...enumInner.matchAll(/\\item\s+([\s\S]*?)(?=(?:\\item\s+|$))/g)];
+    const options = [];
+    const correctIndicesFromItems = [];
+    itemMatches.forEach((im, idx) => {
+      const rawOpt = im[1];
+      if (/\[Correct\]/i.test(rawOpt)) {
+        correctIndicesFromItems.push(idx);
+      }
+      const cleanedRaw = rawOpt.replace(/\\hfill\s*\\textcolor\{[^}]*\}\{\\textbf\{\[Correct\]\}\}/gi, '').trim();
+      options.push(cleanTexWithMath(cleanedRaw));
+    });
+
+    const afterEnum = body.slice(enumEnd + '\\end{enumerate}'.length);
+    const ansMatch = afterEnum.match(/\\textbf\{Correct Answer:\}\s*(?:\\textcolor\{[^}]*\}\{)?(?:\\textbf\{)?([A-Za-z,\s&]+)/i);
+    let correctIndices = [];
+    if (ansMatch) {
+      const letters = ansMatch[1].toUpperCase().match(/[A-Z]/g) || [];
+      correctIndices = letters.map(c => c.charCodeAt(0) - 65).filter(i => i >= 0 && i < options.length);
+    }
+    if (correctIndices.length === 0 && correctIndicesFromItems.length > 0) {
+      correctIndices = correctIndicesFromItems;
+    }
+    if (correctIndices.length === 0) correctIndices = [0];
+
+    const expMatch = afterEnum.match(/\\textbf\{Explanation:\}\s*([\s\S]*?)(?=\\par\\vspace|\\hrule|$)/i);
+    const explanation = expMatch ? cleanTexWithMath(expMatch[1]) : '';
+
+    rawQuestions.push({
+      blockStart: qPos,
+      blockEnd: qEnd,
+      rawQNum: qNum,
+      chapterIndex: chIndex >= 0 ? chIndex : 0,
+      chapterNum: chapter ? chapter.num : 1,
+      chapterTitle: chapter ? chapter.title : '',
+      text: promptText,
+      options,
+      correctIndex: correctIndices[0],
+      correctIndices: correctIndices.length > 1 ? correctIndices : undefined,
+      explanation
+    });
+  }
 } else {
-  console.error(`[ERROR] Không xác định được định dạng câu hỏi trong file .tex!`);
-  process.exit(1);
+  const errMsg = 'Không xác định được định dạng câu hỏi trong file .tex!';
+  logErr(`[ERROR] ${errMsg}`);
+  errors.push(errMsg);
 }
 
-console.log(`[2] Đã bóc tách ${rawQuestions.length} câu hỏi.`);
+log(`[2] Đã bóc tách ${rawQuestions.length} câu hỏi.`);
 
 // Thống kê số câu theo từng chương
 const chapterCounts = {};
@@ -1542,12 +1781,14 @@ const newQuizzes = chapters.map((ch, idx) => {
   };
 });
 
-// Xây dựng danh sách Questions mới với ID chuẩn
+// Xây dựng danh sách Questions mới với ID chuẩn + bảng ánh xạ block .tex
 let nextQId = config.startQuestionId;
+const blocks = [];
 const newQuestions = rawQuestions.map(q => {
   const quizId = config.startQuizId + q.chapterIndex;
+  const assignedId = q.qId || nextQId++;
   const item = {
-    id: q.qId || nextQId++,
+    id: assignedId,
     quizId,
     text: q.text,
     options: q.options,
@@ -1561,114 +1802,172 @@ const newQuestions = rawQuestions.map(q => {
   if (q.diagrams && q.diagrams.length > 0) {
     item.diagrams = q.diagrams;
   }
+  blocks.push({
+    questionId: assignedId,
+    quizId,
+    rawQNum: q.rawQNum,
+    startIndex: q.blockStart,
+    endIndex: q.blockEnd,
+    rawBlock: content.slice(q.blockStart, q.blockEnd)
+  });
   return item;
 });
 
 // Kiểm định chất lượng dữ liệu
-let validationErrors = 0;
 newQuizzes.forEach(quiz => {
   if (quiz.questionCount === 0) {
-    console.error(`  [LỖI] Quiz ${quiz.id} ("${quiz.title}") không có câu hỏi nào!`);
-    validationErrors++;
+    const msg = `Quiz ${quiz.id} ("${quiz.title}") không có câu hỏi nào!`;
+    logErr(`  [LỖI] ${msg}`);
+    errors.push(msg);
   }
 });
 
 newQuestions.forEach(q => {
   if (!q.text) {
-    console.error(`  [LỖI] Câu hỏi ID ${q.id} bị rỗng nội dung!`);
-    validationErrors++;
+    const msg = `Câu hỏi ID ${q.id} bị rỗng nội dung!`;
+    logErr(`  [LỖI] ${msg}`);
+    errors.push(msg);
   }
   if (!q.options || q.options.length < 2) {
-    console.error(`  [LỖI] Câu hỏi ID ${q.id} có ít hơn 2 phương án!`);
-    validationErrors++;
+    const msg = `Câu hỏi ID ${q.id} có ít hơn 2 phương án!`;
+    logErr(`  [LỖI] ${msg}`);
+    errors.push(msg);
   }
-  if (q.correctIndex < 0 || q.correctIndex >= q.options.length) {
-    console.error(`  [LỖI] Câu hỏi ID ${q.id} chỉ số đáp án đúng ${q.correctIndex} ngoài phạm vi (số phương án: ${q.options.length})!`);
-    validationErrors++;
+  if (q.correctIndex < 0 || q.correctIndex >= (q.options ? q.options.length : 0)) {
+    const msg = `Câu hỏi ID ${q.id} chỉ số đáp án đúng ${q.correctIndex} ngoài phạm vi (số phương án: ${q.options ? q.options.length : 0})!`;
+    logErr(`  [LỖI] ${msg}`);
+    errors.push(msg);
   }
   if (q.explanation === undefined || q.explanation === null) {
-    console.error(`  [LỖI] Câu hỏi ID ${q.id} bị undefined giải thích!`);
-    validationErrors++;
+    const msg = `Câu hỏi ID ${q.id} bị undefined giải thích!`;
+    logErr(`  [LỖI] ${msg}`);
+    errors.push(msg);
   }
 });
 
-if (validationErrors > 0) {
-  console.error(`\n[THẤT BẠI] Phát hiện ${validationErrors} lỗi kiểm định. Dừng tiến trình ghi file.`);
-  process.exit(1);
+return {
+  format: detectedFormat,
+  chapters,
+  newQuizzes,
+  newQuestions,
+  blocks,
+  validationErrors: errors.length,
+  errors
+};
 }
 
-console.log(`[3] Kiểm định dữ liệu: 0 LỖI (100% câu hỏi và phương án hợp lệ).`);
+/**
+ * Chạy toàn bộ pipeline build từ file .tex của 1 môn học sang questions.json, js/practice-data.js và quizzes-index.json
+ */
+function buildSubjectFromTex(subjectCodeOrConfig, opts = {}) {
+  const config = typeof subjectCodeOrConfig === 'string'
+    ? getSubjectConfig(subjectCodeOrConfig)
+    : subjectCodeOrConfig;
+  const silent = Boolean(opts.silent);
+  const isDryRun = Boolean(opts.dryRun);
+  const log = (...a) => { if (!silent) console.log(...a); };
+  const logErr = (...a) => { if (!silent) console.error(...a); };
 
-// In bảng tóm tắt
-console.log(`\nDanh sách các chương/quiz được xây dựng:`);
-newQuizzes.forEach(q => {
-  console.log(`  Quiz ${String(q.id).padStart(3, ' ')}: ${q.title.padEnd(80, ' ')} | ${String(q.questionCount).padStart(3, ' ')} câu | ${q.durationMin} phút`);
-});
+  if (!config) {
+    throw new Error(`Môn học "${subjectCodeOrConfig}" chưa được cấu hình. Danh sách hỗ trợ: ${Object.keys(SUBJECTS_CONFIG).join(', ')}`);
+  }
 
-if (isDryRun) {
-  console.log(`\n[DRY RUN HOÀN TẤT] Không có thay đổi nào được ghi vào file.`);
-  process.exit(0);
-}
+  const subjectDir = path.join(rootDir, config.dir);
+  const texFilePath = resolveSubjectTexFile(config);
+  if (!texFilePath) {
+    throw new Error(`Không tìm thấy file .tex trong ${subjectDir}`);
+  }
 
-// 4. Xuất file questions.json trong thư mục môn học
-const standaloneJsonPath = path.join(subjectDir, 'questions.json');
-fs.writeFileSync(standaloneJsonPath, JSON.stringify({
-  subject: config.code,
-  updatedAt: new Date().toISOString(),
-  totalQuizzes: newQuizzes.length,
-  totalQuestions: newQuestions.length,
-  quizzes: newQuizzes,
-  questions: newQuestions
-}, null, 2), 'utf8');
-console.log(`\n[4] Đã xuất file tham khảo: ${path.relative(rootDir, standaloneJsonPath)}`);
+  log(`====================================================`);
+  log(`Open Era Quiz Builder — Subject: ${config.code}`);
+  log(`File nguồn .tex: ${path.relative(rootDir, texFilePath)}`);
+  if (isDryRun) log(`[CHẾ ĐỘ DRY-RUN] Không ghi đè file`);
+  log(`====================================================\n`);
 
-// 5. Cập nhật trực tiếp vào js/practice-data.js
-const practiceDataPath = path.join(rootDir, 'js/practice-data.js');
-const practiceDataContent = fs.readFileSync(practiceDataPath, 'utf8');
+  const currentData = readCurrentPracticeData();
+  const existingSubjectQuestions = currentData
+    ? currentData.questions.filter(q => {
+        const subQuizIds = new Set(currentData.quizzes.filter(z => z.subjectId === config.subjectId).map(z => z.id));
+        return subQuizIds.has(q.quizId);
+      })
+    : [];
 
-const sandbox = { window: {} };
-vm.createContext(sandbox);
-vm.runInContext(practiceDataContent, sandbox);
-const currentData = sandbox.window.Lib95.practice.data;
+  const texContent = typeof opts.texContent === 'string'
+    ? opts.texContent
+    : fs.readFileSync(texFilePath, 'utf8');
 
-// Đảm bảo môn học có trong danh sách subjects
-let existingSubject = currentData.subjects.find(s => s.id === config.subjectId);
-if (!existingSubject) {
-  currentData.subjects.push({
-    id: config.subjectId,
-    name: config.name,
-    title: config.code,
-    icon: config.icon || `subject${config.subjectId}-icon`
+  const parsed = opts.preParsed || parseTexContent(texContent, config, {
+    silent,
+    existingSubjectQuestions
   });
-  currentData.subjects.sort((a, b) => a.id - b.id);
-} else {
-  existingSubject.name = config.name;
-  existingSubject.title = config.code;
-  if (config.icon) existingSubject.icon = config.icon;
-}
 
-// Lọc bỏ quizzes cũ của môn này
-const retainedQuizzes = currentData.quizzes.filter(q => q.subjectId !== config.subjectId);
-// Gộp quizzes mới và sắp xếp
-const updatedQuizzes = [...retainedQuizzes, ...newQuizzes].sort((a, b) => {
-  if (a.subjectId !== b.subjectId) return a.subjectId - b.subjectId;
-  return a.order - b.order;
-});
+  if (parsed.validationErrors > 0) {
+    throw new Error(`Phát hiện ${parsed.validationErrors} lỗi kiểm định: ${parsed.errors.slice(0, 3).join('; ')}`);
+  }
 
-// Lọc bỏ questions cũ của môn này
-const oldQuizIdsSet = new Set(currentData.quizzes.filter(q => q.subjectId === config.subjectId).map(q => q.id));
-const retainedQuestions = currentData.questions.filter(q => {
-  if (oldQuizIdsSet.has(q.quizId)) return false;
-  if (config.questionIdMin && config.questionIdMax && q.id >= config.questionIdMin && q.id <= config.questionIdMax) return false;
-  return true;
-});
+  log(`[3] Kiểm định dữ liệu: 0 LỖI (100% câu hỏi và phương án hợp lệ).`);
+  log(`\nDanh sách các chương/quiz được xây dựng:`);
+  parsed.newQuizzes.forEach(q => {
+    log(`  Quiz ${String(q.id).padStart(3, ' ')}: ${q.title.padEnd(80, ' ')} | ${String(q.questionCount).padStart(3, ' ')} câu | ${q.durationMin} phút`);
+  });
 
-const updatedQuestions = [...retainedQuestions, ...newQuestions].sort((a, b) => a.id - b.id);
+  if (isDryRun) {
+    log(`\n[DRY RUN HOÀN TẤT] Không có thay đổi nào được ghi vào file.`);
+    return parsed;
+  }
 
-currentData.quizzes = updatedQuizzes;
-currentData.questions = updatedQuestions;
+  // 4. Xuất file questions.json trong thư mục môn học (nếu thư mục sẵn có hoặc các môn Ky_II)
+  const standaloneJsonPath = path.join(subjectDir, 'questions.json');
+  writeFileAtomic(standaloneJsonPath, JSON.stringify({
+    subject: config.code,
+    updatedAt: new Date().toISOString(),
+    totalQuizzes: parsed.newQuizzes.length,
+    totalQuestions: parsed.newQuestions.length,
+    quizzes: parsed.newQuizzes,
+    questions: parsed.newQuestions
+  }, null, 2));
+  log(`\n[4] Đã xuất file tham khảo: ${path.relative(rootDir, standaloneJsonPath)}`);
 
-const newPracticeDataJs = `;(function () {
+  // 5. Cập nhật trực tiếp vào js/practice-data.js (atomic write)
+  const practiceDataPath = path.join(rootDir, 'js/practice-data.js');
+  if (!currentData) {
+    throw new Error('Không thể đọc js/practice-data.js hiện tại');
+  }
+
+  let existingSubject = currentData.subjects.find(s => s.id === config.subjectId);
+  if (!existingSubject) {
+    currentData.subjects.push({
+      id: config.subjectId,
+      name: config.name,
+      title: config.code,
+      icon: config.icon || `subject${config.subjectId}-icon`
+    });
+    currentData.subjects.sort((a, b) => a.id - b.id);
+  } else {
+    existingSubject.name = config.name;
+    existingSubject.title = config.code;
+    if (config.icon) existingSubject.icon = config.icon;
+  }
+
+  const retainedQuizzes = currentData.quizzes.filter(q => q.subjectId !== config.subjectId);
+  const updatedQuizzes = [...retainedQuizzes, ...parsed.newQuizzes].sort((a, b) => {
+    if (a.subjectId !== b.subjectId) return a.subjectId - b.subjectId;
+    return a.order - b.order;
+  });
+
+  const oldQuizIdsSet = new Set(currentData.quizzes.filter(q => q.subjectId === config.subjectId).map(q => q.id));
+  const retainedQuestions = currentData.questions.filter(q => {
+    if (oldQuizIdsSet.has(q.quizId)) return false;
+    if (config.questionIdMin && config.questionIdMax && q.id >= config.questionIdMin && q.id <= config.questionIdMax) return false;
+    return true;
+  });
+
+  const updatedQuestions = [...retainedQuestions, ...parsed.newQuestions].sort((a, b) => a.id - b.id);
+
+  currentData.quizzes = updatedQuizzes;
+  currentData.questions = updatedQuestions;
+
+  const newPracticeDataJs = `;(function () {
   'use strict';
   window.Lib95 = window.Lib95 || {};
   window.Lib95.practice = window.Lib95.practice || {};
@@ -1677,21 +1976,63 @@ const newPracticeDataJs = `;(function () {
 })();
 `;
 
-fs.writeFileSync(practiceDataPath, newPracticeDataJs, 'utf8');
-console.log(`[5] Đã cập nhật ${path.relative(rootDir, practiceDataPath)}:`);
-console.log(`    - Tổng Quizzes: ${updatedQuizzes.length} (Môn ${config.code}: ${newQuizzes.length})`);
-console.log(`    - Tổng Questions: ${updatedQuestions.length} (Môn ${config.code}: ${newQuestions.length})`);
+  writeFileAtomic(practiceDataPath, newPracticeDataJs);
+  log(`[5] Đã cập nhật ${path.relative(rootDir, practiceDataPath)}:`);
+  log(`    - Tổng Quizzes: ${updatedQuizzes.length} (Môn ${config.code}: ${parsed.newQuizzes.length})`);
+  log(`    - Tổng Questions: ${updatedQuestions.length} (Môn ${config.code}: ${parsed.newQuestions.length})`);
 
-// 6. Đồng bộ chỉ mục tìm kiếm quizzes-index.json
-console.log(`\n[6] Đang đồng bộ chỉ mục tìm kiếm qua tools/build-quiz-index.js...`);
-const buildIndexScript = path.join(rootDir, 'tools/build-quiz-index.js');
-try {
-  const output = execSync(`node "${buildIndexScript}"`, { cwd: rootDir, encoding: 'utf8' });
-  console.log(output.trim());
-} catch (err) {
-  console.error(`[ERROR] Lỗi khi chạy build-quiz-index.js:`, err.message);
+  // 6. Đồng bộ chỉ mục tìm kiếm quizzes-index.json
+  log(`\n[6] Đang đồng bộ chỉ mục tìm kiếm qua tools/build-quiz-index.js...`);
+  const buildIndexScript = path.join(rootDir, 'tools/build-quiz-index.js');
+  try {
+    const output = execSync(`"${process.execPath}" "${buildIndexScript}"`, { cwd: rootDir, encoding: 'utf8' });
+    log(output.trim());
+  } catch (err) {
+    logErr(`[ERROR] Lỗi khi chạy build-quiz-index.js:`, err.message);
+  }
+
+  log(`\n====================================================`);
+  log(`HOÀN TẤT CHUẨN HÓA VÀ CẬP NHẬT MÔN ${config.code}!`);
+  log(`====================================================\n`);
+
+  return parsed;
 }
 
-console.log(`\n====================================================`);
-console.log(`HOÀN TẤT CHUẨN HÓA VÀ CẬP NHẬT MÔN ${config.code}!`);
-console.log(`====================================================\n`);
+module.exports = {
+  SUBJECTS_CONFIG,
+  rootDir,
+  getSubjectConfig,
+  getSubjectConfigById,
+  resolveSubjectTexFile,
+  readBalancedBraces,
+  extractBalancedMacro,
+  extractAllMacroChoices,
+  readCurrentPracticeData,
+  writeFileAtomic,
+  convertTabularToMarkdown,
+  cleanTexWithMath,
+  parseTexContent,
+  buildSubjectFromTex
+};
+
+// Thực thi khi chạy trực tiếp từ dòng lệnh (CLI)
+if (require.main === module) {
+  const args = process.argv.slice(2);
+  let subjectArg = 'CEA201';
+  let isDryRun = false;
+
+  args.forEach(arg => {
+    if (arg.startsWith('--subject=')) {
+      subjectArg = arg.split('=')[1].trim().toUpperCase();
+    } else if (arg === '--dry-run') {
+      isDryRun = true;
+    }
+  });
+
+  try {
+    buildSubjectFromTex(subjectArg, { dryRun: isDryRun, silent: false });
+  } catch (err) {
+    console.error(`[ERROR] ${err.message}`);
+    process.exit(1);
+  }
+}

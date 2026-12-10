@@ -53,6 +53,12 @@
                         </a>
                     </li>
                     <li>
+                        <a href="../subjects/subjects.html" class="nav-link">
+                            <span class="nav-icon subjects-icon"></span>
+                            <span class="nav-label">Subject</span>
+                        </a>
+                    </li>
+                    <li>
                         <a href="../lectures/lectures.html" class="nav-link">
                             <span class="nav-icon lectures-icon"></span>
                             <span class="nav-label">Lectures</span>
@@ -161,15 +167,15 @@
                         <ul class="user-menu-list" id="user-menu-list" role="menu" hidden>
                             <li role="none">
                                 <a href="/pages/settings/settings.html#profile" role="menuitem"><span class="menu-icon profile-icon"
-                                        aria-hidden="true"></span>Hồ sơ cá nhân</a>
+                                        aria-hidden="true"></span>Profile</a>
                             </li>
                             <li role="none">
                                 <a href="#password" id="user-menu-change-pwd" role="menuitem"><span class="menu-icon password-icon"
-                                        aria-hidden="true"></span>Đổi mật khẩu</a>
+                                        aria-hidden="true"></span>Change Password</a>
                             </li>
                             <li role="none">
                                 <a href="/pages/auth/login.html" id="user-logout-link" role="menuitem" data-com-logout><span class="menu-icon logout-icon"
-                                        aria-hidden="true"></span>Đăng xuất</a>
+                                        aria-hidden="true"></span>Log Out</a>
                             </li>
                         </ul>
                     </div>
@@ -400,23 +406,136 @@
                                         </div>
                                     </label>
                                 </div>
-                                <p class="set-row-desc" style="margin-top: 8px;">Nút trên thanh trên cùng chuyển nhanh Sáng/Tối. Chọn Tự động để theo hệ thống.</p>
+                                <p class="set-row-desc" style="margin-top: 6px;">Use the top bar button to quickly toggle Light/Dark. Choose Auto to follow your system preference.</p>
                             </div>
 
-                            <!-- Accent Color -->
-                            <div class="set-form-group">
-                                <label>Accent color</label>
-                                <div class="set-swatch-group" role="radiogroup" aria-label="Accent color">
-                                    <button type="button" class="set-swatch" data-color="blue"
-                                        style="--swatch-color: #1d4ed8;" aria-label="Blue" role="radio"></button>
-                                    <button type="button" class="set-swatch" data-color="purple"
-                                        style="--swatch-color: #7c3aed;" aria-label="Purple" role="radio"></button>
-                                    <button type="button" class="set-swatch" data-color="green"
-                                        style="--swatch-color: #059669;" aria-label="Green" role="radio"></button>
-                                    <button type="button" class="set-swatch" data-color="orange"
-                                        style="--swatch-color: #ea580c;" aria-label="Orange" role="radio"></button>
-                                    <button type="button" class="set-swatch" data-color="pink"
-                                        style="--swatch-color: #db2777;" aria-label="Pink" role="radio"></button>
+                            <!-- Color Customization (Vertical Stack) -->
+                            <div class="set-form-group set-app-section">
+                                <div class="set-section-header">
+                                    <div>
+                                        <label class="set-section-label">Color Customization</label>
+                                        <p class="set-row-desc">Fine-tune individual UI surfaces with live preview across Light and Dark modes.</p>
+                                    </div>
+                                    <button type="button" class="set-btn-reset-all" id="btn-reset-all-colors" title="Reset all custom colors to theme defaults">
+                                        Reset all
+                                    </button>
+                                </div>
+
+                                <div class="set-color-stack" id="color-customization-list">
+                                    <!-- 1. Icons -->
+                                    <div class="set-color-row" data-color-part="icons">
+                                        <div class="set-color-row-head">
+                                            <div class="set-color-row-title">
+                                                <span class="set-color-name">Icons</span>
+                                                <span class="set-color-hint">Sidebar, top bar, and action icons</span>
+                                            </div>
+                                            <div class="set-color-row-meta">
+                                                <span class="set-color-dot" id="dot-color-icons" aria-hidden="true"></span>
+                                                <span class="set-color-code" id="val-color-icons">Default</span>
+                                                <button type="button" class="set-btn-icon-reset" data-reset-part="icons" title="Reset Icons color" aria-label="Reset Icons color">
+                                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                                        <path d="M3 12a9 9 0 1 0 3-6.7L3 8" />
+                                                        <path d="M3 3v5h5" />
+                                                    </svg>
+                                                </button>
+                                            </div>
+                                        </div>
+                                        <div class="set-hue-slider-wrap">
+                                            <input type="range" class="set-hue-slider" id="slider-color-icons" data-part="icons" min="0" max="360" step="1" value="210" aria-label="Icons color hue" />
+                                        </div>
+                                    </div>
+
+                                    <!-- 2. Sidebar -->
+                                    <div class="set-color-row" data-color-part="sidebar">
+                                        <div class="set-color-row-head">
+                                            <div class="set-color-row-title">
+                                                <span class="set-color-name">Sidebar</span>
+                                                <span class="set-color-hint">Surface tint, border, and active highlight</span>
+                                            </div>
+                                            <div class="set-color-row-meta">
+                                                <span class="set-color-dot" id="dot-color-sidebar" aria-hidden="true"></span>
+                                                <span class="set-color-code" id="val-color-sidebar">Default</span>
+                                                <button type="button" class="set-btn-icon-reset" data-reset-part="sidebar" title="Reset Sidebar color" aria-label="Reset Sidebar color">
+                                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                                        <path d="M3 12a9 9 0 1 0 3-6.7L3 8" />
+                                                        <path d="M3 3v5h5" />
+                                                    </svg>
+                                                </button>
+                                            </div>
+                                        </div>
+                                        <div class="set-hue-slider-wrap">
+                                            <input type="range" class="set-hue-slider" id="slider-color-sidebar" data-part="sidebar" min="0" max="360" step="1" value="215" aria-label="Sidebar color hue" />
+                                        </div>
+                                    </div>
+
+                                    <!-- 3. Top Bar & Action Bars -->
+                                    <div class="set-color-row" data-color-part="topbar">
+                                        <div class="set-color-row-head">
+                                            <div class="set-color-row-title">
+                                                <span class="set-color-name">Top Bar &amp; Action Bars</span>
+                                                <span class="set-color-hint">Search bar, header actions, toolbars, and tabs</span>
+                                            </div>
+                                            <div class="set-color-row-meta">
+                                                <span class="set-color-dot" id="dot-color-topbar" aria-hidden="true"></span>
+                                                <span class="set-color-code" id="val-color-topbar">Default</span>
+                                                <button type="button" class="set-btn-icon-reset" data-reset-part="topbar" title="Reset Top Bar & Action Bars color" aria-label="Reset Top Bar and Action Bars color">
+                                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                                        <path d="M3 12a9 9 0 1 0 3-6.7L3 8" />
+                                                        <path d="M3 3v5h5" />
+                                                    </svg>
+                                                </button>
+                                            </div>
+                                        </div>
+                                        <div class="set-hue-slider-wrap">
+                                            <input type="range" class="set-hue-slider" id="slider-color-topbar" data-part="topbar" min="0" max="360" step="1" value="215" aria-label="Top Bar and Action Bars color hue" />
+                                        </div>
+                                    </div>
+
+                                    <!-- 4. Buttons & Accents -->
+                                    <div class="set-color-row" data-color-part="buttons">
+                                        <div class="set-color-row-head">
+                                            <div class="set-color-row-title">
+                                                <span class="set-color-name">Buttons &amp; Accents</span>
+                                                <span class="set-color-hint">Primary buttons, links, badges, switches, and focus rings</span>
+                                            </div>
+                                            <div class="set-color-row-meta">
+                                                <span class="set-color-dot" id="dot-color-buttons" aria-hidden="true"></span>
+                                                <span class="set-color-code" id="val-color-buttons">Default</span>
+                                                <button type="button" class="set-btn-icon-reset" data-reset-part="buttons" title="Reset Buttons & Accents color" aria-label="Reset Buttons and Accents color">
+                                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                                        <path d="M3 12a9 9 0 1 0 3-6.7L3 8" />
+                                                        <path d="M3 3v5h5" />
+                                                    </svg>
+                                                </button>
+                                            </div>
+                                        </div>
+                                        <div class="set-hue-slider-wrap">
+                                            <input type="range" class="set-hue-slider" id="slider-color-buttons" data-part="buttons" min="0" max="360" step="1" value="221" aria-label="Buttons and Accents color hue" />
+                                        </div>
+                                    </div>
+
+                                    <!-- 5. Cards & Panels -->
+                                    <div class="set-color-row" data-color-part="cards">
+                                        <div class="set-color-row-head">
+                                            <div class="set-color-row-title">
+                                                <span class="set-color-name">Cards &amp; Panels</span>
+                                                <span class="set-color-hint">Subtle surface tint and borders for content cards</span>
+                                            </div>
+                                            <div class="set-color-row-meta">
+                                                <span class="set-color-dot" id="dot-color-cards" aria-hidden="true"></span>
+                                                <span class="set-color-code" id="val-color-cards">Default</span>
+                                                <button type="button" class="set-btn-icon-reset" data-reset-part="cards" title="Reset Cards & Panels color" aria-label="Reset Cards and Panels color">
+                                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                                        <path d="M3 12a9 9 0 1 0 3-6.7L3 8" />
+                                                        <path d="M3 3v5h5" />
+                                                    </svg>
+                                                </button>
+                                            </div>
+                                        </div>
+                                        <div class="set-hue-slider-wrap">
+                                            <input type="range" class="set-hue-slider" id="slider-color-cards" data-part="cards" min="0" max="360" step="1" value="215" aria-label="Cards and Panels color hue" />
+                                        </div>
+                                    </div>
                                 </div>
                             </div>
 
@@ -442,27 +561,135 @@
                                 </div>
                             </div>
 
-                            <!-- Background style -->
-                            <div class="set-form-group">
-                                <label>Background style</label>
-                                <div class="set-segment-group" role="radiogroup" aria-label="Background style">
-                                    <label class="set-segment-card set-bg-card">
-                                        <input type="radio" name="app-bgstyle" value="default" class="visually-hidden">
-                                        <div class="set-segment-content">
-                                            <div class="set-bg-preview"
-                                                style="background-image: url('/assets/theme/background.png')"></div>
-                                            Default
-                                        </div>
+                            <!-- Background -->
+                            <div class="set-form-group set-app-section">
+                                <label class="set-section-label">Background</label>
+
+                                <!-- Main Toggle Switch -->
+                                <div class="set-bg-toggle-row">
+                                    <div class="set-row-content">
+                                        <div class="set-row-title">Use Background Image</div>
+                                        <div class="set-row-desc">Switch between a background image and a clean solid color.</div>
+                                    </div>
+                                    <label class="set-switch">
+                                        <input type="checkbox" id="toggle-bg-image" role="switch" checked>
+                                        <span class="set-slider"></span>
                                     </label>
-                                    <label class="set-segment-card set-bg-card">
-                                        <input type="radio" name="app-bgstyle" value="blurred" class="visually-hidden">
-                                        <div class="set-segment-content">
-                                            <div class="set-bg-preview"
-                                                style="background-image: url('/assets/theme/background.png'); filter: blur(4px);">
+                                </div>
+
+                                <!-- Solid Color Mode Controls (when OFF) -->
+                                <div class="set-bg-panel" id="bg-solid-panel" hidden>
+                                    <div class="set-color-row-head">
+                                        <div class="set-color-row-title">
+                                            <span class="set-color-name">Background Color</span>
+                                            <span class="set-color-hint">Balanced for clear readability in Light and Dark modes</span>
+                                        </div>
+                                        <div class="set-color-row-meta">
+                                            <span class="set-color-dot" id="dot-solid-bg" aria-hidden="true"></span>
+                                            <span class="set-color-code" id="val-solid-bg">Default</span>
+                                            <button type="button" class="set-btn-reset-all" id="btn-reset-solid-bg">
+                                                Reset to default
+                                            </button>
+                                        </div>
+                                    </div>
+
+                                    <div class="set-bg-slider-block">
+                                        <div class="set-bg-slider-label">
+                                            <span>Color Hue</span>
+                                            <span class="set-color-code" id="val-solid-hue">Default</span>
+                                        </div>
+                                        <div class="set-hue-slider-wrap">
+                                            <input type="range" class="set-hue-slider" id="slider-solid-hue" min="0" max="360" step="1" value="220" aria-label="Background color hue" />
+                                        </div>
+                                    </div>
+
+                                    <div class="set-bg-slider-block">
+                                        <div class="set-bg-slider-label">
+                                            <span>Tint / Lightness</span>
+                                            <span class="set-color-code" id="val-solid-intensity">35%</span>
+                                        </div>
+                                        <div class="set-hue-slider-wrap">
+                                            <input type="range" class="set-range-slider" id="slider-solid-intensity" min="0" max="100" step="1" value="35" aria-label="Background tint intensity" />
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <!-- Image Mode Controls (when ON) -->
+                                <div class="set-bg-panel" id="bg-image-panel">
+                                    <div class="set-segment-group set-bg-mode-grid" role="radiogroup" aria-label="Background image style">
+                                        <label class="set-segment-card set-bg-card">
+                                            <input type="radio" name="app-bgstyle" value="default" class="visually-hidden">
+                                            <div class="set-segment-content">
+                                                <div class="set-bg-preview set-bg-preview-default" id="preview-bg-default"></div>
+                                                <span>Default</span>
                                             </div>
-                                            Blurred
+                                        </label>
+                                        <label class="set-segment-card set-bg-card">
+                                            <input type="radio" name="app-bgstyle" value="blurred" class="visually-hidden">
+                                            <div class="set-segment-content">
+                                                <div class="set-bg-preview set-bg-preview-blurred" id="preview-bg-blurred"></div>
+                                                <span>Blurred</span>
+                                            </div>
+                                        </label>
+                                        <label class="set-segment-card set-bg-card">
+                                            <input type="radio" name="app-bgstyle" value="custom" class="visually-hidden">
+                                            <div class="set-segment-content">
+                                                <div class="set-bg-preview set-bg-preview-custom" id="preview-bg-custom">
+                                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+                                                        <rect x="3" y="3" width="18" height="18" rx="3" />
+                                                        <circle cx="8.5" cy="8.5" r="1.5" />
+                                                        <polyline points="21 15 16 10 5 21" />
+                                                    </svg>
+                                                </div>
+                                                <span>Custom Image</span>
+                                            </div>
+                                        </label>
+                                    </div>
+
+                                    <!-- Custom Image Upload / Drag-and-Drop Box -->
+                                    <div class="set-bg-upload-box" id="bg-custom-upload-box" hidden>
+                                        <input type="file" id="bg-file-input" accept="image/jpeg,image/png,image/webp" hidden />
+                                        <div class="set-bg-dropzone" id="bg-dropzone" tabindex="0" role="button" aria-label="Upload custom background image">
+                                            <div class="set-bg-thumb" id="bg-custom-thumb" aria-hidden="true">
+                                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+                                                    <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+                                                    <polyline points="17 8 12 3 7 8" />
+                                                    <line x1="12" y1="3" x2="12" y2="15" />
+                                                </svg>
+                                            </div>
+                                            <div class="set-bg-drop-info">
+                                                <div class="set-bg-drop-title" id="bg-drop-title">Drop an image here or click to upload</div>
+                                                <div class="set-bg-drop-sub" id="bg-drop-sub">Supports JPG, PNG, or WebP · Up to 5 MB</div>
+                                            </div>
                                         </div>
-                                    </label>
+                                        <div class="set-bg-upload-actions">
+                                            <button type="button" class="set-btn-secondary set-btn-sm" id="btn-bg-change">Change</button>
+                                            <button type="button" class="set-btn-danger-ghost set-btn-sm" id="btn-bg-remove" disabled>Remove</button>
+                                        </div>
+                                    </div>
+
+                                    <!-- Fine-tuning Sliders: Blur & Overlay Opacity -->
+                                    <div class="set-bg-adjustments">
+                                        <div class="set-bg-slider-block">
+                                            <div class="set-bg-slider-label">
+                                                <span>Background Blur</span>
+                                                <span class="set-color-code" id="val-bg-blur">0px</span>
+                                            </div>
+                                            <div class="set-hue-slider-wrap">
+                                                <input type="range" class="set-range-slider" id="slider-bg-blur" min="0" max="24" step="1" value="0" aria-label="Background blur amount" />
+                                            </div>
+                                        </div>
+
+                                        <div class="set-bg-slider-block">
+                                            <div class="set-bg-slider-label">
+                                                <span>Overlay Opacity</span>
+                                                <span class="set-color-code" id="val-bg-overlay">0%</span>
+                                            </div>
+                                            <div class="set-hue-slider-wrap">
+                                                <input type="range" class="set-range-slider" id="slider-bg-overlay" min="0" max="80" step="1" value="0" aria-label="Background overlay opacity" />
+                                            </div>
+                                        </div>
+                                    </div>
                                 </div>
                             </div>
 
@@ -880,8 +1107,8 @@
         <div class="set-modal-backdrop" data-close="modal-password"></div>
         <div class="set-modal-content">
             <header class="set-modal-header">
-                <h2 id="modal-pwd-title">Đổi mật khẩu</h2>
-                <button class="set-modal-close" aria-label="Đóng" data-close="modal-password"><svg viewBox="0 0 24 24"
+                <h2 id="modal-pwd-title">Change Password</h2>
+                <button class="set-modal-close" aria-label="Close" data-close="modal-password"><svg viewBox="0 0 24 24"
                         fill="none" stroke="currentColor" stroke-width="2">
                         <line x1="18" y1="6" x2="6" y2="18" />
                         <line x1="6" y1="6" x2="18" y2="18" />
@@ -890,29 +1117,29 @@
             <form id="form-password">
                 <div class="set-modal-body set-form">
                     <div class="set-form-group">
-                        <label for="pwd-current">Mật khẩu hiện tại <span style="color: #ef4444;">*</span></label>
+                        <label for="pwd-current">Current Password <span style="color: #ef4444;">*</span></label>
                         <div class="set-input-password-wrap">
-                            <input type="password" id="pwd-current" class="set-input" placeholder="Nhập mật khẩu hiện tại" required autocomplete="current-password">
-                            <button type="button" class="btn-toggle-pwd" data-target="pwd-current" aria-label="Hiện mật khẩu" title="Hiện/ẩn mật khẩu">
+                            <input type="password" id="pwd-current" class="set-input" placeholder="Enter your current password" required autocomplete="current-password">
+                            <button type="button" class="btn-toggle-pwd" data-target="pwd-current" aria-label="Show password" title="Show/hide password">
                                 <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
                             </button>
                         </div>
                     </div>
                     <div class="set-form-group">
-                        <label for="pwd-new">Mật khẩu mới <span style="color: #ef4444;">*</span></label>
+                        <label for="pwd-new">New Password <span style="color: #ef4444;">*</span></label>
                         <div class="set-input-password-wrap">
-                            <input type="password" id="pwd-new" class="set-input" placeholder="Nhập mật khẩu mới" required minlength="6" autocomplete="new-password">
-                            <button type="button" class="btn-toggle-pwd" data-target="pwd-new" aria-label="Hiện mật khẩu" title="Hiện/ẩn mật khẩu">
+                            <input type="password" id="pwd-new" class="set-input" placeholder="Enter a new password" required minlength="6" autocomplete="new-password">
+                            <button type="button" class="btn-toggle-pwd" data-target="pwd-new" aria-label="Show password" title="Show/hide password">
                                 <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
                             </button>
                         </div>
-                        <div class="set-pwd-rules" id="pwd-rules-text">Tối thiểu 6 ký tự.</div>
+                        <div class="set-pwd-rules" id="pwd-rules-text">Minimum 6 characters.</div>
                     </div>
                     <div class="set-form-group">
-                        <label for="pwd-confirm">Xác nhận mật khẩu mới <span style="color: #ef4444;">*</span></label>
+                        <label for="pwd-confirm">Confirm New Password <span style="color: #ef4444;">*</span></label>
                         <div class="set-input-password-wrap">
-                            <input type="password" id="pwd-confirm" class="set-input" placeholder="Nhập lại mật khẩu mới" required autocomplete="new-password">
-                            <button type="button" class="btn-toggle-pwd" data-target="pwd-confirm" aria-label="Hiện mật khẩu" title="Hiện/ẩn mật khẩu">
+                            <input type="password" id="pwd-confirm" class="set-input" placeholder="Re-enter your new password" required autocomplete="new-password">
+                            <button type="button" class="btn-toggle-pwd" data-target="pwd-confirm" aria-label="Show password" title="Show/hide password">
                                 <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
                             </button>
                         </div>
@@ -920,8 +1147,8 @@
                     </div>
                 </div>
                 <footer class="set-modal-footer">
-                    <button type="button" class="set-btn-secondary" data-close="modal-password">Hủy bỏ</button>
-                    <button type="submit" class="set-btn-primary" id="btn-submit-change-pwd">Lưu mật khẩu mới</button>
+                    <button type="button" class="set-btn-secondary" data-close="modal-password">Cancel</button>
+                    <button type="submit" class="set-btn-primary" id="btn-submit-change-pwd">Save New Password</button>
                 </footer>
             </form>
         </div>

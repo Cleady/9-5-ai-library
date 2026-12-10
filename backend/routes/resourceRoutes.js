@@ -26,7 +26,7 @@ const allowedExtensions = ['.pdf', '.doc', '.docx', '.ppt', '.pptx', '.xls', '.x
 const fileFilter = (req, file, cb) => {
   const ext = path.extname(file.originalname).toLowerCase();
   if (!allowedExtensions.includes(ext)) {
-    const err = new Error(`Định dạng file ${ext} không được phép tải lên. Chỉ hỗ trợ tài liệu học tập.`);
+    const err = new Error(`File format ${ext} is not allowed. Only study resource files are supported.`);
     err.code = 'INVALID_EXTENSION';
     return cb(err, false);
   }
@@ -46,12 +46,12 @@ const uploadSingle = (req, res, next) => {
   upload.single('file')(req, res, (err) => {
     if (err) {
       if (err.code === 'LIMIT_FILE_SIZE') {
-        return res.status(400).json({ error: 'Dung lượng file vượt quá giới hạn cho phép (tối đa 20 MB)' });
+        return res.status(400).json({ error: 'File size exceeds the maximum allowed limit (20 MB)' });
       }
       if (err.code === 'INVALID_EXTENSION') {
         return res.status(400).json({ error: err.message });
       }
-      return res.status(400).json({ error: err.message || 'Lỗi khi tải file lên' });
+      return res.status(400).json({ error: err.message || 'Failed to upload file' });
     }
     next();
   });

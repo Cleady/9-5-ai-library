@@ -119,7 +119,7 @@
 
     document.querySelectorAll('.home-page__footer-bottom span:first-child').forEach(span => {
       const currentYear = new Date().getFullYear();
-      span.textContent = `© ${currentYear} ${siteName}. Bảo lưu mọi quyền.`;
+      span.textContent = `© ${currentYear} ${siteName}. All rights reserved.`;
     });
 
     // 4. CẬP NHẬT VÀ ẨN/HIỆN LIÊN KẾT MẠNG XÃ HỘI (FOOTER)
@@ -193,7 +193,7 @@
             padding: 14px 16px; border-radius: 10px; font-size: 13.5px;
             font-weight: 600; margin-bottom: 20px; line-height: 1.5; text-align: center;
           `;
-          warning.textContent = 'Hệ thống hiện đang tạm đóng cổng đăng ký thành viên mới theo quyết định của Quản trị viên.';
+          warning.textContent = 'New member registration is currently closed by the administrator.';
           signupForm.prepend(warning);
 
           const submitBtn = signupForm.querySelector('button[type="submit"]') || signupForm.querySelector('.btn-primary');
@@ -219,7 +219,7 @@
       setCachedSettings(data);
       applyBranding(data);
     } catch (err) {
-      console.warn('site-branding: không thể nạp /api/settings/public', err.message);
+      console.warn('site-branding: unable to load /api/settings/public', err.message);
     }
   }
 

@@ -33,7 +33,7 @@
         if (localUser && localUser.username) {
             emailText.textContent = localUser.username;
         } else {
-            emailText.textContent = "Chưa có dữ liệu";
+            emailText.textContent = "Not provided";
         }
     }
 
@@ -42,7 +42,7 @@
 
     // Connected Accounts (Chuyển Google về trạng thái chưa dùng)
     const connections = [
-        { provider: "Google", email: "Chưa liên kết", connected: false }
+        { provider: "Google", email: "Not connected", connected: false }
     ];
 
     if (connectedList) {
@@ -76,7 +76,7 @@
   if (btnEditEmail) {
     btnEditEmail.addEventListener("click", () => {
       // Mock
-      S.core.showToast("Chức năng đổi Email sẽ gọi API thực tế.");
+      S.core.showToast("Email change requires backend verification.");
     });
   }
 
@@ -92,7 +92,7 @@
   } catch (e) {}
 
   const ruleText = document.getElementById("pwd-rules-text");
-  if (ruleText) ruleText.textContent = `Tối thiểu ${minPwdLength} ký tự.`;
+  if (ruleText) ruleText.textContent = `Minimum ${minPwdLength} characters.`;
   if (pwdNew) pwdNew.setAttribute("minlength", String(minPwdLength));
 
   function openPasswordModal() {
@@ -128,7 +128,7 @@
       if (input) {
         const isPassword = input.type === "password";
         input.type = isPassword ? "text" : "password";
-        btn.setAttribute("aria-label", isPassword ? "Ẩn mật khẩu" : "Hiện mật khẩu");
+        btn.setAttribute("aria-label", isPassword ? "Hide password" : "Show password");
         btn.innerHTML = isPassword
           ? '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"></path><line x1="1" y1="23" x2="23" y2="23"></line></svg>'
           : '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path><circle cx="12" cy="12" r="3"></circle></svg>';
@@ -154,33 +154,33 @@
       const pConfirm = pwdConfirm.value;
       
       if (pNew.length < minPwdLength) {
-        pwdError.textContent = `Mật khẩu mới phải có tối thiểu ${minPwdLength} ký tự.`;
+        pwdError.textContent = `New password must be at least ${minPwdLength} characters.`;
         pwdNew.focus();
         return;
       }
       
       if (pNew !== pConfirm) {
-        pwdError.textContent = "Mật khẩu xác nhận không khớp.";
+        pwdError.textContent = "Confirmation password does not match.";
         pwdConfirm.focus();
         return;
       }
       
       if (pNew === pCurrent) {
-        pwdError.textContent = "Mật khẩu mới phải khác mật khẩu hiện tại.";
+        pwdError.textContent = "New password must be different from your current password.";
         pwdNew.focus();
         return;
       }
 
       const token = localStorage.getItem("token");
       if (!token) {
-        pwdError.textContent = "Vui lòng đăng nhập lại để đổi mật khẩu.";
+        pwdError.textContent = "Please sign in again to change your password.";
         return;
       }
 
       const submitBtn = formPwd.querySelector('button[type="submit"]');
       if (submitBtn) {
         submitBtn.disabled = true;
-        submitBtn.textContent = "Đang lưu...";
+        submitBtn.textContent = "Saving...";
       }
 
       try {
@@ -198,20 +198,20 @@
 
         const data = await res.json();
         if (!res.ok) {
-          pwdError.textContent = data.error || data.message || "Đổi mật khẩu thất bại.";
+          pwdError.textContent = data.error || data.message || "Failed to change password.";
           return;
         }
 
         S.core.closeModal("modal-password");
         formPwd.reset();
-        S.core.showToast("Đổi mật khẩu thành công!", 3000);
+        S.core.showToast("Password changed successfully!", 3000);
       } catch (err) {
         console.error("Change password error:", err);
-        pwdError.textContent = "Lỗi kết nối máy chủ. Vui lòng thử lại sau.";
+        pwdError.textContent = "Server connection error. Please try again later.";
       } finally {
         if (submitBtn) {
           submitBtn.disabled = false;
-          submitBtn.textContent = "Lưu mật khẩu mới";
+          submitBtn.textContent = "Save New Password";
         }
       }
     });

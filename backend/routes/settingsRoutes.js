@@ -6,7 +6,7 @@ const crypto = require('crypto');
 const multer = require('multer');
 
 const settingsController = require('../controllers/settingsController');
-const { verifyToken, isOwner, isAdminOrOwner } = require('../middlewares/authMiddleware');
+const { verifyToken, verifyOptionalToken, isOwner, isAdminOrOwner } = require('../middlewares/authMiddleware');
 
 // === CẤU HÌNH UPLOAD ẢNH BRANDING CHO SETTINGS ===
 const brandingDir = path.join(__dirname, '../../document/uploads/branding');
@@ -31,7 +31,7 @@ const fileFilter = (req, file, cb) => {
   if (allowedMime.includes(file.mimetype)) {
     cb(null, true);
   } else {
-    cb(new Error('Chỉ chấp nhận các định dạng ảnh: PNG, JPG, WEBP. Không hỗ trợ SVG hoặc định dạng khác.'), false);
+    cb(new Error('Only PNG, JPG, and WEBP image formats are supported. SVG and other formats are not allowed.'), false);
   }
 };
 
@@ -45,9 +45,9 @@ function handleUpload(req, res, next) {
   upload.single('image')(req, res, (err) => {
     if (err instanceof multer.MulterError) {
       if (err.code === 'LIMIT_FILE_SIZE') {
-        return res.status(400).json({ error: 'Dung lượng tệp vượt quá giới hạn (tối đa 1MB).' });
+        return res.status(400).json({ error: 'File size exceeds the allowed limit (max 1MB).' });
       }
-      return res.status(400).json({ error: 'Lỗi tải tệp: ' + err.message });
+      return res.status(400).json({ error: 'File upload error: ' + err.message });
     } else if (err) {
       return res.status(400).json({ error: err.message });
     }
@@ -55,8 +55,8 @@ function handleUpload(req, res, next) {
   });
 }
 
-// 1. Công khai: Lấy cấu hình cơ bản hiển thị toàn site
-router.get('/settings/public', settingsController.getPublicSettings);
+// 1. Công khai: Lấy cấu hình cơ bản hiển thị toàn site (vẫn chặn 403 nếu gửi kèm token bị ban)
+router.get('/settings/public', verifyOptionalToken, settingsController.getPublicSettings);
 
 // 2. Quản trị: Lấy toàn bộ cấu hình (Admin hoặc Owner)
 router.get('/admin/settings', verifyToken, isAdminOrOwner, settingsController.getAdminSettings);

@@ -9,14 +9,14 @@
 
   // Khai báo nhãn hiển thị cho các danh mục
   const CATEGORIES = {
-    all: { label: 'Tất cả', icon: '🔍' },
-    courses: { label: 'Môn học', icon: '📚', actionText: 'Xem môn học' },
-    lectures: { label: 'Bài giảng LMS', icon: '🎥', actionText: 'Vào học ngay' },
-    quizzes: { label: 'Đề luyện tập', icon: '📝', actionText: 'Làm bài thi' },
-    resources: { label: 'Tài liệu', icon: '📁', actionText: 'Tải tài liệu' },
-    community: { label: 'Cộng đồng', icon: '💬', actionText: 'Xem thảo luận' },
-    users: { label: 'Thành viên', icon: '👤', actionText: 'Xem hồ sơ' },
-    navigation: { label: 'Trang & Cài đặt', icon: '🧭', actionText: 'Mở trang' }
+    all: { label: 'All', icon: '🔍' },
+    courses: { label: 'Subjects', icon: '📚', actionText: 'View Subject' },
+    lectures: { label: 'Video Lectures', icon: '🎥', actionText: 'Watch Now' },
+    quizzes: { label: 'Practice Quizzes', icon: '📝', actionText: 'Start Quiz' },
+    resources: { label: 'Resources', icon: '📁', actionText: 'Open Resource' },
+    community: { label: 'Community', icon: '💬', actionText: 'View Discussion' },
+    users: { label: 'Members', icon: '👤', actionText: 'View Profile' },
+    navigation: { label: 'Pages & Settings', icon: '🧭', actionText: 'Open Page' }
   };
 
   const VIETNAMESE_ACCENT_MAP = {
@@ -189,8 +189,8 @@
       renderSummary(data.total || 0);
       renderCurrentGrid();
     } catch (err) {
-      console.error('Lỗi tìm kiếm:', err);
-      renderErrorState('Đã xảy ra lỗi khi kết nối máy chủ. Vui lòng thử lại sau.');
+      console.error('Search error:', err);
+      renderErrorState('An error occurred while connecting to the server. Please try again later.');
     }
   }
 
@@ -243,16 +243,16 @@
     summaryEl.textContent = '';
 
     if (total === 0) {
-      summaryEl.textContent = `Không tìm thấy kết quả nào cho "${currentQuery}"`;
+      summaryEl.textContent = `No results found for "${currentQuery}"`;
       return;
     }
 
     const span = document.createElement('span');
-    span.appendChild(document.createTextNode('Tìm thấy '));
+    span.appendChild(document.createTextNode('Found '));
     const strongTotal = document.createElement('strong');
-    strongTotal.textContent = `${total} kết quả`;
+    strongTotal.textContent = `${total} ${total === 1 ? "result" : "results"}`;
     span.appendChild(strongTotal);
-    span.appendChild(document.createTextNode(' phù hợp với "'));
+    span.appendChild(document.createTextNode(' matching "'));
     const strongQ = document.createElement('strong');
     strongQ.textContent = currentQuery;
     span.appendChild(strongQ);
@@ -311,7 +311,7 @@
     if (item.score) {
       const badge = document.createElement('span');
       badge.className = 'search-card-badge';
-      badge.textContent = `Độ khớp ${item.score}%`;
+      badge.textContent = `${item.score}% match`;
       top.appendChild(badge);
     }
     card.appendChild(top);
@@ -360,7 +360,7 @@
     const action = document.createElement('a');
     action.className = 'search-card-action';
     action.href = item.url || '#';
-    action.innerHTML = `<span>${catInfo.actionText || 'Xem chi tiết'}</span> →`;
+    action.innerHTML = `<span>${catInfo.actionText || 'View Details'}</span> →`;
     action.addEventListener('click', (e) => {
       if (item.url === 'action:toggle_theme') {
         e.preventDefault();
@@ -405,7 +405,7 @@
 
   // Trạng thái trống ban đầu khi chưa gõ gì
   function renderInitialEmptyState() {
-    if (summaryEl) summaryEl.textContent = 'Gõ từ khóa để bắt đầu tìm kiếm trong toàn bộ nền tảng.';
+    if (summaryEl) summaryEl.textContent = 'Enter a keyword to search across the entire platform.';
     if (!resultsGrid) return;
     resultsGrid.textContent = '';
 
@@ -414,15 +414,15 @@
     empty.style.gridColumn = '1 / -1';
     empty.innerHTML = `
       <div class="search-empty-icon">💡</div>
-      <div class="search-empty-title">Tìm kiếm môn học, bài giảng và tài nguyên</div>
-      <div class="search-empty-desc">Hệ thống hỗ trợ tìm kiếm tiếng Việt cả có dấu và không dấu trên toàn bộ cơ sở tri thức của 9.5 AI CLUB.</div>
+      <div class="search-empty-title">Search subjects, lectures, and resources</div>
+      <div class="search-empty-desc">Search across all courses, lectures, quizzes, resources, and community posts in 9.5 AI CLUB.</div>
       <div class="search-suggest-chips">
         <button type="button" class="search-suggest-chip" data-search="CEA201">CEA201</button>
         <button type="button" class="search-suggest-chip" data-search="MAD101">MAD101</button>
-        <button type="button" class="search-suggest-chip" data-search="Toán rời rạc">Toán rời rạc</button>
-        <button type="button" class="search-suggest-chip" data-search="Kiến trúc máy tính">Kiến trúc máy tính</button>
-        <button type="button" class="search-suggest-chip" data-search="Cơ sở dữ liệu">Cơ sở dữ liệu</button>
-        <button type="button" class="search-suggest-chip" data-search="dark">Chế độ tối (Dark)</button>
+        <button type="button" class="search-suggest-chip" data-search="Discrete Mathematics">Discrete Mathematics</button>
+        <button type="button" class="search-suggest-chip" data-search="Computer Organization">Computer Organization</button>
+        <button type="button" class="search-suggest-chip" data-search="Database Systems">Database Systems</button>
+        <button type="button" class="search-suggest-chip" data-search="dark">Dark Mode</button>
       </div>
     `;
 
@@ -446,8 +446,8 @@
     empty.style.gridColumn = '1 / -1';
     empty.innerHTML = `
       <div class="search-empty-icon">🔍</div>
-      <div class="search-empty-title">Không có kết quả trong danh mục này</div>
-      <div class="search-empty-desc">Không tìm thấy mục nào thuộc nhóm "${CATEGORIES[activeTab]?.label || activeTab}" khớp với từ khóa "${currentQuery}". Thử chọn tab "Tất cả" hoặc tìm từ khóa khác.</div>
+      <div class="search-empty-title">No results in this category</div>
+      <div class="search-empty-desc">No items found in "${CATEGORIES[activeTab]?.label || activeTab}" matching "${currentQuery}". Try switching to the "All" tab or using another keyword.</div>
     `;
     resultsGrid.appendChild(empty);
   }
@@ -460,9 +460,9 @@
     err.style.gridColumn = '1 / -1';
     err.innerHTML = `
       <div class="search-empty-icon">⚠️</div>
-      <div class="search-empty-title">Lỗi tìm kiếm</div>
+      <div class="search-empty-title">Search Error</div>
       <div class="search-empty-desc">${msg}</div>
-      <button type="button" class="search-hero-btn" style="margin: 0 auto;" onclick="location.reload()">Thử lại</button>
+      <button type="button" class="search-hero-btn" style="margin: 0 auto;" onclick="location.reload()">Try Again</button>
     `;
     resultsGrid.appendChild(err);
   }

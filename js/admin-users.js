@@ -1,6 +1,5 @@
-
 document.addEventListener("DOMContentLoaded", () => {
-    // Inject Custom CSS cho Dropdown
+    // Inject Custom CSS cho Dropdown, nút Ban/Unban & Confirm Ban Modal (hỗ trợ Light & Dark mode)
     if (!document.getElementById("custom-dropdown-styles")) {
         const style = document.createElement("style");
         style.id = "custom-dropdown-styles";
@@ -26,7 +25,6 @@ document.addEventListener("DOMContentLoaded", () => {
                 align-items: center;
                 transition: all 0.2s ease;
             }
-            
             .custom-select-trigger:hover {
                 background: rgba(13, 110, 253, 0.1);
                 border-color: rgba(13, 110, 253, 0.4);
@@ -48,6 +46,11 @@ document.addEventListener("DOMContentLoaded", () => {
                 padding: 6px;
                 animation: dropdownFadeIn 0.2s ease;
             }
+            html[data-theme="dark"] .custom-select-options {
+                background: rgba(15, 23, 42, 0.96);
+                border-color: rgba(148, 163, 184, 0.22);
+                box-shadow: 0 12px 32px rgba(0, 0, 0, 0.48);
+            }
             @keyframes dropdownFadeIn {
                 from { opacity: 0; transform: translateY(-5px); }
                 to { opacity: 1; transform: translateY(0); }
@@ -61,15 +64,26 @@ document.addEventListener("DOMContentLoaded", () => {
                 color: #475569;
                 transition: background 0.2s, color 0.2s;
             }
+            html[data-theme="dark"] .custom-option {
+                color: #cbd5e1;
+            }
             .custom-option:hover {
                 background: #f1f5f9;
                 color: #0d6efd;
+            }
+            html[data-theme="dark"] .custom-option:hover {
+                background: rgba(59, 130, 246, 0.16);
+                color: #60a5fa;
             }
             .custom-option.selected {
                 background: rgba(13, 110, 253, 0.1);
                 color: #0d6efd;
             }
-            
+            html[data-theme="dark"] .custom-option.selected {
+                background: rgba(59, 130, 246, 0.22);
+                color: #93c5fd;
+            }
+
             /* Custom Global Filter Dropdown (All roles) */
             .cg-trigger:hover {
                 background: rgba(255, 255, 255, 0.9) !important;
@@ -79,6 +93,487 @@ document.addEventListener("DOMContentLoaded", () => {
                 background: #f1f5f9 !important;
                 color: #0d6efd !important;
             }
+
+            /* User Row Status & Ban Reason Hint */
+            .user-status-cell {
+                display: flex;
+                flex-direction: column;
+                align-items: flex-start;
+                gap: 4px;
+            }
+            .status-pill-pending {
+                display: inline-flex;
+                align-items: center;
+                padding: 4px 10px;
+                border-radius: 999px;
+                font-size: 11.5px;
+                font-weight: 600;
+                background: rgba(245, 158, 11, 0.16);
+                color: #b45309;
+                border: 1px solid rgba(245, 158, 11, 0.3);
+            }
+            html[data-theme="dark"] .status-pill-pending {
+                color: #fcd34d;
+                background: rgba(245, 158, 11, 0.18);
+                border-color: rgba(251, 191, 36, 0.32);
+            }
+            .status-pill-banned {
+                display: inline-flex;
+                align-items: center;
+                gap: 5px;
+                padding: 4px 10px;
+                border-radius: 999px;
+                font-size: 11.5px;
+                font-weight: 700;
+                background: rgba(239, 68, 68, 0.14);
+                color: #b91c1c;
+                border: 1px solid rgba(239, 68, 68, 0.32);
+                cursor: help;
+            }
+            html[data-theme="dark"] .status-pill-banned {
+                color: #fca5a5;
+                background: rgba(239, 68, 68, 0.2);
+                border-color: rgba(248, 113, 113, 0.38);
+            }
+            .user-ban-reason-hint {
+                max-width: 180px;
+                font-size: 11px;
+                line-height: 1.3;
+                color: #991b1b;
+                opacity: 0.85;
+                white-space: nowrap;
+                overflow: hidden;
+                text-overflow: ellipsis;
+                cursor: help;
+            }
+            html[data-theme="dark"] .user-ban-reason-hint {
+                color: #fda4af;
+            }
+
+            /* User Row Action Buttons */
+            .user-actions-group {
+                display: inline-flex;
+                align-items: center;
+                gap: 6px;
+                flex-wrap: wrap;
+            }
+            .btn-user-action {
+                display: inline-flex;
+                align-items: center;
+                justify-content: center;
+                gap: 5px;
+                padding: 5px 12px;
+                border-radius: 8px;
+                font-size: 12px;
+                font-weight: 700;
+                cursor: pointer;
+                transition: transform 0.14s ease, background 0.18s ease, border-color 0.18s ease, box-shadow 0.18s ease;
+                backdrop-filter: blur(6px);
+                line-height: 1.3;
+            }
+            .btn-user-action:disabled {
+                opacity: 0.6;
+                cursor: not-allowed;
+                transform: none !important;
+            }
+            .btn-user-approve {
+                background: rgba(16, 185, 129, 0.14);
+                color: #047857;
+                border: 1.5px solid rgba(16, 185, 129, 0.35);
+            }
+            .btn-user-approve:hover:not(:disabled) {
+                background: rgba(16, 185, 129, 0.24);
+                border-color: rgba(16, 185, 129, 0.55);
+                transform: translateY(-1px);
+            }
+            html[data-theme="dark"] .btn-user-approve {
+                color: #6ee7b7;
+                background: rgba(16, 185, 129, 0.18);
+                border-color: rgba(52, 211, 153, 0.35);
+            }
+            .btn-user-ban {
+                background: rgba(239, 68, 68, 0.13);
+                color: #dc2626;
+                border: 1.5px solid rgba(239, 68, 68, 0.34);
+            }
+            .btn-user-ban:hover:not(:disabled) {
+                background: #dc2626;
+                color: #ffffff;
+                border-color: #dc2626;
+                box-shadow: 0 4px 12px rgba(220, 38, 38, 0.26);
+                transform: translateY(-1px);
+            }
+            html[data-theme="dark"] .btn-user-ban {
+                color: #fca5a5;
+                background: rgba(239, 68, 68, 0.18);
+                border-color: rgba(248, 113, 113, 0.38);
+            }
+            html[data-theme="dark"] .btn-user-ban:hover:not(:disabled) {
+                background: #dc2626;
+                color: #ffffff;
+                border-color: #ef4444;
+            }
+            .btn-user-unban {
+                background: rgba(16, 185, 129, 0.14);
+                color: #059669;
+                border: 1.5px solid rgba(16, 185, 129, 0.36);
+            }
+            .btn-user-unban:hover:not(:disabled) {
+                background: #059669;
+                color: #ffffff;
+                border-color: #059669;
+                box-shadow: 0 4px 12px rgba(5, 150, 105, 0.26);
+                transform: translateY(-1px);
+            }
+            html[data-theme="dark"] .btn-user-unban {
+                color: #6ee7b7;
+                background: rgba(16, 185, 129, 0.18);
+                border-color: rgba(52, 211, 153, 0.4);
+            }
+            html[data-theme="dark"] .btn-user-unban:hover:not(:disabled) {
+                background: #059669;
+                color: #ffffff;
+                border-color: #10b981;
+            }
+
+            /* Confirm Ban Modal */
+            .admin-ban-modal-overlay {
+                position: fixed;
+                inset: 0;
+                z-index: 1200;
+                display: flex;
+                align-items: center;
+                justify-content: center;
+                padding: 20px;
+                background: rgba(15, 23, 42, 0.48);
+                backdrop-filter: blur(8px);
+                -webkit-backdrop-filter: blur(8px);
+            }
+            .admin-ban-modal-overlay[hidden] {
+                display: none !important;
+            }
+            html[data-theme="dark"] .admin-ban-modal-overlay {
+                background: rgba(2, 6, 23, 0.72);
+            }
+            .admin-ban-modal {
+                width: 100%;
+                max-width: 470px;
+                padding: 24px;
+                border-radius: 18px;
+                background: rgba(255, 255, 255, 0.94);
+                backdrop-filter: blur(20px);
+                -webkit-backdrop-filter: blur(20px);
+                border: 1px solid rgba(239, 68, 68, 0.25);
+                box-shadow: 0 22px 54px rgba(15, 23, 42, 0.22);
+                color: #0f172a;
+                animation: dropdownFadeIn 0.2s ease;
+            }
+            html[data-theme="dark"] .admin-ban-modal {
+                background: rgba(15, 23, 42, 0.94);
+                border-color: rgba(248, 113, 113, 0.34);
+                box-shadow: 0 26px 64px rgba(0, 0, 0, 0.56);
+                color: #f1f5f9;
+            }
+            .admin-ban-modal-head {
+                display: flex;
+                align-items: flex-start;
+                justify-content: space-between;
+                gap: 12px;
+                margin-bottom: 16px;
+            }
+            .admin-ban-modal-head-left {
+                display: flex;
+                align-items: flex-start;
+                gap: 12px;
+            }
+            .admin-ban-modal-icon {
+                width: 38px;
+                height: 38px;
+                flex: 0 0 38px;
+                border-radius: 11px;
+                display: flex;
+                align-items: center;
+                justify-content: center;
+                background: rgba(239, 68, 68, 0.13);
+                color: #dc2626;
+                border: 1px solid rgba(239, 68, 68, 0.25);
+            }
+            html[data-theme="dark"] .admin-ban-modal-icon {
+                color: #fca5a5;
+                background: rgba(239, 68, 68, 0.22);
+                border-color: rgba(248, 113, 113, 0.35);
+            }
+            .admin-ban-modal-title {
+                margin: 0 0 3px;
+                font-size: 16px;
+                font-weight: 800;
+                color: inherit;
+            }
+            .admin-ban-modal-sub {
+                margin: 0;
+                font-size: 12.5px;
+                color: #64748b;
+                line-height: 1.4;
+            }
+            html[data-theme="dark"] .admin-ban-modal-sub {
+                color: #94a3b8;
+            }
+            .admin-ban-modal-close {
+                width: 30px;
+                height: 30px;
+                border: 0;
+                border-radius: 8px;
+                background: transparent;
+                color: #64748b;
+                font-size: 15px;
+                cursor: pointer;
+                display: grid;
+                place-items: center;
+                flex: 0 0 auto;
+            }
+            .admin-ban-modal-close:hover {
+                background: rgba(148, 163, 184, 0.16);
+                color: #0f172a;
+            }
+            html[data-theme="dark"] .admin-ban-modal-close:hover {
+                color: #f8fafc;
+            }
+            .admin-ban-target {
+                display: flex;
+                align-items: center;
+                gap: 12px;
+                padding: 12px 14px;
+                border-radius: 12px;
+                margin-bottom: 16px;
+                background: rgba(248, 250, 252, 0.9);
+                border: 1px solid rgba(148, 163, 184, 0.24);
+            }
+            html[data-theme="dark"] .admin-ban-target {
+                background: rgba(30, 41, 59, 0.72);
+                border-color: rgba(148, 163, 184, 0.2);
+            }
+            .admin-ban-target-avatar {
+                width: 38px;
+                height: 38px;
+                border-radius: 50%;
+                flex: 0 0 38px;
+                display: flex;
+                align-items: center;
+                justify-content: center;
+                font-weight: 800;
+                font-size: 14px;
+                color: #ffffff;
+                background: linear-gradient(135deg, #3b82f6, #1d4ed8);
+                background-size: cover;
+                background-position: center;
+            }
+            .admin-ban-target-meta {
+                min-width: 0;
+                flex: 1;
+            }
+            .admin-ban-target-name {
+                font-size: 13.5px;
+                font-weight: 700;
+                color: inherit;
+                white-space: nowrap;
+                overflow: hidden;
+                text-overflow: ellipsis;
+            }
+            .admin-ban-target-email {
+                font-size: 12px;
+                color: #64748b;
+                white-space: nowrap;
+                overflow: hidden;
+                text-overflow: ellipsis;
+            }
+            html[data-theme="dark"] .admin-ban-target-email {
+                color: #94a3b8;
+            }
+            .admin-ban-target-role {
+                font-size: 11px;
+                font-weight: 700;
+                padding: 3px 9px;
+                border-radius: 999px;
+                background: rgba(37, 99, 235, 0.12);
+                color: #1d4ed8;
+                text-transform: capitalize;
+            }
+            html[data-theme="dark"] .admin-ban-target-role {
+                background: rgba(59, 130, 246, 0.22);
+                color: #93c5fd;
+            }
+            .admin-ban-field {
+                margin-bottom: 14px;
+            }
+            .admin-ban-label {
+                display: block;
+                font-size: 12.5px;
+                font-weight: 700;
+                margin-bottom: 8px;
+                color: inherit;
+            }
+            .admin-ban-presets {
+                display: flex;
+                flex-wrap: wrap;
+                gap: 6px;
+                margin-bottom: 10px;
+            }
+            .admin-ban-preset-tag {
+                padding: 5px 10px;
+                border-radius: 999px;
+                font-size: 11.5px;
+                font-weight: 600;
+                border: 1px solid rgba(148, 163, 184, 0.35);
+                background: rgba(248, 250, 252, 0.9);
+                color: #334155;
+                cursor: pointer;
+                transition: all 0.15s ease;
+            }
+            .admin-ban-preset-tag:hover {
+                border-color: rgba(239, 68, 68, 0.45);
+                color: #dc2626;
+                background: rgba(239, 68, 68, 0.08);
+            }
+            .admin-ban-preset-tag.is-selected {
+                background: rgba(239, 68, 68, 0.15);
+                border-color: #dc2626;
+                color: #b91c1c;
+            }
+            html[data-theme="dark"] .admin-ban-preset-tag {
+                background: rgba(30, 41, 59, 0.85);
+                border-color: rgba(148, 163, 184, 0.26);
+                color: #cbd5e1;
+            }
+            html[data-theme="dark"] .admin-ban-preset-tag:hover,
+            html[data-theme="dark"] .admin-ban-preset-tag.is-selected {
+                background: rgba(239, 68, 68, 0.22);
+                border-color: #f87171;
+                color: #fca5a5;
+            }
+            .admin-ban-textarea {
+                width: 100%;
+                padding: 10px 12px;
+                border-radius: 10px;
+                border: 1.5px solid rgba(148, 163, 184, 0.35);
+                background: rgba(255, 255, 255, 0.92);
+                color: #0f172a;
+                font-family: inherit;
+                font-size: 13px;
+                line-height: 1.45;
+                resize: vertical;
+                min-height: 78px;
+                box-sizing: border-box;
+                transition: border-color 0.16s ease, box-shadow 0.16s ease;
+            }
+            .admin-ban-textarea:focus {
+                outline: none;
+                border-color: #ef4444;
+                box-shadow: 0 0 0 3px rgba(239, 68, 68, 0.16);
+            }
+            html[data-theme="dark"] .admin-ban-textarea {
+                background: rgba(15, 23, 42, 0.85);
+                border-color: rgba(148, 163, 184, 0.28);
+                color: #f1f5f9;
+            }
+            .admin-ban-meta {
+                display: flex;
+                align-items: center;
+                justify-content: space-between;
+                gap: 8px;
+                margin-top: 6px;
+                font-size: 11.5px;
+                color: #64748b;
+            }
+            html[data-theme="dark"] .admin-ban-meta {
+                color: #94a3b8;
+            }
+            .admin-ban-error {
+                margin: 0 0 12px;
+                padding: 9px 12px;
+                border-radius: 9px;
+                font-size: 12.5px;
+                font-weight: 600;
+                background: rgba(239, 68, 68, 0.12);
+                color: #b91c1c;
+                border: 1px solid rgba(239, 68, 68, 0.28);
+            }
+            html[data-theme="dark"] .admin-ban-error {
+                color: #fca5a5;
+                background: rgba(239, 68, 68, 0.2);
+            }
+            .admin-ban-modal-actions {
+                display: flex;
+                align-items: center;
+                justify-content: flex-end;
+                gap: 10px;
+                margin-top: 16px;
+            }
+            .admin-ban-btn-cancel {
+                padding: 9px 16px;
+                border-radius: 10px;
+                border: 1px solid rgba(148, 163, 184, 0.35);
+                background: rgba(248, 250, 252, 0.85);
+                color: #334155;
+                font-size: 13px;
+                font-weight: 600;
+                cursor: pointer;
+            }
+            .admin-ban-btn-cancel:hover {
+                background: #e2e8f0;
+            }
+            html[data-theme="dark"] .admin-ban-btn-cancel {
+                background: rgba(30, 41, 59, 0.85);
+                border-color: rgba(148, 163, 184, 0.28);
+                color: #e2e8f0;
+            }
+            html[data-theme="dark"] .admin-ban-btn-cancel:hover {
+                background: rgba(51, 65, 85, 0.9);
+            }
+            .admin-ban-btn-confirm {
+                padding: 9px 18px;
+                border-radius: 10px;
+                border: none;
+                background: linear-gradient(135deg, #dc2626 0%, #ea580c 100%);
+                color: #ffffff;
+                font-size: 13px;
+                font-weight: 700;
+                cursor: pointer;
+                box-shadow: 0 6px 16px rgba(220, 38, 38, 0.28);
+                transition: transform 0.14s ease, box-shadow 0.16s ease, opacity 0.16s ease;
+            }
+            .admin-ban-btn-confirm:hover:not(:disabled) {
+                transform: translateY(-1px);
+                box-shadow: 0 9px 22px rgba(220, 38, 38, 0.36);
+            }
+            .admin-ban-btn-confirm:disabled {
+                opacity: 0.65;
+                cursor: not-allowed;
+            }
+
+            /* Toast thông báo mượt trong trang User Management */
+            .admin-users-toast {
+                position: fixed;
+                right: 22px;
+                bottom: 22px;
+                z-index: 1500;
+                max-width: 360px;
+                padding: 12px 16px;
+                border-radius: 12px;
+                font-size: 13px;
+                font-weight: 600;
+                color: #ffffff;
+                background: rgba(15, 23, 42, 0.92);
+                border: 1px solid rgba(255, 255, 255, 0.16);
+                box-shadow: 0 12px 32px rgba(15, 23, 42, 0.28);
+                backdrop-filter: blur(12px);
+                animation: dropdownFadeIn 0.2s ease;
+            }
+            .admin-users-toast.is-success {
+                background: rgba(5, 150, 105, 0.94);
+            }
+            .admin-users-toast.is-danger {
+                background: rgba(220, 38, 38, 0.94);
+            }
         `;
         document.head.appendChild(style);
     }
@@ -86,13 +581,70 @@ document.addEventListener("DOMContentLoaded", () => {
     const tbody = document.getElementById("admin-users-tbody");
     if (!tbody) return;
 
+    const ROLE_WEIGHT = { owner: 5, admin: 4, staff: 3, developer: 2, member: 1 };
+
     let currentUser = null;
     let allUsersData = [];
     let currentGlobalFilter = 'all';
+    let currentSearchQuery = '';
+    let pendingBanTarget = null;
+    let banSubmitBusy = false;
 
     try {
         currentUser = JSON.parse(localStorage.getItem('user'));
-    } catch(e) {}
+    } catch (e) {}
+
+    function escapeHtml(str) {
+        if (str === null || str === undefined) return '';
+        return String(str)
+            .replace(/&/g, '&amp;')
+            .replace(/</g, '&lt;')
+            .replace(/>/g, '&gt;')
+            .replace(/"/g, '&quot;')
+            .replace(/'/g, '&#39;');
+    }
+
+    function formatShortDate(raw) {
+        if (!raw) return '';
+        const d = new Date(raw);
+        if (isNaN(d.getTime())) return String(raw);
+        try {
+            return d.toLocaleString('en-US', {
+                month: 'short',
+                day: '2-digit',
+                year: 'numeric',
+                hour: '2-digit',
+                minute: '2-digit'
+            });
+        } catch (e) {
+            return String(raw);
+        }
+    }
+
+    function showToast(message, variant) {
+        const prev = document.getElementById('admin-users-toast');
+        if (prev) prev.remove();
+        const toast = document.createElement('div');
+        toast.id = 'admin-users-toast';
+        toast.className = 'admin-users-toast' + (variant ? ' is-' + variant : '');
+        toast.textContent = message;
+        document.body.appendChild(toast);
+        setTimeout(() => {
+            if (toast.parentNode) toast.remove();
+        }, 3400);
+    }
+
+    function canManageUser(targetUser) {
+        if (!currentUser || !targetUser) return false;
+        const canChangeRoleGlobal = currentUser.role === 'admin' || currentUser.role === 'owner';
+        if (!canChangeRoleGlobal) return false;
+        if (String(currentUser.id) === String(targetUser.id)) return false;
+        const isInternalAccount = targetUser.username && targetUser.username.endsWith('@internal.edu.vn');
+        if (isInternalAccount) return false;
+        const myWeight = ROLE_WEIGHT[currentUser.role] || 0;
+        const targetWeight = ROLE_WEIGHT[targetUser.role || 'member'] || 1;
+        return myWeight > targetWeight;
+    }
 
     async function loadUsers() {
         const token = localStorage.getItem("token");
@@ -102,36 +654,47 @@ document.addEventListener("DOMContentLoaded", () => {
         }
 
         try {
-            tbody.innerHTML = "<tr><td colspan='6' style='text-align:center;'>Loading data...</td></tr>";
-            
+            if (allUsersData.length === 0) {
+                tbody.innerHTML = "<tr><td colspan='6' style='text-align:center;'>Loading data...</td></tr>";
+            }
+
             const res = await fetch("/api/admin/users", {
                 headers: { "Authorization": "Bearer " + token }
             });
-            
+
             const text = await res.text();
             let data;
             try {
                 data = JSON.parse(text);
-            } catch(e) {
+            } catch (e) {
                 tbody.innerHTML = "<tr><td colspan='6' style='text-align:left;color:red; font-size:0.9em; padding:10px;'>Error: Server did not return JSON!</td></tr>";
                 return;
             }
-            
+
             if (res.ok) {
-                allUsersData = data.users;
+                allUsersData = data.users || [];
                 applyFilters();
             } else {
-                tbody.innerHTML = "<tr><td colspan='6' style='text-align:center;color:red;'>API Error: " + (data.error || res.statusText) + "</td></tr>";
+                tbody.innerHTML = "<tr><td colspan='6' style='text-align:center;color:red;'>API Error: " + escapeHtml(data.error || res.statusText) + "</td></tr>";
             }
         } catch (e) {
-            tbody.innerHTML = "<tr><td colspan='6' style='text-align:center;color:red;'>Server connection error: " + e.message + "</td></tr>";
+            tbody.innerHTML = "<tr><td colspan='6' style='text-align:center;color:red;'>Server connection error: " + escapeHtml(e.message) + "</td></tr>";
         }
     }
 
     function applyFilters() {
         let filtered = allUsersData;
         if (currentGlobalFilter !== "all") {
-            filtered = allUsersData.filter(u => (u.role || 'member') === currentGlobalFilter);
+            filtered = filtered.filter(u => (u.role || 'member') === currentGlobalFilter);
+        }
+        if (currentSearchQuery) {
+            const q = currentSearchQuery.toLowerCase();
+            filtered = filtered.filter(u => {
+                const name = (u.full_name || '').toLowerCase();
+                const username = (u.username || '').toLowerCase();
+                const status = (u.status || '').toLowerCase();
+                return name.includes(q) || username.includes(q) || status.includes(q);
+            });
         }
         renderUsers(filtered);
     }
@@ -139,7 +702,7 @@ document.addEventListener("DOMContentLoaded", () => {
     function renderUsers(users) {
         try {
             tbody.innerHTML = "";
-            
+
             const countSpan = document.querySelector('.users-panel .table-footer span');
             if (countSpan) {
                 countSpan.textContent = 'Displaying ' + (users ? users.length : 0) + ' members';
@@ -154,49 +717,57 @@ document.addEventListener("DOMContentLoaded", () => {
                 return;
             }
 
-            const canChangeRoleGlobal = currentUser && (currentUser.role === 'admin' || currentUser.role === 'owner');
+            const myWeight = ROLE_WEIGHT[currentUser ? currentUser.role : ''] || 0;
 
             users.forEach((u, index) => {
                 const tr = document.createElement("tr");
-                let name = u.full_name || (u.username ? u.username.split('@')[0] : "Unknown");
-                let initials = name.charAt(0).toUpperCase();
+                const rawName = u.full_name || (u.username ? u.username.split('@')[0] : "Unknown");
+                const safeName = escapeHtml(rawName);
+                const safeEmail = escapeHtml(u.username || '');
+                const initials = escapeHtml(rawName.charAt(0).toUpperCase());
 
                 let avatarHtml = '';
                 if (u.avatar_url) {
-                    avatarHtml = `<div style="width: 32px; height: 32px; border-radius: 50%; background-image: url('${u.avatar_url}'); background-size: cover; background-position: center;"></div>`;
+                    const safeAvatar = escapeHtml(u.avatar_url);
+                    avatarHtml = `<div style="width: 32px; height: 32px; border-radius: 50%; background-image: url('${safeAvatar}'); background-size: cover; background-position: center;"></div>`;
                 } else {
                     const colorClass = ['avatar-one', 'avatar-two', 'avatar-three', 'avatar-four'][index % 4];
                     avatarHtml = `<i class="person-avatar ${colorClass}">${initials}</i>`;
                 }
 
-                const ROLE_WEIGHT = { owner: 4, admin: 3, staff: 2, member: 1 };
-                const myWeight = ROLE_WEIGHT[currentUser ? currentUser.role : ''] || 0;
-                const targetWeight = ROLE_WEIGHT[u.role || 'member'] || 1;
                 const isInternalAccount = u.username && u.username.endsWith('@internal.edu.vn');
-                const canChangeThisUser = canChangeRoleGlobal && !isInternalAccount && (myWeight > targetWeight) && (currentUser && currentUser.id != u.id);
+                const canChangeThisUser = canManageUser(u);
+                const isSelf = currentUser && String(u.id) === String(currentUser.id);
 
                 let statusHtml = '';
                 let actionHtml = '';
                 let roleDisplayHtml = '';
-                
-                let rText = (u.role || 'member').charAt(0).toUpperCase() + (u.role || 'member').slice(1);
+
+                const rText = (u.role || 'member').charAt(0).toUpperCase() + (u.role || 'member').slice(1);
 
                 if (u.status === 'pending') {
-                    statusHtml = `<span class="status" style="background: #fff3cd; color: #856404; padding: 4px 8px; border-radius: 4px; font-size: 0.85em; font-weight: 500;">Pending</span>`;
-                    
+                    statusHtml = `<span class="status-pill-pending">Pending</span>`;
+
                     if (canChangeThisUser) {
-                        actionHtml = `<button class="row-action btn-approve" data-id="${u.id}" style="background: rgba(25, 135, 84, 0.15); color: #157347; border: 1.5px solid rgba(25, 135, 84, 0.3); padding: 6px 16px; border-radius: 8px; cursor: pointer; font-weight: 700; font-size: 12.5px; backdrop-filter: blur(4px); transition: all 0.2s ease;" onmouseover="this.style.background='rgba(25, 135, 84, 0.25)'" onmouseout="this.style.background='rgba(25, 135, 84, 0.15)'">Approve</button>`;
+                        actionHtml = `
+                            <div class="user-actions-group">
+                                <button type="button" class="btn-user-action btn-user-approve btn-approve" data-id="${u.id}">Approve</button>
+                                <button type="button" class="btn-user-action btn-user-ban" data-id="${u.id}">Ban</button>
+                            </div>
+                        `;
+                    } else if (isSelf) {
+                        actionHtml = `<span class="admin-status-you">(You)</span>`;
                     } else {
                         actionHtml = `<span class="admin-status-muted">No permission</span>`;
                     }
-                    
-                    roleDisplayHtml = `<span style="font-weight: 600; color: #475569;">${rText}</span>`;
+
+                    roleDisplayHtml = `<span style="font-weight: 600; color: #475569;">${escapeHtml(rText)}</span>`;
                 } else if (u.status === 'active') {
                     statusHtml = `<span class="status active">Active</span>`;
-                    
+
                     if (canChangeThisUser) {
                         let optionsHtml = '';
-                        ['member', 'staff', 'admin', 'owner'].forEach(r => {
+                        ['member', 'developer', 'staff', 'admin', 'owner'].forEach(r => {
                             if (ROLE_WEIGHT[r] < myWeight) {
                                 const isSel = (u.role || 'member') === r ? 'selected' : '';
                                 const rName = r.charAt(0).toUpperCase() + r.slice(1);
@@ -206,7 +777,7 @@ document.addEventListener("DOMContentLoaded", () => {
                         roleDisplayHtml = `
                             <div class="custom-select-wrapper">
                                 <div class="custom-select-trigger">
-                                    <span>${rText}</span>
+                                    <span>${escapeHtml(rText)}</span>
                                     <span style="font-size: 0.7em; margin-left: 8px;">▼</span>
                                 </div>
                                 <div class="custom-select-options">
@@ -214,74 +785,327 @@ document.addEventListener("DOMContentLoaded", () => {
                                 </div>
                             </div>
                         `;
-                        actionHtml = `<span class="admin-status-done">Done</span>`;
+                        actionHtml = `
+                            <div class="user-actions-group">
+                                <button type="button" class="btn-user-action btn-user-ban" data-id="${u.id}" title="Ban this account">Ban</button>
+                            </div>
+                        `;
                     } else {
                         if (isInternalAccount) {
-                            roleDisplayHtml = `<span class="internal-role-badge"><img src="../../assets/icon/Better_Icon/lock.png" alt="Lock" style="width: 14px; height: 14px; margin-right: 6px;">${rText}</span>`;
+                            roleDisplayHtml = `<span class="internal-role-badge"><img src="../../assets/icon/Better_Icon/lock.png" alt="Lock" style="width: 14px; height: 14px; margin-right: 6px;">${escapeHtml(rText)}</span>`;
                         } else {
-                            roleDisplayHtml = `<span style="font-weight: 600; color: #475569;">${rText}</span>`;
+                            roleDisplayHtml = `<span style="font-weight: 600; color: #475569;">${escapeHtml(rText)}</span>`;
                         }
-                        
-                        if (currentUser && u.id == currentUser.id) {
-                            actionHtml = `<span class="admin-status-you">(You)</span>`;
-                        } else {
-                            actionHtml = `<span class="admin-status-muted">-</span>`;
-                        }
+
+                        actionHtml = isSelf
+                            ? `<span class="admin-status-you">(You)</span>`
+                            : `<span class="admin-status-muted">-</span>`;
                     }
                 } else {
-                    statusHtml = `<span class="status" style="background: #f8d7da; color: #721c24; padding: 4px 8px; border-radius: 4px; font-size: 0.85em; font-weight: 500;">Banned</span>`;
-                    actionHtml = `<span class="admin-status-muted">-</span>`;
-                    roleDisplayHtml = `<span style="font-weight: 600; color: #475569;">${rText}</span>`;
+                    // Trạng thái Banned: hiển thị badge + tooltip & chú thích lý do ban nếu có
+                    const reasonText = (u.ban_reason && String(u.ban_reason).trim()) ? String(u.ban_reason).trim() : '';
+                    const timeStr = u.banned_at ? formatShortDate(u.banned_at) : '';
+                    const tooltipParts = [];
+                    tooltipParts.push('Reason: ' + (reasonText || 'No reason provided'));
+                    if (timeStr) tooltipParts.push('Banned at: ' + timeStr);
+                    const safeTooltip = escapeHtml(tooltipParts.join(' | '));
+
+                    statusHtml = `
+                        <div class="user-status-cell">
+                            <span class="status-pill-banned" title="${safeTooltip}">Banned</span>
+                            ${reasonText ? `<span class="user-ban-reason-hint" title="${safeTooltip}">${escapeHtml(reasonText)}</span>` : ''}
+                        </div>
+                    `;
+                    roleDisplayHtml = `<span style="font-weight: 600; color: #475569;">${escapeHtml(rText)}</span>`;
+
+                    if (canChangeThisUser) {
+                        actionHtml = `
+                            <div class="user-actions-group">
+                                <button type="button" class="btn-user-action btn-user-unban" data-id="${u.id}" title="${safeTooltip}">Unban</button>
+                            </div>
+                        `;
+                    } else if (isSelf) {
+                        actionHtml = `<span class="admin-status-you">(You)</span>`;
+                    } else {
+                        actionHtml = `<span class="admin-status-muted">-</span>`;
+                    }
                 }
 
                 tr.innerHTML = `
                     <td>${avatarHtml}</td>
-                    <td><strong>${name}</strong></td>
-                    <td>${u.username}</td>
+                    <td><strong>${safeName}</strong></td>
+                    <td>${safeEmail}</td>
                     <td>${roleDisplayHtml}</td>
                     <td>${statusHtml}</td>
                     <td>${actionHtml}</td>
                 `;
                 tbody.appendChild(tr);
             });
-
-            // Events duyệt member
-            document.querySelectorAll('.btn-approve').forEach(btn => {
-                btn.addEventListener('click', async (e) => {
-                    const id = e.target.getAttribute('data-id');
-                    const token = localStorage.getItem('token');
-                    try {
-                        e.target.textContent = "Processing...";
-                        e.target.disabled = true;
-                        e.target.style.opacity = '0.7';
-
-                        const res = await fetch("/api/admin/users/" + id, {
-                            method: "PUT",
-                            headers: { "Authorization": "Bearer " + token, "Content-Type": "application/json" },
-                            body: JSON.stringify({ status: 'active', role: 'member' })
-                        });
-                        if (res.ok) {
-                            loadUsers();
-                        } else {
-                            const errData = await res.json();
-                            alert("Error approving member: " + (errData.error || ""));
-                            e.target.textContent = "Approve";
-                            e.target.disabled = false;
-                            e.target.style.opacity = '1';
-                        }
-                    } catch(err) {
-                        alert("Connection error during approval");
-                    }
-                });
-            });
-            
         } catch (err) {
-            tbody.innerHTML = "<tr><td colspan='6' style='text-align:center;color:red;'>Lỗi trong quá trình render (JS Error): " + err.message + "</td></tr>";
+            tbody.innerHTML = "<tr><td colspan='6' style='text-align:center;color:red;'>Render error (JS Error): " + escapeHtml(err.message) + "</td></tr>";
         }
     }
 
-    // Resolve sự kiện cho Custom Dropdown (Event Delegation)
+    // === CONFIRM BAN MODAL CONTROLS ===
+    const banModalOverlay = document.getElementById('admin-ban-modal-overlay');
+    const banModalClose = document.getElementById('admin-ban-modal-close');
+    const banModalCancel = document.getElementById('admin-ban-cancel-btn');
+    const banModalConfirm = document.getElementById('admin-ban-confirm-btn');
+    const banModalTarget = document.getElementById('admin-ban-target-info');
+    const banReasonInput = document.getElementById('admin-ban-reason-input');
+    const banCharCount = document.getElementById('admin-ban-char-count');
+    const banModalError = document.getElementById('admin-ban-modal-error');
+    const banPresetTags = document.querySelectorAll('.admin-ban-preset-tag');
+
+    function updateReasonCounter() {
+        if (!banReasonInput || !banCharCount) return;
+        const len = banReasonInput.value.length;
+        banCharCount.textContent = len + ' / 500';
+        banPresetTags.forEach(tag => {
+            tag.classList.toggle('is-selected', tag.getAttribute('data-reason') === banReasonInput.value.trim());
+        });
+    }
+
+    function openBanModal(user) {
+        if (!user || !banModalOverlay) return;
+        pendingBanTarget = user;
+
+        const displayName = user.full_name || (user.username ? user.username.split('@')[0] : 'Unknown');
+        const initial = displayName.charAt(0).toUpperCase();
+        const roleLabel = (user.role || 'member');
+
+        if (banModalTarget) {
+            const avatarStyle = user.avatar_url
+                ? `style="background-image:url('${escapeHtml(user.avatar_url)}');"`
+                : '';
+            const avatarContent = user.avatar_url ? '' : escapeHtml(initial);
+            banModalTarget.innerHTML = `
+                <div class="admin-ban-target-avatar" ${avatarStyle}>${avatarContent}</div>
+                <div class="admin-ban-target-meta">
+                    <div class="admin-ban-target-name">${escapeHtml(displayName)}</div>
+                    <div class="admin-ban-target-email">${escapeHtml(user.username || '')}</div>
+                </div>
+                <span class="admin-ban-target-role">${escapeHtml(roleLabel)}</span>
+            `;
+        }
+
+        if (banReasonInput) {
+            banReasonInput.value = '';
+            updateReasonCounter();
+        }
+        if (banModalError) {
+            banModalError.hidden = true;
+            banModalError.textContent = '';
+        }
+        if (banModalConfirm) {
+            banModalConfirm.disabled = false;
+            banModalConfirm.textContent = 'Confirm Ban';
+        }
+
+        banModalOverlay.hidden = false;
+        setTimeout(() => {
+            if (banReasonInput) banReasonInput.focus();
+        }, 30);
+    }
+
+    function closeBanModal() {
+        if (banSubmitBusy) return;
+        pendingBanTarget = null;
+        if (banModalOverlay) banModalOverlay.hidden = true;
+    }
+
+    banPresetTags.forEach(tag => {
+        tag.addEventListener('click', () => {
+            if (!banReasonInput) return;
+            const preset = tag.getAttribute('data-reason') || '';
+            banReasonInput.value = (banReasonInput.value.trim() === preset) ? '' : preset;
+            updateReasonCounter();
+            banReasonInput.focus();
+        });
+    });
+
+    if (banReasonInput) {
+        banReasonInput.addEventListener('input', updateReasonCounter);
+    }
+    if (banModalClose) banModalClose.addEventListener('click', closeBanModal);
+    if (banModalCancel) banModalCancel.addEventListener('click', closeBanModal);
+    if (banModalOverlay) {
+        banModalOverlay.addEventListener('click', (e) => {
+            if (e.target === banModalOverlay) closeBanModal();
+        });
+    }
+    document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape' && banModalOverlay && !banModalOverlay.hidden) {
+            closeBanModal();
+        }
+    });
+
+    async function executeBan(targetUser, reason) {
+        const token = localStorage.getItem('token');
+        if (!token || !targetUser) return false;
+
+        banSubmitBusy = true;
+        if (banModalConfirm) {
+            banModalConfirm.disabled = true;
+            banModalConfirm.textContent = 'Banning...';
+        }
+        if (banModalError) {
+            banModalError.hidden = true;
+            banModalError.textContent = '';
+        }
+
+        try {
+            const res = await fetch('/api/admin/users/' + targetUser.id, {
+                method: 'PUT',
+                headers: {
+                    'Authorization': 'Bearer ' + token,
+                    'Content-Type': 'application/json'
+                },
+                body: JSON.stringify({
+                    status: 'banned',
+                    ban_reason: (reason || '').trim()
+                })
+            });
+            const data = await res.json().catch(() => ({}));
+            if (res.ok) {
+                banSubmitBusy = false;
+                closeBanModal();
+                const banInput = document.getElementById('ban-input');
+                if (banInput && banInput.value.trim().toLowerCase() === (targetUser.username || '').toLowerCase()) {
+                    banInput.value = '';
+                }
+                showToast('Banned ' + targetUser.username, 'danger');
+                await loadUsers();
+                return true;
+            } else {
+                if (banModalError) {
+                    banModalError.textContent = data.error || 'Failed to ban user.';
+                    banModalError.hidden = false;
+                }
+            }
+        } catch (err) {
+            if (banModalError) {
+                banModalError.textContent = 'Server connection error.';
+                banModalError.hidden = false;
+            }
+        } finally {
+            banSubmitBusy = false;
+            if (banModalConfirm) {
+                banModalConfirm.disabled = false;
+                banModalConfirm.textContent = 'Confirm Ban';
+            }
+        }
+        return false;
+    }
+
+    if (banModalConfirm) {
+        banModalConfirm.addEventListener('click', () => {
+            if (!pendingBanTarget || banSubmitBusy) return;
+            const reason = banReasonInput ? banReasonInput.value : '';
+            executeBan(pendingBanTarget, reason);
+        });
+    }
+
+    async function executeUnban(targetUser, triggerBtn) {
+        const token = localStorage.getItem('token');
+        if (!token || !targetUser) return;
+
+        const originalLabel = triggerBtn ? triggerBtn.textContent : 'Unban';
+        if (triggerBtn) {
+            triggerBtn.disabled = true;
+            triggerBtn.textContent = 'Unbanning...';
+        }
+
+        try {
+            const res = await fetch('/api/admin/users/' + targetUser.id, {
+                method: 'PUT',
+                headers: {
+                    'Authorization': 'Bearer ' + token,
+                    'Content-Type': 'application/json'
+                },
+                body: JSON.stringify({ status: 'active' })
+            });
+            const data = await res.json().catch(() => ({}));
+            if (res.ok) {
+                const banInput = document.getElementById('ban-input');
+                if (banInput && banInput.value.trim().toLowerCase() === (targetUser.username || '').toLowerCase()) {
+                    banInput.value = '';
+                }
+                showToast('Unbanned ' + targetUser.username, 'success');
+                await loadUsers();
+            } else {
+                showToast('Error: ' + (data.error || 'Failed to unban user'), 'danger');
+            }
+        } catch (err) {
+            showToast('Server connection error', 'danger');
+        } finally {
+            if (triggerBtn && document.body.contains(triggerBtn)) {
+                triggerBtn.disabled = false;
+                triggerBtn.textContent = originalLabel;
+            }
+        }
+    }
+
+    async function executeApprove(targetUser, triggerBtn) {
+        const token = localStorage.getItem('token');
+        if (!token || !targetUser) return;
+        if (triggerBtn) {
+            triggerBtn.disabled = true;
+            triggerBtn.textContent = 'Processing...';
+        }
+        try {
+            const res = await fetch('/api/admin/users/' + targetUser.id, {
+                method: 'PUT',
+                headers: { 'Authorization': 'Bearer ' + token, 'Content-Type': 'application/json' },
+                body: JSON.stringify({ status: 'active', role: 'member' })
+            });
+            const data = await res.json().catch(() => ({}));
+            if (res.ok) {
+                showToast('Approved ' + targetUser.username, 'success');
+                await loadUsers();
+            } else {
+                showToast('Error approving member: ' + (data.error || ''), 'danger');
+                if (triggerBtn) {
+                    triggerBtn.disabled = false;
+                    triggerBtn.textContent = 'Approve';
+                }
+            }
+        } catch (err) {
+            showToast('Connection error during approval', 'danger');
+            if (triggerBtn) {
+                triggerBtn.disabled = false;
+                triggerBtn.textContent = 'Approve';
+            }
+        }
+    }
+
+    // Event Delegation cho bảng User Management & Dropdowns
     document.addEventListener('click', async (e) => {
+        // --- Approve / Ban / Unban trên từng dòng bảng ---
+        const approveBtn = e.target.closest('.btn-approve');
+        if (approveBtn) {
+            const id = approveBtn.getAttribute('data-id');
+            const targetUser = allUsersData.find(u => String(u.id) === String(id));
+            if (targetUser) executeApprove(targetUser, approveBtn);
+            return;
+        }
+
+        const rowBanBtn = e.target.closest('.btn-user-ban');
+        if (rowBanBtn) {
+            const id = rowBanBtn.getAttribute('data-id');
+            const targetUser = allUsersData.find(u => String(u.id) === String(id));
+            if (targetUser) openBanModal(targetUser);
+            return;
+        }
+
+        const rowUnbanBtn = e.target.closest('.btn-user-unban');
+        if (rowUnbanBtn) {
+            const id = rowUnbanBtn.getAttribute('data-id');
+            const targetUser = allUsersData.find(u => String(u.id) === String(id));
+            if (targetUser) executeUnban(targetUser, rowUnbanBtn);
+            return;
+        }
+
         // --- Resolve Role Changing Dropdown ---
         if (!e.target.closest('.custom-select-wrapper')) {
             document.querySelectorAll('.custom-select-options').forEach(opt => opt.style.display = 'none');
@@ -303,7 +1127,7 @@ document.addEventListener("DOMContentLoaded", () => {
             const id = option.getAttribute('data-id');
             const newRole = option.getAttribute('data-value');
             const token = localStorage.getItem('token');
-            
+
             if (!confirm("Confirm: Change this member's role to " + newRole.toUpperCase() + "?")) {
                 return;
             }
@@ -318,16 +1142,17 @@ document.addEventListener("DOMContentLoaded", () => {
                     headers: { "Authorization": "Bearer " + token, "Content-Type": "application/json" },
                     body: JSON.stringify({ role: newRole })
                 });
-                
+
                 if (res.ok) {
+                    showToast('Updated role to ' + newRole.toUpperCase(), 'success');
                     loadUsers();
                 } else {
-                    const errData = await res.json();
-                    alert("Error changing role: " + (errData.error || ""));
+                    const errData = await res.json().catch(() => ({}));
+                    showToast("Error changing role: " + (errData.error || ""), 'danger');
                     loadUsers();
                 }
-            } catch(err) {
-                alert("Connection error when changing role");
+            } catch (err) {
+                showToast("Connection error when changing role", 'danger');
                 loadUsers();
             }
         }
@@ -352,83 +1177,80 @@ document.addEventListener("DOMContentLoaded", () => {
 
             const newValue = cgOpt.getAttribute('data-value');
             const textValue = cgOpt.textContent;
-            document.getElementById('cg-display').textContent = textValue;
-            
+            const cgDisplay = document.getElementById('cg-display');
+            if (cgDisplay) cgDisplay.textContent = textValue;
+
             currentGlobalFilter = newValue;
             applyFilters();
         }
     });
 
-        // --- Resolve Ban / Unban ---
+    // Tìm kiếm trực tiếp trên bảng User Management
+    const usersSearchInput = document.getElementById('admin-users-search');
+    if (usersSearchInput) {
+        usersSearchInput.addEventListener('input', (e) => {
+            currentSearchQuery = (e.target.value || '').trim();
+            applyFilters();
+        });
+    }
+
+    // --- Form Ban / Unban Account bên dưới bảng ---
     const btnBan = document.getElementById('btn-ban');
     const btnUnban = document.getElementById('btn-unban');
     const banInput = document.getElementById('ban-input');
 
-    async function handleBanAction(newStatus) {
+    function resolveTargetFromBanInput() {
         if (!banInput || !banInput.value.trim()) {
-            alert('Please enter email or username!');
-            return;
+            showToast('Please enter email or username!', 'danger');
+            if (banInput) banInput.focus();
+            return null;
         }
         const val = banInput.value.trim().toLowerCase();
-        
-        // Tìm user trong mảng allUsersData
-        const targetUser = allUsersData.find(u => (u.username && u.username.toLowerCase() === val) || (u.email && u.email.toLowerCase() === val));
-        
+        const targetUser = allUsersData.find(u =>
+            (u.username && u.username.toLowerCase() === val) ||
+            (u.email && u.email.toLowerCase() === val) ||
+            (u.full_name && u.full_name.toLowerCase() === val)
+        );
         if (!targetUser) {
-            alert('No member found with the entered information!');
-            return;
+            showToast('No member found with the entered information!', 'danger');
+            return null;
         }
-
-        if (targetUser.id == currentUser.id) {
-            alert('Error: You cannot Ban/Unban yourself!');
-            return;
+        if (currentUser && String(targetUser.id) === String(currentUser.id)) {
+            showToast('You cannot Ban/Unban yourself!', 'danger');
+            return null;
         }
-
-        const ROLE_WEIGHT = { owner: 4, admin: 3, staff: 2, member: 1 };
         const myWeight = ROLE_WEIGHT[currentUser ? currentUser.role : ''] || 0;
         const targetWeight = ROLE_WEIGHT[targetUser.role || 'member'] || 1;
         if (myWeight <= targetWeight) {
-            alert('Lỗi quyền hạn: Bạn chỉ có thể Ban/Unban người dùng có cấp bậc thấp hơn bạn!');
-            return;
+            showToast('Permission denied: You can only Ban/Unban lower-ranked accounts.', 'danger');
+            return null;
         }
-        
-        if (targetUser.username.endsWith('@internal.edu.vn')) {
-            alert('Error: Cannot modify internal accounts!');
-            return;
+        if (targetUser.username && targetUser.username.endsWith('@internal.edu.vn')) {
+            showToast('Cannot modify internal accounts!', 'danger');
+            return null;
         }
-
-        if (!confirm('Are you sure you want to ' + (newStatus === 'banned' ? 'BAN' : 'UNBAN') + ' members ' + targetUser.username + '?')) {
-            return;
-        }
-
-        const token = localStorage.getItem('token');
-        try {
-            const res = await fetch("/api/admin/users/" + targetUser.id, {
-                method: "PUT",
-                headers: { "Authorization": "Bearer " + token, "Content-Type": "application/json" },
-                body: JSON.stringify({ status: newStatus })
-            });
-            if (res.ok) {
-                alert('Operation successful!');
-                banInput.value = '';
-                loadUsers();
-            } else {
-                const errData = await res.json();
-                alert('Lỗi: ' + (errData.error || ''));
-            }
-        } catch(err) {
-            alert('Lỗi kết nối Server');
-        }
+        return targetUser;
     }
 
-    if (btnBan) btnBan.addEventListener('click', () => handleBanAction('banned'));
-    if (btnUnban) btnUnban.addEventListener('click', () => handleBanAction('active'));
+    if (btnBan) {
+        btnBan.addEventListener('click', () => {
+            const targetUser = resolveTargetFromBanInput();
+            if (!targetUser) return;
+            openBanModal(targetUser);
+        });
+    }
+
+    if (btnUnban) {
+        btnUnban.addEventListener('click', () => {
+            const targetUser = resolveTargetFromBanInput();
+            if (!targetUser) return;
+            if (targetUser.status !== 'banned') {
+                showToast(targetUser.username + ' is not currently banned.', '');
+                return;
+            }
+            executeUnban(targetUser, btnUnban);
+        });
+    }
 
     loadUsers();
 });
-
-
-
-
-
-

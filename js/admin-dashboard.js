@@ -20,15 +20,15 @@
   };
 
   const METRIC_LABELS = {
-    activeUsers: 'Active người dùng',
-    newUsers: 'Đăng ký mới',
-    contentActivity: 'Hoạt động nội dung'
+    activeUsers: 'Active Users',
+    newUsers: 'New Registrations',
+    contentActivity: 'Content Activity'
   };
 
   const METRIC_DESCRIPTIONS = {
-    activeUsers: 'Số lượng tài khoản đăng nhập hoặc tương tác API theo ngày',
-    newUsers: 'Số tài khoản thành viên mới đăng ký vào hệ thống',
-    contentActivity: 'Tổng số hành động tạo nội dung (bài viết, bình luận, tài liệu, khóa học)'
+    activeUsers: 'Daily accounts signing in or interacting with the platform',
+    newUsers: 'New member accounts registered on the platform',
+    contentActivity: 'Total content actions (posts, comments, resources, courses)'
   };
 
   // Helper lấy token và thông tin người dùng
@@ -46,13 +46,11 @@
     }
   }
 
-  // Helper format số theo tiếng Việt (vi-VN)
   function formatNumber(num) {
     if (num === null || num === undefined) return '0';
-    return Number(num).toLocaleString('vi-VN');
+    return Number(num).toLocaleString('en-US');
   }
 
-  // Helper tính thời gian tương đối
   function formatRelativeTime(dateString) {
     if (!dateString) return '';
     const date = new Date(dateString);
@@ -63,11 +61,11 @@
     const diffHour = Math.floor(diffMin / 60);
     const diffDay = Math.floor(diffHour / 24);
 
-    if (diffSec < 45) return 'vừa xong';
-    if (diffMin < 60) return `${diffMin} phút trước`;
-    if (diffHour < 24) return `${diffHour} giờ trước`;
-    if (diffDay < 30) return `${diffDay} ngày trước`;
-    return date.toLocaleDateString('vi-VN');
+    if (diffSec < 45) return 'just now';
+    if (diffMin < 60) return `${diffMin}m ago`;
+    if (diffHour < 24) return `${diffHour}h ago`;
+    if (diffDay < 30) return `${diffDay}d ago`;
+    return date.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
   }
 
   // --- 2. CÁ NHÂN HÓA LỜI CHÀO & HUY HIỆU ---
@@ -87,7 +85,7 @@
 
     titleEl.innerHTML = '';
     const nameSpan = document.createElement('span');
-    nameSpan.textContent = `Chào mừng trở lại, ${displayName} `;
+    nameSpan.textContent = `Welcome back, ${displayName} `;
     const waveSpan = document.createElement('span');
     waveSpan.setAttribute('aria-hidden', 'true');
     waveSpan.textContent = '👋';
@@ -109,10 +107,9 @@
     const metricBtn = document.getElementById('dash-metric-toggle');
     const metricMenu = document.getElementById('dash-metric-menu');
 
-    // Cập nhật nhãn mặc định từ state
     if (rangeBtn) {
-      const labels = { '7d': '7 ngày qua', '30d': '30 ngày qua', '90d': '90 ngày qua' };
-      rangeBtn.querySelector('.dash-btn-text').textContent = labels[state.range] || '7 ngày qua';
+      const labels = { '7d': 'Last 7 days', '30d': 'Last 30 days', '90d': 'Last 90 days' };
+      rangeBtn.querySelector('.dash-btn-text').textContent = labels[state.range] || 'Last 7 days';
     }
 
     // Toggle dropdown
@@ -190,26 +187,25 @@
         return;
       }
       if (res.status === 403) {
-        showToast('Bạn không có quyền xem trang Quản trị!', true);
+        showToast('You do not have permission to view the Admin Dashboard.', true);
         setTimeout(() => { window.location.replace('../../index.html'); }, 1000);
         return;
       }
       if (!res.ok) {
-        throw new Error(`Lỗi máy chủ (${res.status})`);
+        throw new Error(`Server error (${res.status})`);
       }
 
       const data = await res.json();
       state.data = data;
 
-      // Render tất cả thành phần
       renderMetricCards(data.cards);
       renderAttentionPanel(data.needsAttention);
       renderRolesDonut(data.roles, data.cards.users.total);
       renderLineChart();
       hideErrorBanner();
     } catch (err) {
-      console.error('Lỗi nạp dữ liệu dashboard:', err);
-      showErrorBanner('Không thể tải dữ liệu thống kê. Vui lòng kiểm tra lại kết nối.', () => fetchDashboardData());
+      console.error('Failed to load dashboard data:', err);
+      showErrorBanner('Unable to load dashboard statistics. Please check your connection.', () => fetchDashboardData());
     } finally {
       state.isLoading = false;
       showLoadingSkeletons(false);
@@ -246,7 +242,7 @@
       rTrend.className = 'trend neutral';
       rTrend.innerHTML = '';
       const dlSpan = document.createElement('span');
-      dlSpan.textContent = `${formatNumber(cards.resources.downloads)} lượt tải · ${cards.resources.delta.text}`;
+      dlSpan.textContent = `${formatNumber(cards.resources.downloads)} downloads · ${cards.resources.delta.text}`;
       rTrend.appendChild(dlSpan);
     }
   }
@@ -339,12 +335,12 @@
     const chartSubEl = document.getElementById('chart-subtitle');
     const activeNoteEl = document.getElementById('chart-active-note');
 
-    if (chartHeadingEl) chartHeadingEl.textContent = METRIC_LABELS[state.metric] || 'Biểu đồ hoạt động';
+    if (chartHeadingEl) chartHeadingEl.textContent = METRIC_LABELS[state.metric] || 'Activity Chart';
     if (chartSubEl) chartSubEl.textContent = METRIC_DESCRIPTIONS[state.metric] || '';
 
     if (activeNoteEl) {
       if (state.metric === 'activeUsers' && state.data.series.activeSince) {
-        activeNoteEl.textContent = `* Số liệu người dùng hoạt động bắt đầu ghi nhận từ ${state.data.series.activeSince}`;
+        activeNoteEl.textContent = `* Active user tracking started on ${state.data.series.activeSince}`;
         activeNoteEl.hidden = false;
       } else {
         activeNoteEl.hidden = true;
@@ -498,7 +494,7 @@
         const emptyLi = document.createElement('li');
         emptyLi.style.justifyContent = 'center';
         emptyLi.style.color = '#94a3b8';
-        emptyLi.textContent = 'Chưa có hoạt động nào trong hệ thống.';
+        emptyLi.textContent = 'No system activity yet.';
         listEl.appendChild(emptyLi);
         return;
       }
@@ -545,7 +541,7 @@
         listEl.appendChild(li);
       });
     } catch (e) {
-      console.error('Lỗi lấy recent activity:', e);
+      console.error('Failed to load recent activity:', e);
     }
   }
 
@@ -600,7 +596,7 @@
 
     async function loadModalActivity() {
       if (!listBody) return;
-      listBody.innerHTML = '<div style="text-align:center; padding:30px; color:#94a3b8;">Đang tải danh sách...</div>';
+      listBody.innerHTML = '<div style="text-align:center; padding:30px; color:#94a3b8;">Loading activity...</div>';
 
       try {
         if (state.activityType === 'audit_log') {
@@ -608,13 +604,13 @@
           const data = await res.json();
           state.activityTotalPages = data.totalPages || 1;
 
-          if (pageIndicator) pageIndicator.textContent = `Trang ${data.page} / ${state.activityTotalPages}`;
+          if (pageIndicator) pageIndicator.textContent = `Page ${data.page} / ${state.activityTotalPages}`;
           if (prevBtn) prevBtn.disabled = state.activityPage <= 1;
           if (nextBtn) nextBtn.disabled = state.activityPage >= state.activityTotalPages;
 
           listBody.innerHTML = '';
           if (!data.items || data.items.length === 0) {
-            listBody.innerHTML = '<div style="text-align:center; padding:30px; color:#94a3b8;">Chưa có nhật ký thao tác quản trị nào.</div>';
+            listBody.innerHTML = '<div style="text-align:center; padding:30px; color:#94a3b8;">No admin audit log entries yet.</div>';
             return;
           }
 
@@ -622,13 +618,14 @@
           ul.className = 'activity-list';
 
           const actionLabelMap = {
-            'content.hide': 'đã ẩn nội dung vi phạm',
-            'content.restore': 'đã khôi phục nội dung',
-            'content.delete': 'đã xóa vĩnh viễn nội dung',
-            'report.dismiss': 'đã bỏ qua báo cáo vi phạm',
-            'user.role_change': 'đã thay đổi vai trò người dùng',
-            'user.status_change': 'đã thay đổi trạng thái người dùng',
-            'user.update': 'đã cập nhật thông tin người dùng'
+            'content.hide': 'hid violating content',
+            'content.restore': 'restored content',
+            'content.delete': 'permanently deleted content',
+            'report.dismiss': 'dismissed report',
+            'report.feedback': 'sent moderation feedback',
+            'user.role_change': 'changed user role',
+            'user.status_change': 'changed user status',
+            'user.update': 'updated user details'
           };
 
           data.items.forEach((item) => {
@@ -657,13 +654,13 @@
         const data = await res.json();
         state.activityTotalPages = data.totalPages || 1;
 
-        if (pageIndicator) pageIndicator.textContent = `Trang ${data.page} / ${state.activityTotalPages}`;
+        if (pageIndicator) pageIndicator.textContent = `Page ${data.page} / ${state.activityTotalPages}`;
         if (prevBtn) prevBtn.disabled = state.activityPage <= 1;
         if (nextBtn) nextBtn.disabled = state.activityPage >= state.activityTotalPages;
 
         listBody.innerHTML = '';
         if (!data.activities || data.activities.length === 0) {
-          listBody.innerHTML = '<div style="text-align:center; padding:30px; color:#94a3b8;">Không có hoạt động nào phù hợp bộ lọc.</div>';
+          listBody.innerHTML = '<div style="text-align:center; padding:30px; color:#94a3b8;">No activity matches this filter.</div>';
           return;
         }
 
@@ -685,7 +682,7 @@
 
         listBody.appendChild(ul);
       } catch (err) {
-        listBody.innerHTML = '<div style="text-align:center; padding:30px; color:#ef4444;">Lỗi khi tải hoạt động.</div>';
+        listBody.innerHTML = '<div style="text-align:center; padding:30px; color:#ef4444;">Failed to load activity.</div>';
       }
     }
   }
@@ -710,7 +707,7 @@
       const notifs = data.notifications || [];
 
       if (dot) dot.hidden = data.unreadCount === 0;
-      if (bell) bell.setAttribute('aria-label', `Notifications (${data.unreadCount || 0} mới)`);
+      if (bell) bell.setAttribute('aria-label', `Notifications (${data.unreadCount || 0} unread)`);
 
       listEl.innerHTML = '';
       if (notifs.length === 0) {
@@ -718,7 +715,7 @@
         emptyLi.className = 'notification-item';
         emptyLi.style.justifyContent = 'center';
         emptyLi.style.color = '#94a3b8';
-        emptyLi.textContent = 'Chưa có thông báo nào.';
+        emptyLi.textContent = 'No notifications yet.';
         listEl.appendChild(emptyLi);
         return;
       }
@@ -741,7 +738,7 @@
         if (n.type === 'post') {
           p.textContent = n.is_pinned ? `📌 [Pinned] ${n.actor.name} published a new post` : `${n.actor.name} published a new post`;
         } else {
-          p.textContent = `${n.actor.name} đã tương tác với bạn`;
+          p.textContent = `${n.actor.name} interacted with your content`;
         }
 
         const time = document.createElement('time');
@@ -800,7 +797,7 @@
     }
     banner.innerHTML = `<span>⚠️ ${escapeHtml(msg)}</span>`;
     const retryBtn = document.createElement('button');
-    retryBtn.textContent = 'Thử lại';
+    retryBtn.textContent = 'Retry';
     retryBtn.style.padding = '4px 12px';
     retryBtn.style.borderRadius = '6px';
     retryBtn.style.border = 'none';

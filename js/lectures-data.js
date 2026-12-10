@@ -20,11 +20,11 @@
       name: 'CEA201',
       title: 'Computer Organization and Architecture',
       code: 'CEA201',
-      term: 'Kỳ II',
-      icon: 'subject1-icon',
+      term: 'Term 2',
+      icon: 'chip',
       /* Màu gradient dùng cho thumbnail bài giảng thuộc subject này */
-      gradientFrom: '#38bdf8',
-      gradientTo: '#0284c7'
+      gradientFrom: '#dbeafe',
+      gradientTo: '#bfdbfe'
     }
   ];
 

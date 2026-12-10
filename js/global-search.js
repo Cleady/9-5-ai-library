@@ -59,9 +59,9 @@
     arrowRight:'<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>'
   };
   const CAT_TITLES = {
-    courses:'Môn học & Khóa học', lectures:'Bài giảng LMS', quizzes:'Đề thi & Luyện tập',
-    resources:'Tài liệu học tập', community:'Cộng đồng & Thảo luận',
-    users:'Thành viên & Giảng viên', navigation:'Trang & Thao tác nhanh'
+    courses:'Subjects & Courses', lectures:'Video Lectures', quizzes:'Practice Quizzes',
+    resources:'Learning Resources', community:'Community & Discussions',
+    users:'Members & Instructors', navigation:'Pages & Quick Actions'
   };
 
   /* ========== LỊCH SỬ TÌM KIẾM (localStorage LRU) ========== */
@@ -122,7 +122,7 @@
     dropdownEl.id = 'global-search-dropdown';
     dropdownEl.className = 'global-search-dropdown';
     dropdownEl.setAttribute('role', 'listbox');
-    dropdownEl.setAttribute('aria-label', 'Gợi ý kết quả tìm kiếm');
+    dropdownEl.setAttribute('aria-label', 'Search suggestions');
     bodyEl = document.createElement('div');
     bodyEl.className = 'global-search-body';
     dropdownEl.appendChild(bodyEl);
@@ -148,14 +148,14 @@
     mobileOverlay.id = 'gs-mobile-overlay';
     mobileOverlay.className = 'global-search-mobile-overlay';
     mobileOverlay.setAttribute('role', 'dialog');
-    mobileOverlay.setAttribute('aria-label', 'Tìm kiếm');
+    mobileOverlay.setAttribute('aria-label', 'Search');
     // Header
     const hdr = document.createElement('div');
     hdr.className = 'gs-mobile-header';
     const backBtn = document.createElement('button');
     backBtn.type = 'button';
     backBtn.className = 'gs-mobile-back';
-    backBtn.setAttribute('aria-label', 'Đóng tìm kiếm');
+    backBtn.setAttribute('aria-label', 'Close search');
     backBtn.textContent = '←';
     backBtn.addEventListener('click', closeMobileOverlay);
     hdr.appendChild(backBtn);
@@ -164,13 +164,13 @@
     mobileInput = document.createElement('input');
     mobileInput.type = 'search';
     mobileInput.className = 'gs-mobile-input';
-    mobileInput.placeholder = 'Tìm kiếm...';
+    mobileInput.placeholder = 'Search...';
     mobileInput.setAttribute('autocomplete', 'off');
     wrap.appendChild(mobileInput);
     mobileClear = document.createElement('button');
     mobileClear.type = 'button';
     mobileClear.className = 'gs-mobile-clear';
-    mobileClear.setAttribute('aria-label', 'Xóa từ khóa');
+    mobileClear.setAttribute('aria-label', 'Clear search');
     mobileClear.textContent = '✕';
     mobileClear.addEventListener('click', () => { mobileInput.value = ''; mobileClear.classList.remove('is-visible'); mobileInput.focus(); renderMobileContent(''); });
     wrap.appendChild(mobileClear);
@@ -213,7 +213,7 @@
     // Hiện lịch sử trên mobile
     mobileBody.textContent = '';
     const h = getHistory();
-    if (h.length === 0) { mobileBody.innerHTML = '<div class="global-search-empty"><div class="global-search-empty-icon">🔍</div><div class="global-search-empty-title">Bắt đầu tìm kiếm</div><div class="global-search-empty-text">Nhập mã môn học, tên bài giảng hoặc từ khóa...</div></div>'; return; }
+    if (h.length === 0) { mobileBody.innerHTML = '<div class="global-search-empty"><div class="global-search-empty-icon">🔍</div><div class="global-search-empty-title">Start searching</div><div class="global-search-empty-text">Enter a subject code, lecture title, or keyword...</div></div>'; return; }
     renderHistoryInto(mobileBody, true);
   }
   function renderMobileLoading() {
@@ -229,7 +229,7 @@
     mobileBody.textContent = '';
     const results = data.results || {};
     const total = data.total || 0;
-    if (total === 0) { mobileBody.innerHTML = '<div class="global-search-empty"><div class="global-search-empty-icon">🔍</div><div class="global-search-empty-title">Không tìm thấy kết quả</div></div>'; return; }
+    if (total === 0) { mobileBody.innerHTML = '<div class="global-search-empty"><div class="global-search-empty-icon">🔍</div><div class="global-search-empty-title">No results found</div></div>'; return; }
     const order = ['courses','lectures','quizzes','resources','community','users','navigation'];
     for (const gk of order) {
       const items = results[gk]; if (!items || !items.length) continue;
@@ -249,7 +249,7 @@
     const ft = document.createElement('div'); ft.className = 'gs-mobile-footer';
     const btn = document.createElement('a'); btn.className = 'global-search-all-btn';
     btn.href = '/pages/search.html?q=' + encodeURIComponent(q);
-    btn.textContent = 'Xem tất cả ' + total + ' kết quả';
+    btn.textContent = 'View all ' + total + ' results';
     btn.addEventListener('click', e => { e.preventDefault(); addToHistory(q); closeMobileOverlay(); window.location.href = btn.href; });
     ft.appendChild(btn);
     mobileBody.appendChild(ft);
@@ -364,10 +364,10 @@
     if (!h.length) return;
     // Header
     const hdr = document.createElement('div'); hdr.className = 'global-search-history-header';
-    const lbl = document.createElement('span'); lbl.className = 'global-search-history-label'; lbl.textContent = '🕐 Tìm kiếm gần đây';
+    const lbl = document.createElement('span'); lbl.className = 'global-search-history-label'; lbl.textContent = '🕐 Recent searches';
     hdr.appendChild(lbl);
     const clr = document.createElement('button'); clr.type = 'button'; clr.className = 'global-search-history-clear';
-    clr.textContent = 'Xóa tất cả';
+    clr.textContent = 'Clear all';
     clr.addEventListener('click', e => {
       e.stopPropagation();
       clearHistory();
@@ -389,7 +389,7 @@
       const txt = document.createElement('span'); txt.className = 'global-search-history-text'; txt.textContent = q;
       row.appendChild(txt);
       const rmBtn = document.createElement('button'); rmBtn.type = 'button'; rmBtn.className = 'global-search-history-remove';
-      rmBtn.setAttribute('aria-label', 'Xóa "' + q + '"'); rmBtn.textContent = '✕';
+      rmBtn.setAttribute('aria-label', 'Remove "' + q + '"'); rmBtn.textContent = '✕';
       rmBtn.addEventListener('click', ev => {
         ev.stopPropagation();
         removeFromHistory(q);
@@ -418,11 +418,11 @@
       if (!res.ok) throw new Error('HTTP ' + res.status);
       const data = await res.json();
       if (forMobile) { renderMobileResults(data, query); }
-      else { renderSearchResults(data, query); announce('Tìm thấy ' + (data.total || 0) + ' kết quả'); }
+      else { renderSearchResults(data, query); announce('Found ' + (data.total || 0) + ' results'); }
     } catch (err) {
       if (err.name === 'AbortError') return;
-      if (forMobile) { mobileBody.textContent = ''; mobileBody.innerHTML = '<div class="global-search-empty"><div class="global-search-empty-icon">⚠️</div><div class="global-search-empty-text">Lỗi kết nối. Thử lại sau.</div></div>'; }
-      else renderEmptyState('Đã xảy ra lỗi khi tìm kiếm.');
+      if (forMobile) { mobileBody.textContent = ''; mobileBody.innerHTML = '<div class="global-search-empty"><div class="global-search-empty-icon">⚠️</div><div class="global-search-empty-text">Connection error. Please try again later.</div></div>'; }
+      else renderEmptyState('An error occurred while searching.');
     }
   }
 
@@ -442,7 +442,7 @@
     bodyEl.textContent = ''; focusIdx = -1; currentItems = [];
     searchInput.setAttribute('aria-activedescendant', '');
     const results = data.results || {}, total = data.total || 0;
-    if (total === 0) { renderEmptyState('Không tìm thấy kết quả phù hợp với "' + query + '"'); renderFooter(query, 0); return; }
+    if (total === 0) { renderEmptyState('No results found matching "' + query + '"'); renderFooter(query, 0); return; }
     const order = ['courses','lectures','quizzes','resources','community','users','navigation'];
     let itemIdx = 0;
     for (const gk of order) {
@@ -494,11 +494,11 @@
     footerEl.textContent = '';
     const btn = document.createElement('a'); btn.className = 'global-search-all-btn';
     btn.href = '/pages/search.html?q=' + encodeURIComponent(query);
-    btn.textContent = 'Xem tất cả ' + (total > 0 ? total : '') + ' kết quả (Enter)';
+    btn.textContent = 'View all ' + (total > 0 ? total : '') + ' results (Enter)';
     btn.addEventListener('click', e => { e.preventDefault(); addToHistory(query); navigateToSearchPage(query); });
     footerEl.appendChild(btn);
     const hints = document.createElement('div'); hints.className = 'global-search-hints';
-    hints.innerHTML = '<span class="global-search-hint"><kbd>↑</kbd><kbd>↓</kbd> Chọn</span><span class="global-search-hint"><kbd>Esc</kbd> Đóng</span>';
+    hints.innerHTML = '<span class="global-search-hint"><kbd>↑</kbd><kbd>↓</kbd> Navigate</span><span class="global-search-hint"><kbd>Esc</kbd> Close</span>';
     footerEl.appendChild(hints);
   }
 
@@ -506,17 +506,17 @@
     bodyEl.textContent = '';
     const box = document.createElement('div'); box.className = 'global-search-empty';
     const ic = document.createElement('div'); ic.className = 'global-search-empty-icon'; ic.textContent = '🔍'; box.appendChild(ic);
-    const ti = document.createElement('div'); ti.className = 'global-search-empty-title'; ti.textContent = 'Không tìm thấy kết quả'; box.appendChild(ti);
+    const ti = document.createElement('div'); ti.className = 'global-search-empty-title'; ti.textContent = 'No results found'; box.appendChild(ti);
     const tx = document.createElement('div'); tx.className = 'global-search-empty-text'; tx.textContent = message;
     const tip = document.createElement('div'); tip.style.fontSize = '11px'; tip.style.opacity = '0.8'; tip.style.marginTop = '4px';
-    tip.textContent = 'Thử tìm theo mã môn học như CEA201, MAD101...'; tx.appendChild(tip);
+    tip.textContent = 'Try searching by subject code like CEA201, MAD101...'; tx.appendChild(tip);
     box.appendChild(tx); bodyEl.appendChild(box);
   }
 
   /* ========== CHỌN ITEM & ĐIỀU HƯỚNG ========== */
   function confirmLeaveQuizIfNeeded() {
     if (window.location.pathname.includes('practice-quiz.html')) {
-      return confirm('Bạn đang trong phòng làm bài thi trắc nghiệm. Bạn có chắc chắn muốn rời bài thi để tìm kiếm không?');
+      return confirm('You are currently in a quiz session. Are you sure you want to leave and search?');
     }
     return true;
   }
@@ -561,7 +561,7 @@
       const metaTheme = document.querySelector('meta[name="theme-color"]');
       if (metaTheme) metaTheme.setAttribute('content', next === 'dark' ? '#030712' : '#f5f8ff');
     }
-    if (typeof window.showToast === 'function') window.showToast('Đã chuyển sang chế độ ' + (next === 'dark' ? 'Tối' : 'Sáng'));
+    if (typeof window.showToast === 'function') window.showToast('Switched to ' + (next === 'dark' ? 'Dark' : 'Light') + ' mode');
   }
 
   /* ========== MỞ / ĐÓNG DROPDOWN ========== */

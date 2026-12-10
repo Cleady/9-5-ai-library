@@ -117,7 +117,7 @@ function initHeaderDropdowns() {
       item.classList.remove('is-unread');
     });
     dot.hidden = true;
-    bell.setAttribute('aria-label', 'Notifications (không có thông báo mới)');
+    bell.setAttribute('aria-label', 'Notifications (no unread)');
   });
 }
 

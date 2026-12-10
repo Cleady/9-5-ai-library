@@ -206,16 +206,12 @@
     });
   }
 
-  /* Helper lấy icon phù hợp cho môn học */
+  /* Helper lấy icon chuẩn cho môn học (ủy quyền cho window.Lib95.subjectTheme) */
   function getSubjectIcon(code) {
-    var c = (code || '').toUpperCase();
-    if (c.indexOf('CSD') !== -1 || c.indexOf('ALGO') !== -1) return '/assets/icon/mas_green.png';
-    if (c.indexOf('JPD') !== -1 || c.indexOf('JAP') !== -1) return '/assets/icon/japanese_icon.png';
-    if (c.indexOf('DB') !== -1 || c.indexOf('DATA') !== -1) return '/assets/icon/data.png';
-    if (c.indexOf('PRO') !== -1 || c.indexOf('WEB') !== -1 || c.indexOf('PRJ') !== -1) return '/assets/icon/program.png';
-    if (c.indexOf('MAS') !== -1 || c.indexOf('MATH') !== -1) return '/assets/icon/math.png';
-    if (c.indexOf('AI') !== -1 || c.indexOf('ML') !== -1) return '/assets/icon/chip.png';
-    return '/assets/icon/chip.png';
+    if (window.Lib95 && window.Lib95.subjectTheme && window.Lib95.subjectTheme.resolve) {
+      return window.Lib95.subjectTheme.resolve(code).iconSrc;
+    }
+    return '/assets/icon/book.png';
   }
 
   /* ====== FAVORITES ====== */
@@ -244,7 +240,7 @@
       if (!isNaN(subId)) {
         var isFav = isSubjectFavorited(subId);
         btn.classList.toggle('is-favorited', isFav);
-        btn.title = isFav ? 'Bỏ yêu thích' : 'Yêu thích môn học';
+        btn.title = isFav ? 'Remove from favorites' : 'Add to favorites';
       }
     });
   }
@@ -281,7 +277,7 @@
         if (callback) callback(favoriteSubjectIds);
       })
       .catch(function (err) {
-        console.warn('Không thể tải danh sách yêu thích lectures:', err);
+        console.warn('Failed to load lecture favorites:', err);
         favoritesLoaded = true;
         if (callback) callback(favoriteSubjectIds);
       });
@@ -329,13 +325,13 @@
         }
         return res.json().then(function (data) {
           if (!res.ok || !data.success) {
-            throw new Error(data.error || 'Lỗi khi cập nhật yêu thích');
+            throw new Error(data.error || 'Failed to update favorites');
           }
           if (callback) callback(null, data.favorited);
         });
       })
       .catch(function (err) {
-        console.error('Lỗi khi lưu yêu thích môn học:', err);
+        console.error('Failed to save favorite course:', err);
         // Hoàn tác trạng thái sao (Rollback)
         var curIdx = favoriteSubjectIds.indexOf(subjectId);
         if (nowFav && curIdx !== -1) {
@@ -344,7 +340,7 @@
           favoriteSubjectIds.push(subjectId);
         }
         updateFavButtonUI();
-        showToast('Không thể cập nhật yêu thích: ' + (err.message || 'Lỗi kết nối'), 'error');
+        showToast('Unable to update favorites: ' + (err.message || 'Connection error'), 'error');
         if (callback) callback(err, !nowFav);
       });
 
@@ -424,10 +420,18 @@
     };
   }
 
+  function getAuthHeaders() {
+    var token = localStorage.getItem('token');
+    return token ? { 'Authorization': 'Bearer ' + token } : {};
+  }
+
   /* ====== ĐỒNG BỘ DỮ LIỆU TỪ BACKEND API ====== */
   function syncWithBackend(callback) {
-    fetch('/api/lms/courses')
-      .then(function (res) { return res.json(); })
+    fetch('/api/lms/courses', { headers: getAuthHeaders() })
+      .then(function (res) {
+        if (!res.ok) throw new Error('HTTP ' + res.status);
+        return res.json();
+      })
       .then(function (data) {
         if (data.success && Array.isArray(data.courses) && data.courses.length > 0) {
           DATA.subjects = data.courses.map(function (c) {
@@ -436,7 +440,7 @@
               name: c.code || c.name,
               title: c.title || c.description || c.name,
               code: c.code,
-              term: c.term || 'Kỳ II',
+              term: c.term || 'Term 2',
               icon: c.icon || 'subject1-icon',
               gradientFrom: c.gradient_from || '#38bdf8',
               gradientTo: c.gradient_to || '#0284c7',
@@ -445,8 +449,8 @@
           });
 
           var fetchPromises = data.courses.map(function (c) {
-            return fetch('/api/lms/courses/' + c.id + '/lectures')
-              .then(function (r) { return r.json(); })
+            return fetch('/api/lms/courses/' + c.id + '/lectures', { headers: getAuthHeaders() })
+              .then(function (r) { return r.ok ? r.json() : { success: false }; })
               .then(function (ld) {
                 if (ld.success && Array.isArray(ld.lectures)) {
                   return ld.lectures.map(function (l) {
@@ -499,7 +503,7 @@
   }
 
   function fetchLectureDetail(id, callback) {
-    fetch('/api/lms/lectures/' + id)
+    fetch('/api/lms/lectures/' + id, { headers: getAuthHeaders() })
       .then(function (res) {
         if (!res.ok) {
           throw new Error('API returned ' + res.status);

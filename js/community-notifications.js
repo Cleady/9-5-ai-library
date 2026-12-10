@@ -48,8 +48,28 @@
       url = '/pages/lectures/resources.html';
     } else if (notif.type === 'moderation') {
       icon = '🛡️';
-      text = notif.meta || 'System moderation notice';
-      url = '/pages/community/community-notifications.html';
+      var parsedMod = null;
+      if (notif.meta && typeof notif.meta === 'object') {
+        parsedMod = notif.meta;
+      } else if (typeof notif.meta === 'string' && notif.meta.trim().charAt(0) === '{') {
+        try { parsedMod = JSON.parse(notif.meta); } catch (e) { parsedMod = null; }
+      }
+      var modTitle = (parsedMod && parsedMod.title) ? parsedMod.title : 'Moderation Notice';
+      var modMsg = (parsedMod && parsedMod.message)
+        ? parsedMod.message
+        : (typeof notif.meta === 'string' && notif.meta.trim() ? notif.meta.trim() : 'Moderation update from the platform team');
+      var tMap = { post: 'Post', comment: 'Comment', discussion: 'Discussion', reply: 'Reply' };
+      var tTag = (parsedMod && parsedMod.target_type && parsedMod.target_id)
+        ? ((tMap[parsedMod.target_type] || parsedMod.target_type) + ' #' + parsedMod.target_id)
+        : '';
+      return {
+        icon: icon,
+        headline: '🛡️ ' + modTitle,
+        text: modMsg,
+        hidePostExcerpt: Boolean(parsedMod && parsedMod.action === 'remove'),
+        ctaLabel: tTag ? (tTag + ' →') : 'View details →',
+        url: notif.link_url || '/pages/community/community-notifications.html'
+      };
     } else if (notif.type === 'post') {
       icon = notif.is_pinned ? '📌' : '📝';
       text = actorName + ' published a new post';
@@ -74,6 +94,68 @@
       icon = '👥';
       text = actorName + ' updated group activity';
       url = '/pages/community/community-groups.html';
+    } else if (notif.type === 'feedback_new') {
+      icon = '🚩';
+      var sNew = notif.issue_summary || null;
+      var ctxNew = [];
+      if (sNew && sNew.subject_name) ctxNew.push(sNew.subject_name);
+      if (sNew && sNew.chapter_name) ctxNew.push(sNew.chapter_name);
+      if (sNew && sNew.question_number) ctxNew.push('Question #' + sNew.question_number);
+      var tLabel = (sNew && sNew.issue_type) ? ('#' + sNew.issue_type) : '#report';
+      return {
+        icon: icon,
+        headline: 'New Report Received',
+        text: sNew
+          ? ('Reporter: ' + actorName + ' · ' + tLabel + (ctxNew.length ? ' · ' + ctxNew.join(' · ') : ''))
+          : (notif.meta || (actorName + ' submitted a new report')),
+        ctaLabel: 'View Report →',
+        url: notif.link_url || (notif.issue_id ? '/pages/admin/admin.html#feedback-issue-' + notif.issue_id : '/pages/admin/admin.html#page-feedback')
+      };
+    } else if (notif.type === 'feedback_critical') {
+      icon = '🚨';
+      text = notif.meta || ('Critical issue submitted by ' + actorName);
+      url = notif.link_url || (notif.issue_id ? '/pages/admin/admin.html#feedback-issue-' + notif.issue_id : '/pages/admin/admin.html#page-feedback');
+    } else if (notif.type === 'feedback_assigned') {
+      icon = '📋';
+      text = notif.meta || (actorName + ' assigned an issue to you');
+      url = notif.link_url || (notif.issue_id ? '/pages/admin/admin.html#feedback-issue-' + notif.issue_id : '/pages/admin/admin.html#page-feedback');
+    } else if (notif.type === 'feedback_resolved') {
+      icon = '✅';
+      var sRes = notif.issue_summary || null;
+      var resName = (sRes && sRes.resolver_name) ? sRes.resolver_name : actorName;
+      var resRoleRaw = (sRes && sRes.resolver_role) ? sRes.resolver_role : (notif.actor_role || 'staff');
+      var resRole = resRoleRaw.charAt(0).toUpperCase() + resRoleRaw.slice(1);
+      var qRes = (sRes && sRes.question_number) ? ('Question #' + sRes.question_number) : ('Report #' + (notif.issue_id || ''));
+      return {
+        icon: icon,
+        headline: 'Your report has been resolved!',
+        text: sRes
+          ? (qRes + ' marked as fixed by ' + resName + ' (' + resRole + ')')
+          : (notif.meta || 'Your report has been resolved'),
+        excerpt: (sRes && sRes.resolution_note) ? sRes.resolution_note : null,
+        ctaLabel: 'View Resolution →',
+        url: notif.link_url || '/pages/practice/practice.html'
+      };
+    } else if (notif.type === 'feedback_rejected') {
+      icon = '❌';
+      text = notif.meta || 'Your report was rejected';
+      url = notif.link_url || '/pages/practice/practice.html';
+    } else if (notif.type === 'feedback_status') {
+      icon = '🔄';
+      text = notif.meta || 'Your report status was updated';
+      url = notif.link_url || '/pages/practice/practice.html';
+    } else if (notif.type === 'feedback_reply') {
+      icon = '💬';
+      text = notif.meta || (actorName + ' replied to an issue');
+      url = notif.link_url || (notif.issue_id ? '/pages/admin/admin.html#feedback-issue-' + notif.issue_id : '/pages/practice/practice.html');
+    } else if (notif.type === 'study_reply') {
+      icon = '↩';
+      text = notif.meta || (actorName + ' replied to your comment in Study Mode');
+      url = notif.link_url || '/pages/practice/practice.html';
+    } else if (notif.type === 'study_like') {
+      icon = '♥';
+      text = notif.meta || (actorName + ' liked your comment');
+      url = notif.link_url || '/pages/practice/practice.html';
     }
 
     return { icon: icon, text: text, url: url };
@@ -119,27 +201,42 @@
     var contentDiv = make('div', 'notif-content');
     var textP = make('p', 'notif-text');
 
-    var actorSpan = make('span', 'notif-actor-name', actorName);
-    textP.appendChild(actorSpan);
+    if (meta.headline) {
+      var headStrong = document.createElement('strong');
+      headStrong.style.cssText = 'display:block;margin-bottom:2px;';
+      headStrong.textContent = meta.headline;
+      textP.appendChild(headStrong);
+      textP.appendChild(document.createTextNode(meta.text));
+    } else {
+      var actorSpan = make('span', 'notif-actor-name', actorName);
+      textP.appendChild(actorSpan);
 
-    if (n.actor_role && ['owner', 'admin', 'staff'].includes(n.actor_role)) {
-      var roleBadge = make('span', 'notif-role-badge notif-role-badge--' + n.actor_role, n.actor_role);
-      textP.appendChild(roleBadge);
+      if (n.actor_role && ['owner', 'admin', 'staff', 'developer'].includes(n.actor_role)) {
+        var roleBadge = make('span', 'notif-role-badge notif-role-badge--' + n.actor_role, n.actor_role);
+        textP.appendChild(roleBadge);
+      }
+
+      var remainingText = meta.text.replace(actorName, '').trim();
+      var actionSpan = document.createTextNode(' ' + remainingText);
+      textP.appendChild(actionSpan);
     }
-
-    var remainingText = meta.text.replace(actorName, '').trim();
-    var actionSpan = document.createTextNode(' ' + remainingText);
-    textP.appendChild(actionSpan);
     contentDiv.appendChild(textP);
 
-    if (n.post_excerpt) {
-      var excerptP = make('p', 'notif-excerpt', '"' + n.post_excerpt + '"');
+    var excerptVal = meta.hidePostExcerpt ? null : (meta.excerpt || n.post_excerpt);
+    if (excerptVal) {
+      var excerptP = make('p', 'notif-excerpt', '"' + excerptVal + '"');
       contentDiv.appendChild(excerptP);
     }
 
     var metaRow = make('div', 'notif-meta-row');
     var timeEl = make('time', 'notif-time', app.relativeTime(n.created_at));
     metaRow.appendChild(timeEl);
+
+    if (meta.ctaLabel) {
+      var ctaSpan = make('span', 'notif-cta-pill', meta.ctaLabel);
+      ctaSpan.style.cssText = 'font-size:12px;font-weight:700;color:#2563eb;margin-left:auto;';
+      metaRow.appendChild(ctaSpan);
+    }
 
     if (isPinned) {
       var pinnedBadge = make('span', 'notif-badge-pinned', '📌 Pinned');

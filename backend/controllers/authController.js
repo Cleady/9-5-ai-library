@@ -5,6 +5,7 @@ const db = require('../config/db');
 const { recordLogin } = require('../utils/activityTracker');
 const { getSettingValue } = require('./settingsController');
 const { sendPasswordResetOtp } = require('../utils/mailer');
+const { buildBannedPayload } = require('../middlewares/authMiddleware');
 
 const MAX_OTP_ATTEMPTS = 5;
 
@@ -28,7 +29,10 @@ exports.login = async (req, res) => {
     }
 
     try {
-        const [rows] = await db.query('SELECT * FROM users WHERE username = ?', [username]);
+        const [rows] = await db.query(
+            'SELECT * FROM users WHERE LOWER(TRIM(username)) = LOWER(TRIM(?)) LIMIT 1',
+            [username]
+        );
         
         if (rows.length === 0) {
             return res.status(401).json({ error: 'Account does not exist' });
@@ -41,7 +45,7 @@ exports.login = async (req, res) => {
             return res.status(403).json({ error: 'Your account is pending Administrator approval.' });
         }
         if (user.status === 'banned') {
-            return res.status(403).json({ error: 'Your account has been banned.' });
+            return res.status(403).json(buildBannedPayload(user));
         }
 
         // KIỂM TRA MẬT KHẨU
@@ -71,11 +75,11 @@ exports.login = async (req, res) => {
         res.json({
             message: 'Login successful',
             token: token,
-            user: { ...payload, bio: user.bio, avatar_url: user.avatar_url }
+            user: { ...payload, bio: user.bio, avatar_url: user.avatar_url, background_url: user.background_url || null }
         });
 
     } catch (error) {
-        console.error("Lỗi đăng nhập:", error);
+        console.error("Login error:", error);
         res.status(500).json({ error: 'Internal server error' });
     }
 };
@@ -92,14 +96,14 @@ exports.register = async (req, res) => {
         // 1. Kiểm tra cấu hình allow_registration
         const allowReg = await getSettingValue('allow_registration', 'true');
         if (allowReg === 'false') {
-            return res.status(403).json({ error: 'Hệ thống hiện đang tạm đóng đăng ký tài khoản mới.' });
+            return res.status(403).json({ error: 'New account registration is currently closed.' });
         }
 
         // 2. Kiểm tra độ dài mật khẩu tối thiểu
         const minLenStr = await getSettingValue('min_password_length', '6');
         const minLength = parseInt(minLenStr, 10) || 6;
         if (password.length < minLength) {
-            return res.status(400).json({ error: `Mật khẩu phải có tối thiểu ${minLength} ký tự.` });
+            return res.status(400).json({ error: `Password must be at least ${minLength} characters.` });
         }
 
         // Kiểm tra xem trùng lặp
@@ -131,7 +135,7 @@ exports.register = async (req, res) => {
         });
 
     } catch (error) {
-        console.error("Lỗi đăng ký:", error);
+        console.error("Registration error:", error);
         res.status(500).json({ error: 'Internal server error' });
     }
 };
@@ -142,17 +146,17 @@ exports.forgotPassword = async (req, res) => {
     const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
     if (!rawEmail || !emailRegex.test(rawEmail)) {
-        return res.status(400).json({ error: 'Vui lòng nhập địa chỉ email hợp lệ.' });
+        return res.status(400).json({ error: 'Please enter a valid email address.' });
     }
 
     const genericSuccess = {
         success: true,
-        message: 'Nếu email tồn tại trong hệ thống, mã OTP 6 chữ số đã được gửi tới hộp thư của bạn.'
+        message: 'If an account exists with this email, a 6-digit OTP code has been sent to your inbox.'
     };
 
     try {
         const [rows] = await db.query(
-            'SELECT id, username, full_name, status FROM users WHERE LOWER(username) = ? LIMIT 1',
+            'SELECT id, username, full_name, status, ban_reason, banned_at FROM users WHERE LOWER(TRIM(username)) = LOWER(TRIM(?)) LIMIT 1',
             [rawEmail]
         );
 
@@ -163,9 +167,7 @@ exports.forgotPassword = async (req, res) => {
 
         const user = rows[0];
         if (user.status === 'banned') {
-            return res.status(403).json({
-                error: 'Tài khoản của bạn đã bị khóa (banned) và không thể đặt lại mật khẩu.'
-            });
+            return res.status(403).json(buildBannedPayload(user));
         }
 
         // Vô hiệu hóa các mã OTP cũ chưa dùng của user này
@@ -178,19 +180,30 @@ exports.forgotPassword = async (req, res) => {
         const otp = String(crypto.randomInt(100000, 1000000));
         const otpHash = hashOtp(otp);
 
-        await db.query(
+        const [insertRes] = await db.query(
             `INSERT INTO password_reset_otps (user_id, email, otp_hash, attempts, expires_at)
              VALUES (?, ?, ?, 0, DATE_ADD(NOW(), INTERVAL 10 MINUTE))`,
             [user.id, rawEmail, otpHash]
         );
+        const createdOtpId = insertRes.insertId;
 
-        // Gửi email OTP (nếu thiếu cấu hình SMTP ở môi trường dev thì log cảnh báo, không crash)
-        await sendPasswordResetOtp(rawEmail, otp, user.full_name);
+        // Gửi email OTP thực tế — KHÔNG nuốt lỗi; xóa bản ghi OTP vừa tạo nếu gửi thất bại
+        try {
+            await sendPasswordResetOtp(rawEmail, otp, user.full_name);
+        } catch (mailErr) {
+            console.error('[ForgotPassword][SMTP Error]', mailErr);
+            await db.query('DELETE FROM password_reset_otps WHERE id = ?', [createdOtpId]).catch(() => {});
+            return res.status(500).json({
+                error: 'Unable to send OTP email right now. Please check email service configuration or try again later.'
+            });
+        }
 
         return res.json(genericSuccess);
     } catch (error) {
-        console.error('Lỗi gửi OTP quên mật khẩu:', error);
-        return res.status(500).json({ error: 'Không thể gửi mã OTP lúc này. Vui lòng thử lại sau.' });
+        console.error('[ForgotPassword][Error]', error);
+        return res.status(500).json({
+            error: 'Unable to send OTP email right now. Please check email service configuration or try again later.'
+        });
     }
 };
 
@@ -200,34 +213,43 @@ exports.verifyOtp = async (req, res) => {
     const rawOtp = req.body && req.body.otp ? String(req.body.otp).trim() : '';
 
     if (!rawEmail) {
-        return res.status(400).json({ error: 'Thiếu địa chỉ email xác thực.' });
+        return res.status(400).json({ error: 'Email address is required for verification.' });
     }
     if (!/^\d{6}$/.test(rawOtp)) {
-        return res.status(400).json({ error: 'Mã OTP phải gồm đúng 6 chữ số.' });
+        return res.status(400).json({ error: 'OTP code must be exactly 6 digits.' });
     }
 
     try {
         const [rows] = await db.query(
             `SELECT id, user_id, otp_hash, attempts, (expires_at > NOW()) AS is_valid_time
              FROM password_reset_otps
-             WHERE LOWER(email) = ? AND used_at IS NULL
+             WHERE LOWER(TRIM(email)) = LOWER(TRIM(?)) AND used_at IS NULL
              ORDER BY created_at DESC, id DESC
              LIMIT 1`,
             [rawEmail]
         );
 
         if (rows.length === 0) {
-            return res.status(400).json({ error: 'Mã OTP không tồn tại hoặc đã được sử dụng. Vui lòng yêu cầu mã mới.' });
+            return res.status(400).json({ error: 'Invalid or already used OTP code. Please request a new code.' });
         }
 
         const record = rows[0];
 
+        // Chặn ngay nếu tài khoản vừa bị Ban sau khi nhận mã OTP
+        const [uRows] = await db.query(
+            'SELECT id, username, status, ban_reason, banned_at FROM users WHERE id = ? LIMIT 1',
+            [record.user_id]
+        );
+        if (uRows.length > 0 && uRows[0].status === 'banned') {
+            return res.status(403).json(buildBannedPayload(uRows[0]));
+        }
+
         if (!record.is_valid_time) {
-            return res.status(400).json({ error: 'Mã OTP đã hết hạn (10 phút). Vui lòng gửi lại mã mới.' });
+            return res.status(400).json({ error: 'OTP code has expired (10 minutes). Please request a new code.' });
         }
 
         if (record.attempts >= MAX_OTP_ATTEMPTS) {
-            return res.status(429).json({ error: 'Bạn đã nhập sai mã OTP quá 5 lần. Vui lòng yêu cầu mã mới.' });
+            return res.status(429).json({ error: 'Too many failed OTP attempts (max 5). Please request a new code.' });
         }
 
         const submittedHash = hashOtp(rawOtp);
@@ -238,11 +260,11 @@ exports.verifyOtp = async (req, res) => {
             const remaining = MAX_OTP_ATTEMPTS - newAttempts;
             if (remaining <= 0) {
                 return res.status(429).json({
-                    error: 'Bạn đã nhập sai mã OTP quá 5 lần. Vui lòng yêu cầu mã OTP mới.'
+                    error: 'Too many failed OTP attempts (max 5). Please request a new OTP code.'
                 });
             }
             return res.status(400).json({
-                error: `Mã OTP không chính xác. Bạn còn ${remaining} lần thử.`
+                error: `Incorrect OTP code. ${remaining} attempt${remaining === 1 ? '' : 's'} remaining.`
             });
         }
 
@@ -259,12 +281,12 @@ exports.verifyOtp = async (req, res) => {
 
         return res.json({
             success: true,
-            message: 'Xác thực mã OTP thành công.',
+            message: 'OTP verified successfully.',
             resetToken
         });
     } catch (error) {
-        console.error('Lỗi xác thực OTP:', error);
-        return res.status(500).json({ error: 'Lỗi máy chủ khi xác thực mã OTP.' });
+        console.error('Error verifying OTP:', error);
+        return res.status(500).json({ error: 'Internal server error while verifying OTP.' });
     }
 };
 
@@ -274,10 +296,10 @@ exports.resetPassword = async (req, res) => {
     const newPassword = req.body && req.body.newPassword ? String(req.body.newPassword) : '';
 
     if (!resetToken) {
-        return res.status(400).json({ error: 'Phiên đặt lại mật khẩu không hợp lệ. Vui lòng xác thực lại OTP.' });
+        return res.status(400).json({ error: 'Invalid password reset session. Please verify your OTP again.' });
     }
     if (!newPassword) {
-        return res.status(400).json({ error: 'Vui lòng nhập mật khẩu mới.' });
+        return res.status(400).json({ error: 'Please enter a new password.' });
     }
 
     try {
@@ -286,18 +308,18 @@ exports.resetPassword = async (req, res) => {
         try {
             decoded = jwt.verify(resetToken, process.env.JWT_SECRET);
         } catch (err) {
-            return res.status(401).json({ error: 'Phiên đặt lại mật khẩu đã hết hạn hoặc không hợp lệ. Vui lòng thực hiện lại.' });
+            return res.status(401).json({ error: 'Your password reset session has expired or is invalid. Please start again.' });
         }
 
         if (!decoded || decoded.purpose !== 'password_reset' || !decoded.userId || !decoded.otpId) {
-            return res.status(401).json({ error: 'Token đặt lại mật khẩu không hợp lệ.' });
+            return res.status(401).json({ error: 'Invalid password reset token.' });
         }
 
         // 2. Validate độ dài mật khẩu giống luồng đăng ký/đổi mật khẩu
         const minLenStr = await getSettingValue('min_password_length', '6');
         const minLength = parseInt(minLenStr, 10) || 6;
         if (newPassword.length < minLength) {
-            return res.status(400).json({ error: `Mật khẩu mới phải có tối thiểu ${minLength} ký tự.` });
+            return res.status(400).json({ error: `New password must be at least ${minLength} characters long.` });
         }
 
         // 3. Kiểm tra bản ghi OTP chưa được sử dụng và chưa hết hạn
@@ -310,19 +332,22 @@ exports.resetPassword = async (req, res) => {
         );
 
         if (otpRows.length === 0 || otpRows[0].used_at !== null) {
-            return res.status(400).json({ error: 'Mã OTP này đã được sử dụng hoặc không còn hiệu lực.' });
+            return res.status(400).json({ error: 'This OTP code has already been used or is no longer valid.' });
         }
         if (!otpRows[0].is_valid_time) {
-            return res.status(400).json({ error: 'Mã OTP đã hết hạn. Vui lòng yêu cầu mã mới.' });
+            return res.status(400).json({ error: 'This OTP code has expired. Please request a new code.' });
         }
 
         // 4. Kiểm tra tài khoản người dùng
-        const [userRows] = await db.query('SELECT id, status FROM users WHERE id = ? LIMIT 1', [decoded.userId]);
+        const [userRows] = await db.query(
+            'SELECT id, username, status, ban_reason, banned_at FROM users WHERE id = ? LIMIT 1',
+            [decoded.userId]
+        );
         if (userRows.length === 0) {
-            return res.status(404).json({ error: 'Tài khoản không tồn tại.' });
+            return res.status(404).json({ error: 'Account not found.' });
         }
         if (userRows[0].status === 'banned') {
-            return res.status(403).json({ error: 'Tài khoản của bạn đã bị khóa (banned).' });
+            return res.status(403).json(buildBannedPayload(userRows[0]));
         }
 
         // 5. Hash mật khẩu mới, cập nhật DB và đánh dấu OTP đã dùng
@@ -332,11 +357,11 @@ exports.resetPassword = async (req, res) => {
 
         return res.json({
             success: true,
-            message: 'Đặt lại mật khẩu thành công! Đang chuyển về trang đăng nhập...'
+            message: 'Password updated successfully! Redirecting to login...'
         });
     } catch (error) {
-        console.error('Lỗi đặt lại mật khẩu:', error);
-        return res.status(500).json({ error: 'Lỗi máy chủ khi đặt lại mật khẩu.' });
+        console.error('Error resetting password:', error);
+        return res.status(500).json({ error: 'Internal server error while resetting password.' });
     }
 };
 

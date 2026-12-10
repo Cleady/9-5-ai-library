@@ -42,7 +42,7 @@
     const data = S.core.getData();
     data.settings[category][key] = value;
     S.core.saveData(data);
-    S.core.showToast("Tuỳ chọn đã được lưu", 1500);
+    S.core.showToast("Preferences saved", 1500);
   }
 
   // --- BINDING EVENTS ---
@@ -101,18 +101,18 @@
       const confirmVal = inputDelEmail ? inputDelEmail.value.trim() : "";
 
       if (!passwordVal) {
-        delError.textContent = "Vui lòng nhập mật khẩu hiện tại để xác nhận.";
+        delError.textContent = "Please enter your current password to confirm.";
         return;
       }
 
       if (confirmVal.toLowerCase() !== userEmail.toLowerCase()) {
-        delError.textContent = "Tên đăng nhập/email xác nhận không khớp.";
+        delError.textContent = "Username/email confirmation does not match.";
         return;
       }
 
       const token = localStorage.getItem("token");
       if (!token) {
-        delError.textContent = "Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại.";
+        delError.textContent = "Your session has expired. Please sign in again.";
         return;
       }
 
@@ -135,7 +135,7 @@
 
         const data = await res.json();
         if (!res.ok) {
-          delError.textContent = data.error || data.message || "Xoá tài khoản thất bại.";
+          delError.textContent = data.error || data.message || "Failed to delete account.";
           return;
         }
 
@@ -146,13 +146,13 @@
         sessionStorage.clear();
 
         S.core.closeModal("modal-delete");
-        S.core.showToast("Tài khoản đã bị xoá vĩnh viễn! Đang chuyển hướng...", 3000);
+        S.core.showToast("Account permanently deleted. Redirecting...", 3000);
         setTimeout(() => {
           window.location.href = "/pages/auth/login.html";
         }, 1500);
       } catch (err) {
         console.error("Delete account error:", err);
-        delError.textContent = "Lỗi kết nối máy chủ. Vui lòng thử lại sau.";
+        delError.textContent = "Server connection error. Please try again later.";
       } finally {
         if (submitBtn) submitBtn.disabled = false;
       }

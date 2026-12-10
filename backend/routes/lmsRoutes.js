@@ -5,9 +5,10 @@ const { verifyToken, isStaffAdminOwner } = require('../middlewares/authMiddlewar
 const { extractYouTubeId, canonicalWatchUrl, thumbnailUrl } = require('../utils/youtube');
 
 // === COURSES / SUBJECTS ===
-// Lấy danh sách môn học (công khai cho học viên và khách)
-router.get('/courses', lmsController.getAllCourses);
-router.get('/courses/:id', lmsController.getCourseById);
+// Toàn bộ API học tập (LMS) đều bắt buộc xác thực & chặn tài khoản bị ban
+router.get('/courses', verifyToken, lmsController.getAllCourses);
+router.post('/courses/sync', verifyToken, isStaffAdminOwner, lmsController.syncCourses);
+router.get('/courses/:id', verifyToken, lmsController.getCourseById);
 
 // Thao tác môn học (chỉ Owner, Admin, Staff)
 router.post('/courses', verifyToken, isStaffAdminOwner, lmsController.createCourse);
@@ -15,10 +16,10 @@ router.put('/courses/:id', verifyToken, isStaffAdminOwner, lmsController.updateC
 router.delete('/courses/:id', verifyToken, isStaffAdminOwner, lmsController.deleteCourse);
 
 // === LECTURES ===
-// Lấy danh sách chương của môn học
-router.get('/courses/:courseId/lectures', lmsController.getCourseLectures);
-// Chi tiết 1 bài giảng
-router.get('/lectures/:id', lmsController.getLectureDetail);
+// Lấy danh sách chương của môn học (bắt buộc đăng nhập & không bị ban)
+router.get('/courses/:courseId/lectures', verifyToken, lmsController.getCourseLectures);
+// Chi tiết 1 bài giảng (bắt buộc đăng nhập & không bị ban)
+router.get('/lectures/:id', verifyToken, lmsController.getLectureDetail);
 
 // Quản trị bài giảng (chỉ Owner, Admin, Staff)
 router.post('/courses/:courseId/lectures', verifyToken, isStaffAdminOwner, lmsController.createLecture);
@@ -31,12 +32,12 @@ router.get('/youtube-info', verifyToken, isStaffAdminOwner, async (req, res) => 
   try {
     const { url } = req.query;
     if (!url) {
-      return res.status(400).json({ code: 'INVALID_LINK', error: 'Vui lòng cung cấp link hoặc ID YouTube' });
+      return res.status(400).json({ code: 'INVALID_LINK', error: 'Please provide a YouTube URL or video ID' });
     }
 
     const youtubeId = extractYouTubeId(url);
     if (!youtubeId) {
-      return res.status(400).json({ code: 'INVALID_LINK', error: 'Link YouTube không hợp lệ' });
+      return res.status(400).json({ code: 'INVALID_LINK', error: 'Invalid YouTube URL' });
     }
 
     const canonicalUrl = canonicalWatchUrl(youtubeId);
@@ -71,31 +72,31 @@ router.get('/youtube-info', verifyToken, isStaffAdminOwner, async (req, res) => 
       if (upstreamRes.status === 401 || upstreamRes.status === 403) {
         return res.status(422).json({
           code: 'EMBED_DISABLED',
-          error: 'Video riêng tư hoặc đã tắt cho phép nhúng'
+          error: 'This video is private or embedding has been disabled'
         });
       }
 
       if (upstreamRes.status === 404) {
         return res.status(404).json({
           code: 'NOT_FOUND',
-          error: 'Video không tồn tại hoặc đã bị xóa'
+          error: 'Video not found or has been removed'
         });
       }
 
       return res.status(502).json({
         code: 'UPSTREAM_UNAVAILABLE',
-        error: `YouTube phản hồi mã lỗi HTTP ${upstreamRes.status}`
+        error: `YouTube returned HTTP status ${upstreamRes.status}`
       });
     } catch (fetchErr) {
       clearTimeout(timeoutId);
       return res.status(502).json({
         code: 'UPSTREAM_UNAVAILABLE',
-        error: 'Không thể kết nối tới máy chủ YouTube (quá thời gian chờ hoặc lỗi mạng)'
+        error: 'Unable to reach YouTube server (request timed out or network error)'
       });
     }
   } catch (err) {
     console.error('Error /youtube-info:', err);
-    res.status(500).json({ error: 'Lỗi khi lấy thông tin YouTube: ' + err.message });
+    res.status(500).json({ error: 'Failed to retrieve YouTube metadata: ' + err.message });
   }
 });
 
@@ -154,9 +155,9 @@ function formatDuration(sec) {
   const totalSec = Math.round(sec);
   const m = Math.floor(totalSec / 60);
   const s = totalSec % 60;
-  if (m > 0 && s > 0) return `${m} phút ${s < 10 ? '0' + s : s} giây`;
-  if (m > 0) return `${m} phút`;
-  return `${s} giây`;
+  if (m > 0 && s > 0) return `${m} min ${s < 10 ? '0' + s : s} sec`;
+  if (m > 0) return `${m} min`;
+  return `${s} sec`;
 }
 
 function applyFastStart(filePath) {
@@ -174,7 +175,7 @@ function applyFastStart(filePath) {
       tempOut
     ], (err) => {
       if (err) {
-        console.warn('ffmpeg faststart warning (giữ file gốc):', err.message);
+        console.warn('ffmpeg faststart warning (keeping original file):', err.message);
         if (fs.existsSync(tempOut)) {
           try { fs.unlinkSync(tempOut); } catch (e) {}
         }
@@ -184,10 +185,10 @@ function applyFastStart(filePath) {
         if (fs.existsSync(tempOut) && fs.statSync(tempOut).size > 0) {
           fs.unlinkSync(filePath);
           fs.renameSync(tempOut, filePath);
-          console.log('✅ Đã tối ưu hóa moov atom (+faststart) cho:', filePath);
+          console.log('✅ Optimized moov atom (+faststart) for:', filePath);
         }
       } catch (swapErr) {
-        console.warn('Lỗi khi thay thế file faststart:', swapErr.message);
+        console.warn('Error replacing faststart file:', swapErr.message);
       }
       resolve(filePath);
     });
@@ -197,7 +198,7 @@ function applyFastStart(filePath) {
 // Upload video (chỉ Owner, Admin, Staff)
 router.post('/upload-video', verifyToken, isStaffAdminOwner, upload.single('video'), async (req, res) => {
   if (!req.file) {
-    return res.status(400).json({ error: 'Không có tệp video nào được gửi lên' });
+    return res.status(400).json({ error: 'No video file was uploaded' });
   }
 
   // Tối ưu hóa moov atom (+faststart) để hỗ trợ streaming mượt trên trình duyệt
@@ -217,7 +218,7 @@ router.post('/upload-video', verifyToken, isStaffAdminOwner, upload.single('vide
 
   res.json({
     success: true,
-    message: 'Tải lên video thành công!',
+    message: 'Video uploaded successfully!',
     url: relUrl,
     filename: req.file.originalNameUtf8 || req.file.originalname,
     size: sizeMB,
@@ -231,7 +232,7 @@ router.post('/upload-video', verifyToken, isStaffAdminOwner, upload.single('vide
 router.get('/browse-videos', verifyToken, isStaffAdminOwner, lmsController.browseLocalVideos);
 
 // === COMMENTS / THẢO LUẬN ===
-router.get('/lectures/:lectureId/comments', lmsController.getComments);
+router.get('/lectures/:lectureId/comments', verifyToken, lmsController.getComments);
 // Thành viên đã đăng nhập đều có thể gửi bình luận
 router.post('/lectures/:lectureId/comments', verifyToken, lmsController.addComment);
 

@@ -39,16 +39,14 @@
     'not-started': '<svg class="lec-status-svg" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="10" cy="10" r="8" stroke-dasharray="2 2"/><polygon points="8,6 14,10 8,14" fill="currentColor"/></svg>'
   };
 
-  /* ====== HELPER LẤY ICON CHUẨN CHO MÔN HỌC ====== */
-  function getSubjectIcon(code) {
-    var c = (code || '').toUpperCase();
-    if (c.indexOf('CSD') !== -1 || c.indexOf('ALGO') !== -1) return '/assets/icon/mas_green.png';
-    if (c.indexOf('JPD') !== -1 || c.indexOf('JAP') !== -1) return '/assets/icon/japanese_icon.png';
-    if (c.indexOf('DB') !== -1 || c.indexOf('DATA') !== -1) return '/assets/icon/data.png';
-    if (c.indexOf('PRO') !== -1 || c.indexOf('WEB') !== -1 || c.indexOf('PRJ') !== -1) return '/assets/icon/program.png';
-    if (c.indexOf('MAS') !== -1 || c.indexOf('MATH') !== -1) return '/assets/icon/math.png';
-    if (c.indexOf('AI') !== -1 || c.indexOf('ML') !== -1) return '/assets/icon/chip.png';
-    return '/assets/icon/chip.png';
+  /* ====== HELPER RENDER Ô ICON CHUẨN TỪ SUBJECT THEME ====== */
+  function renderSubjectTile(sub, className) {
+    if (window.Lib95 && window.Lib95.subjectTheme && window.Lib95.subjectTheme.renderTileHtml) {
+      return window.Lib95.subjectTheme.renderTileHtml(sub, { className: className || '' });
+    }
+    var src = core.getSubjectIcon ? core.getSubjectIcon(sub && (sub.code || sub.name)) : '/assets/icon/book.png';
+    var grad = 'linear-gradient(135deg, ' + ((sub && sub.gradientFrom) || '#dbeafe') + ', ' + ((sub && sub.gradientTo) || '#bfdbfe') + ')';
+    return '<span class="subject-icon-tile ' + (className || '') + '" style="background: ' + grad + ';" aria-hidden="true"><img class="subject-tile-img" src="' + src + '" alt="" /></span>';
   }
 
   /* ====== RENDER GRID CÁC KHÓA HỌC (COURSE SUBJECTS) ====== */
@@ -59,19 +57,17 @@
     var subjects = core.getSubjects();
     var countBadge = document.getElementById('lec-subjects-count-badge');
     if (countBadge) {
-      countBadge.textContent = subjects.length + ' môn học';
+      countBadge.textContent = subjects.length + (subjects.length === 1 ? ' subject' : ' subjects');
     }
 
     if (subjects.length === 0) {
-      container.innerHTML = '<p style="color: #64748b; font-size: 13px; grid-column: 1 / -1; padding: 12px 0;">Chưa có môn học nào trên hệ thống.</p>';
+      container.innerHTML = '<p style="color: #64748b; font-size: 13px; grid-column: 1 / -1; padding: 12px 0;">No subjects available yet.</p>';
       return;
     }
 
     var html = '';
     subjects.forEach(function (sub) {
       var isActive = sub.id === activeSubjectId;
-      var iconImg = getSubjectIcon(sub.code || sub.name);
-      var grad = 'linear-gradient(135deg, ' + (sub.gradientFrom || '#38bdf8') + ', ' + (sub.gradientTo || '#0284c7') + ')';
       var allSubLectures = core.getLectures(sub.id);
       var progress = core.getSubjectProgress(sub.id);
       var lecCount = allSubLectures.length;
@@ -80,15 +76,15 @@
       html +=
         '<div class="lec-course-wrapper">' +
           '<div class="lec-course-card ' + (isActive ? 'is-active' : '') + '" data-subject-id="' + sub.id + '">' +
-            '<div class="lec-course-icon-badge" style="background: url(\'' + iconImg + '\') center / 55% no-repeat, ' + grad + ';"></div>' +
+            renderSubjectTile(sub, 'lec-course-icon-badge') +
             '<div class="lec-course-card-body">' +
               '<div class="lec-course-top-row">' +
                 '<h3 class="lec-course-code">' + (sub.code || sub.name) + '</h3>' +
-                '<span class="lec-course-active-pill">Đang chọn</span>' +
+                '<span class="lec-course-active-pill">Selected</span>' +
               '</div>' +
               '<p class="lec-course-title" title="' + (sub.title || sub.name) + '">' + (sub.title || sub.name) + '</p>' +
               '<p class="lec-course-meta">' +
-                '<span>' + (sub.term || 'Kỳ II') + '</span>' +
+                '<span>' + (sub.term || 'Term 2') + '</span>' +
                 '<span>•</span>' +
                 '<span>' + lecCount + ' video</span>' +
                 '<span>•</span>' +
@@ -96,7 +92,7 @@
               '</p>' +
             '</div>' +
           '</div>' +
-          '<button type="button" class="subject-fav-btn ' + (isFav ? 'is-favorited' : '') + '" data-subject-id="' + sub.id + '" aria-label="Yêu thích môn ' + (sub.code || sub.name) + '" title="' + (isFav ? 'Bỏ yêu thích' : 'Yêu thích môn học') + '">' +
+          '<button type="button" class="subject-fav-btn ' + (isFav ? 'is-favorited' : '') + '" data-subject-id="' + sub.id + '" aria-label="Favorite ' + (sub.code || sub.name) + '" title="' + (isFav ? 'Remove from favorites' : 'Add to favorites') + '">' +
             '<svg class="star-icon" viewBox="0 0 24 24"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>' +
           '</button>' +
         '</div>';
@@ -122,10 +118,10 @@
         if (core.toggleSubjectFavorite) {
           var nowFav = core.toggleSubjectFavorite(subId);
           btn.classList.toggle('is-favorited', nowFav);
-          btn.title = nowFav ? 'Bỏ yêu thích' : 'Yêu thích môn học';
+          btn.title = nowFav ? 'Remove from favorites' : 'Add to favorites';
           var sub = core.getSubjectById(subId);
-          var subName = sub ? (sub.code || sub.name) : 'môn học';
-          core.showToast(nowFav ? 'Đã thêm ' + subName + ' vào mục Yêu thích' : 'Đã xóa ' + subName + ' khỏi mục Yêu thích', 'info');
+          var subName = sub ? (sub.code || sub.name) : 'subject';
+          core.showToast(nowFav ? 'Added ' + subName + ' to Favorites' : 'Removed ' + subName + ' from Favorites', 'info');
         }
       });
     });
@@ -144,26 +140,24 @@
     }
 
     var progress = core.getSubjectProgress(subjectId);
-    var iconImg = getSubjectIcon(subject.code || subject.name);
-    var grad = 'linear-gradient(135deg, ' + (subject.gradientFrom || '#38bdf8') + ', ' + (subject.gradientTo || '#0284c7') + ')';
 
     container.innerHTML =
       '<div class="lec-subject-card card">' +
         '<div class="lec-subject-info">' +
           '<div class="lec-subject-badge">' +
-            '<span class="lec-subject-icon" style="background: url(\'' + iconImg + '\') center / 55% no-repeat, ' + grad + '; display: inline-block;" aria-hidden="true"></span>' +
+            renderSubjectTile(subject, 'lec-subject-icon') +
           '</div>' +
           '<div class="lec-subject-text">' +
             '<h2 class="lec-subject-name">' + subject.name + ' – ' + subject.title + '</h2>' +
             '<p class="lec-subject-meta">' + progress.completed + ' / ' + progress.total + ' lectures completed' + (subject.term ? ' · ' + subject.term : '') + '</p>' +
             '<div class="progress-row">' +
-              '<progress class="progress" value="' + progress.percent + '" max="100" aria-label="Tiến độ ' + subject.name + '">' + progress.percent + '%</progress>' +
+              '<progress class="progress" value="' + progress.percent + '" max="100" aria-label="Progress for ' + subject.name + '">' + progress.percent + '%</progress>' +
               '<span class="progress-label">' + progress.percent + '%</span>' +
             '</div>' +
           '</div>' +
         '</div>' +
         '<div class="lec-subject-right">' +
-          '<div class="score-ring" style="--value: ' + progress.percent + '" role="img" aria-label="' + progress.percent + ' phần trăm hoàn thành">' +
+          '<div class="score-ring" style="--value: ' + progress.percent + '" role="img" aria-label="' + progress.percent + ' percent completed">' +
             '<span class="score-value">' + progress.percent + '%</span>' +
           '</div>' +
           '<a href="subject.html?id=' + subjectId + '" class="card-link">View details →</a>' +
@@ -211,7 +205,7 @@
     /* Status rỗng */
     if (lectures.length === 0) {
       var subject = core.getSubjectById(subjectId);
-      var subName = subject ? subject.name : 'môn học này';
+      var subName = subject ? subject.name : 'this subject';
       var userStr = localStorage.getItem('user');
       var canManage = false;
       try {
@@ -222,9 +216,9 @@
       container.innerHTML =
         '<div class="lec-empty" style="text-align: center; padding: 48px 20px; background: rgba(248, 250, 252, 0.6); border-radius: 14px; border: 1px dashed #cbd5e1; margin-top: 12px;">' +
           '<div style="font-size: 32px; margin-bottom: 8px;">🎬</div>' +
-          '<h3 style="font-size: 16px; font-weight: 700; color: #1e293b; margin: 0 0 6px;">Môn ' + subName + ' chưa có bài giảng video</h3>' +
-          '<p style="font-size: 13px; color: #64748b; margin: 0 0 16px;">Các bài giảng và video của môn này sẽ sớm được cập nhật.</p>' +
-          (canManage ? '<a href="../admin/admin.html#page-lms" class="lec-btn lec-btn--start" style="text-decoration: none; display: inline-flex; align-items: center; gap: 6px; font-size: 13px; padding: 8px 18px; margin: 0 auto;">⚙️ Thêm video vào ' + subName + ' trong LMS Manager</a>' : '') +
+          '<h3 style="font-size: 16px; font-weight: 700; color: #1e293b; margin: 0 0 6px;">' + subName + ' has no video lectures yet</h3>' +
+          '<p style="font-size: 13px; color: #64748b; margin: 0 0 16px;">Video lectures for this subject will be added soon.</p>' +
+          (canManage ? '<a href="../admin/admin.html#page-lms" class="lec-btn lec-btn--start" style="text-decoration: none; display: inline-flex; align-items: center; gap: 6px; font-size: 13px; padding: 8px 18px; margin: 0 auto;">⚙️ Add Videos to ' + subName + ' in LMS Management</a>' : '') +
         '</div>';
       return;
     }
@@ -444,14 +438,12 @@
         var completedCount = allLectures.filter(function (l) { return l.status === 'completed'; }).length;
         var inProgressCount = allLectures.filter(function (l) { return l.status === 'in-progress'; }).length;
         var totalDuration = allLectures.reduce(function (sum, l) { return sum + l.durationMin; }, 0);
-        var iconImg = getSubjectIcon(subject.code || subject.name);
-        var grad = 'linear-gradient(135deg, ' + (subject.gradientFrom || '#38bdf8') + ', ' + (subject.gradientTo || '#0284c7') + ')';
 
         headerEl.innerHTML =
           '<div class="lec-subj-header card">' +
             '<div class="lec-subj-top">' +
               '<div class="lec-subj-info">' +
-                '<span class="lec-subject-icon" style="background: url(\'' + iconImg + '\') center / 55% no-repeat, ' + grad + '; display: inline-block;" aria-hidden="true"></span>' +
+                renderSubjectTile(subject, 'lec-subject-icon') +
                 '<div>' +
                   '<h1 class="lec-subj-title">' + subject.name + '</h1>' +
                   '<p class="lec-subj-subtitle">' + subject.title + '</p>' +

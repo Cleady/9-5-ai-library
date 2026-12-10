@@ -7,7 +7,7 @@
   "subjects": [
     {
       "id": 1,
-      "name": "Computer Architecture",
+      "name": "Computer Organization and Architecture",
       "title": "CEA201",
       "icon": "subject1-icon"
     },
@@ -49,13 +49,13 @@
     },
     {
       "id": 8,
-      "name": "Elementary Japanese 1- A1.1",
+      "name": "Elementary Japanese 1 - A1.1",
       "title": "JPD113",
       "icon": "subject8-icon"
     },
     {
       "id": 9,
-      "name": "Artificial Intelligence Foundation IBM",
+      "name": "AI Foundation IBM",
       "title": "AIG202c",
       "icon": "subject9-icon"
     }

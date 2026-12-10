@@ -11,7 +11,7 @@
     kind: 'post',
     photoFile: null,
     linkUrl: '',
-    pollOptions: ['Lựa chọn 1', 'Lựa chọn 2']
+    pollOptions: ['Option 1', 'Option 2']
   };
 
   // 1. Đồng bộ thông tin người dùng đang đăng nhập vào khung Composer
@@ -37,7 +37,7 @@
       }
 
       if (composerInput) {
-        composerInput.placeholder = displayName + ' ơi, bạn muốn chia sẻ điều gì với cộng đồng?';
+        composerInput.placeholder = 'What would you like to share with the community, ' + displayName + '?';
       }
     }
   }
@@ -85,7 +85,7 @@
 
   // 3. Render một bài viết (Card) hoàn chỉnh
   function renderPost(post) {
-    var author = post.author || { full_name: 'Thành viên', role: 'member' };
+    var author = post.author || { full_name: 'Member', role: 'member' };
     var card = make('article', 'com-card com-post' + (post.is_pinned ? ' com-post--pinned' : ''));
     card.id = 'post-' + post.id;
     card.dataset.comPostId = post.id;
@@ -101,7 +101,7 @@
     header.appendChild(createAvatar(author));
 
     var person = make('div', 'com-post-person');
-    var authorName = author.full_name || (author.username ? author.username.split('@')[0] : 'Thành viên');
+    var authorName = author.full_name || (author.username ? author.username.split('@')[0] : 'Member');
     var roleLabel = author.role ? (author.role.charAt(0).toUpperCase() + author.role.slice(1)) : 'Member';
     person.appendChild(make('strong', '', authorName));
     person.appendChild(make('span', '', app.relativeTime(post.created_at) + ' · ' + roleLabel));
@@ -110,14 +110,14 @@
     // Nút Menu ⋯
     var menuBtn = make('button', 'com-post-menu', '⋯');
     menuBtn.type = 'button';
-    menuBtn.setAttribute('aria-label', 'Tùy chọn bài viết');
+    menuBtn.setAttribute('aria-label', 'Post options');
     menuBtn.dataset.comPostMenu = post.id;
     header.appendChild(menuBtn);
     card.appendChild(header);
 
     // Nhãn nhận diện dạng bài Question (Câu hỏi)
     if (post.kind === 'question') {
-      var qBadge = make('div', 'com-badge-question', '? Câu hỏi cần giải đáp');
+      var qBadge = make('div', 'com-badge-question', '? Question');
       card.appendChild(qBadge);
     }
 
@@ -141,7 +141,7 @@
       mediaContainer.style.overflow = 'hidden';
       var img = document.createElement('img');
       img.src = post.media_url;
-      img.alt = 'Hình ảnh bài viết';
+      img.alt = 'Post image';
       img.style.maxWidth = '100%';
       img.style.maxHeight = '420px';
       img.style.display = 'block';
@@ -158,7 +158,7 @@
       linkBox.rel = 'noopener noreferrer';
       linkBox.appendChild(make('span', 'com-preview-art', '↗'));
       var linkCopy = make('div', 'com-preview-copy');
-      linkCopy.appendChild(make('strong', '', 'Liên kết tham khảo'));
+      linkCopy.appendChild(make('strong', '', 'Reference Link'));
       linkCopy.appendChild(make('span', '', post.link_url));
       linkBox.appendChild(linkCopy);
       card.appendChild(linkBox);
@@ -173,7 +173,7 @@
       pollBox.style.borderRadius = '12px';
       pollBox.style.border = '1px solid rgba(210, 226, 249, 0.8)';
 
-      var pollTitle = make('p', '', '📊 Bình chọn (' + post.poll.totalVotes + ' lượt tham gia):');
+      var pollTitle = make('p', '', '📊 Poll (' + post.poll.totalVotes + ' votes):');
       pollTitle.style.fontWeight = '600';
       pollTitle.style.marginBottom = '8px';
       pollTitle.style.fontSize = '13px';
@@ -202,7 +202,7 @@
         if (hasVoted) optButton.disabled = true;
 
         var optLabel = make('span', '', opt.label);
-        var optPct = make('span', '', opt.voteCount + ' phiếu (' + opt.percentage + '%)');
+        var optPct = make('span', '', opt.voteCount + ' votes (' + opt.percentage + '%)');
         optPct.style.fontSize = '12px';
         optPct.style.color = '#64748b';
 
@@ -263,9 +263,9 @@
     commentInput.name = 'comment';
     commentInput.maxLength = 500;
     commentInput.required = true;
-    commentInput.placeholder = 'Viết bình luận...';
-    commentInput.setAttribute('aria-label', 'Viết bình luận');
-    var commentSubmit = make('button', 'com-comment-submit', 'Gửi');
+    commentInput.placeholder = 'Write a comment...';
+    commentInput.setAttribute('aria-label', 'Write a comment');
+    var commentSubmit = make('button', 'com-comment-submit', 'Send');
     commentSubmit.type = 'submit';
     commentForm.append(commentInput, commentSubmit);
     card.appendChild(commentForm);
@@ -285,7 +285,7 @@
 
     if (!isAppend) {
       feedTarget.replaceChildren();
-      var loadingEl = make('div', 'com-feed-loading', 'Đang tải bảng tin cộng đồng...');
+      var loadingEl = make('div', 'com-feed-loading', 'Loading community feed...');
       loadingEl.style.padding = '30px';
       loadingEl.style.textAlign = 'center';
       loadingEl.style.color = '#64748b';
@@ -302,9 +302,9 @@
         filterBar.hidden = false;
         filterBar.style.display = 'flex';
         filterBar.replaceChildren();
-        var label = make('span', '', 'Đang lọc theo chủ đề: #' + currentTag);
+        var label = make('span', '', 'Filtering by topic: #' + currentTag);
         label.style.fontWeight = '600';
-        var clearBtn = make('button', 'com-filter-chip-clear', '✕ Bỏ lọc');
+        var clearBtn = make('button', 'com-filter-chip-clear', '✕ Clear filter');
         clearBtn.type = 'button';
         clearBtn.dataset.comClearTag = 'true';
         filterBar.append(label, clearBtn);
@@ -335,7 +335,7 @@
 
       var newPosts = data.posts || [];
       if (!isAppend && newPosts.length === 0) {
-        var emptyText = activeTag ? 'Không tìm thấy bài viết nào gắn thẻ #' + activeTag : 'Chưa có bài viết nào trong cộng đồng. Hãy là người đầu tiên chia sẻ nhé!';
+        var emptyText = activeTag ? 'No posts found tagged #' + activeTag : 'No community posts yet. Be the first to share!';
         var emptyEl = make('div', 'com-card com-feed-empty', emptyText);
         emptyEl.style.padding = '36px 20px';
         emptyEl.style.textAlign = 'center';
@@ -360,7 +360,7 @@
         loadMoreContainer.style.textAlign = 'center';
         loadMoreContainer.style.margin = '16px 0 24px';
 
-        var loadMoreBtn = make('button', 'com-button com-button--soft', 'Tải thêm bài viết');
+        var loadMoreBtn = make('button', 'com-button com-button--soft', 'Load more posts');
         loadMoreBtn.type = 'button';
         loadMoreBtn.dataset.comLoadMore = 'true';
         loadMoreBtn.style.padding = '10px 24px';
@@ -369,7 +369,7 @@
         loadMoreContainer.appendChild(loadMoreBtn);
         feedTarget.appendChild(loadMoreContainer);
       } else if (app.state.posts.length > 0) {
-        var endNote = make('p', '', 'Đã hiển thị tất cả bài viết');
+        var endNote = make('p', '', 'All posts shown');
         endNote.style.textAlign = 'center';
         endNote.style.color = '#94a3b8';
         endNote.style.fontSize = '13px';
@@ -380,7 +380,7 @@
     } catch (err) {
       if (!isAppend) {
         feedTarget.replaceChildren();
-        var errEl = make('div', 'com-card', 'Không thể tải bảng tin lúc này. Vui lòng thử lại sau.');
+        var errEl = make('div', 'com-card', 'Unable to load the feed right now. Please try again later.');
         errEl.style.padding = '24px';
         errEl.style.textAlign = 'center';
         errEl.style.color = '#dc3545';
@@ -416,7 +416,7 @@
       fileSize.style.color = '#64748b';
       fileInfo.append(fileName, fileSize);
 
-      var removeBtn = make('button', 'com-attachment-clear', '✕ Gỡ ảnh');
+      var removeBtn = make('button', 'com-attachment-clear', '✕ Remove photo');
       removeBtn.type = 'button';
       removeBtn.addEventListener('click', function () {
         composerState.photoFile = null;
@@ -437,7 +437,7 @@
       var linkInput = make('input');
       linkInput.type = 'url';
       linkInput.id = 'com-composer-link-url';
-      linkInput.placeholder = 'Dán đường dẫn liên kết (bắt đầu bằng https://)...';
+      linkInput.placeholder = 'Paste a link URL (starting with https://)...';
       linkInput.style.flex = '1';
       linkInput.style.padding = '8px 12px';
       linkInput.style.border = '1px solid #cbd5e1';
@@ -448,7 +448,7 @@
         composerState.linkUrl = linkInput.value;
       });
 
-      var cancelLinkBtn = make('button', 'com-attachment-clear', '✕ Bỏ liên kết');
+      var cancelLinkBtn = make('button', 'com-attachment-clear', '✕ Remove link');
       cancelLinkBtn.type = 'button';
       cancelLinkBtn.addEventListener('click', function () {
         composerState.linkUrl = '';
@@ -466,12 +466,12 @@
       qRow.style.display = 'flex';
       qRow.style.alignItems = 'center';
       qRow.style.justifyContent = 'space-between';
-      var qNotice = make('span', '', '❓ Bạn đang tạo bài viết dạng Câu hỏi cần hỗ trợ');
+      var qNotice = make('span', '', '❓ Creating a Question post');
       qNotice.style.fontSize = '12px';
       qNotice.style.fontWeight = '600';
       qNotice.style.color = '#92400e';
 
-      var cancelQBtn = make('button', 'com-attachment-clear', '✕ Chuyển về bài thường');
+      var cancelQBtn = make('button', 'com-attachment-clear', '✕ Switch to regular post');
       cancelQBtn.type = 'button';
       cancelQBtn.addEventListener('click', function () {
         composerState.kind = 'post';
@@ -490,15 +490,15 @@
       pollHeader.style.display = 'flex';
       pollHeader.style.justifyContent = 'space-between';
       pollHeader.style.marginBottom = '8px';
-      var pollLabel = make('strong', '', '📊 Các lựa chọn bình chọn (2 - 6 lựa chọn):');
+      var pollLabel = make('strong', '', '📊 Poll Options (2–6 choices):');
       pollLabel.style.fontSize = '12px';
       pollLabel.style.color = '#1e3a8a';
 
-      var cancelPollBtn = make('button', 'com-attachment-clear', '✕ Hủy bình chọn');
+      var cancelPollBtn = make('button', 'com-attachment-clear', '✕ Cancel poll');
       cancelPollBtn.type = 'button';
       cancelPollBtn.addEventListener('click', function () {
         composerState.kind = 'post';
-        composerState.pollOptions = ['Lựa chọn 1', 'Lựa chọn 2'];
+        composerState.pollOptions = ['Option 1', 'Option 2'];
         renderComposerAttachment();
         resetKindButtons();
       });
@@ -519,7 +519,7 @@
         var input = make('input');
         input.type = 'text';
         input.className = 'com-poll-option-input';
-        input.placeholder = 'Lựa chọn ' + (idx + 1);
+        input.placeholder = 'Option ' + (idx + 1);
         input.value = optText;
         input.style.flex = '1';
         input.style.padding = '6px 10px';
@@ -555,7 +555,7 @@
 
       // Nút thêm lựa chọn (tối đa 6)
       if (composerState.pollOptions.length < 6) {
-        var addOptBtn = make('button', 'com-button com-button--soft', '+ Thêm lựa chọn');
+        var addOptBtn = make('button', 'com-button com-button--soft', '+ Add option');
         addOptBtn.type = 'button';
         addOptBtn.style.marginTop = '8px';
         addOptBtn.style.fontSize = '12px';
@@ -625,7 +625,7 @@
       var message = document.querySelector('[data-com-form-message]');
 
       if (!body) {
-        if (message) message.textContent = 'Hãy nhập nội dung trước khi đăng nhé.';
+        if (message) message.textContent = 'Please enter some content before posting.';
         input.focus();
         return;
       }
@@ -633,7 +633,7 @@
       var submitBtn = postForm.querySelector('button[type="submit"]');
       if (submitBtn) {
         submitBtn.disabled = true;
-        submitBtn.textContent = 'Đang xử lý...';
+        submitBtn.textContent = 'Posting...';
       }
 
       try {
@@ -664,7 +664,7 @@
         if (composerState.kind === 'poll') {
           var cleanOptions = composerState.pollOptions.map(function (s) { return s.trim(); }).filter(Boolean);
           if (cleanOptions.length < 2) {
-            app.showToast('Vui lòng nhập tối thiểu 2 lựa chọn bình chọn');
+            app.showToast('Please enter at least 2 poll options.');
             if (submitBtn) { submitBtn.disabled = false; submitBtn.textContent = 'Post'; }
             return;
           }
@@ -682,7 +682,7 @@
           composerState.kind = 'post';
           composerState.photoFile = null;
           composerState.linkUrl = '';
-          composerState.pollOptions = ['Lựa chọn 1', 'Lựa chọn 2'];
+          composerState.pollOptions = ['Option 1', 'Option 2'];
           if (photoInput) photoInput.value = '';
 
           resetKindButtons();
@@ -691,7 +691,7 @@
           await loadFeed(1, false);
           loadTrending();
           loadContributors();
-          app.showToast('Bài viết đã được đăng lên cộng đồng!');
+          app.showToast('Post published to the community!');
         }
       } catch (err) {
         // Đã có toast trong apiFetch
@@ -715,7 +715,7 @@
 
       var list = data.trending || [];
       if (list.length === 0) {
-        var emptyLi = make('li', '', 'Chưa có chủ đề nổi bật');
+        var emptyLi = make('li', '', 'No trending topics yet');
         emptyLi.style.color = '#94a3b8';
         emptyLi.style.fontSize = '13px';
         emptyLi.style.padding = '6px 0';
@@ -734,7 +734,7 @@
         target.appendChild(row);
       });
     } catch (err) {
-      console.error('Lỗi tải trending topics:', err);
+      console.error('Failed to load trending topics:', err);
     }
   }
 
@@ -749,7 +749,7 @@
 
       var list = data.contributors || [];
       if (list.length === 0) {
-        var emptyLi = make('li', '', 'Chưa có dữ liệu thành viên');
+        var emptyLi = make('li', '', 'No contributor data yet');
         emptyLi.style.color = '#94a3b8';
         emptyLi.style.fontSize = '13px';
         target.appendChild(emptyLi);
@@ -761,12 +761,12 @@
         row.appendChild(createAvatar(user));
         var copy = make('div', 'com-contributor-copy');
         var nameText = user.name || (user.username ? user.username.split('@')[0] : 'Member');
-        copy.append(make('strong', '', nameText), make('span', '', user.post_count + ' bài · ' + user.score + ' điểm'));
+        copy.append(make('strong', '', nameText), make('span', '', user.post_count + ' posts · ' + user.score + ' pts'));
         row.appendChild(copy);
         target.appendChild(row);
       });
     } catch (err) {
-      console.error('Lỗi tải top contributors:', err);
+      console.error('Failed to load top contributors:', err);
     }
   }
 
@@ -806,7 +806,7 @@
     } else {
       // Nếu sau 3 trang vẫn không thấy (bài quá cũ, bị ẩn, hoặc bị xoá): hiển thị thông báo nhẹ và xoá hash, KHÔNG báo lỗi console
       if (typeof app.showToast === 'function') {
-        app.showToast('Bài viết này không còn hiển thị');
+        app.showToast('This post is no longer visible.');
       }
       try {
         history.replaceState(null, '', window.location.pathname + window.location.search);

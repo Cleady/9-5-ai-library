@@ -41,7 +41,7 @@
 
       // Xử lý hết hạn phiên hoặc chưa đăng nhập (401/403)
       if (res.status === 401) {
-        showToast('Phiên đăng nhập đã hết hạn. Đang chuyển hướng...');
+        showToast('Your session has expired. Redirecting...');
         setTimeout(function () {
           window.location.href = '/pages/auth/login.html';
         }, 1200);
@@ -52,18 +52,18 @@
       try {
         data = await res.json();
       } catch (e) {
-        data = { error: 'Phản hồi từ máy chủ không hợp lệ' };
+        data = { error: 'Invalid server response' };
       }
 
       if (!res.ok) {
-        showToast(data.error || 'Yêu cầu không thành công');
+        showToast(data.error || 'Request failed');
         throw new Error(data.error || 'Request failed');
       }
 
       return data;
     } catch (err) {
       if (err.message !== 'Unauthorized') {
-        showToast(err.message || 'Lỗi kết nối máy chủ');
+        showToast(err.message || 'Server connection error');
       }
       throw err;
     }
@@ -82,13 +82,13 @@
     var time = new Date(timestamp).getTime();
     var diffMs = Date.now() - (isNaN(time) ? Date.now() : time);
     var minutes = Math.max(0, Math.floor(diffMs / 60000));
-    if (minutes < 1) return 'vừa xong';
-    if (minutes < 60) return minutes + ' phút trước';
+    if (minutes < 1) return 'just now';
+    if (minutes < 60) return minutes + 'm ago';
     var hours = Math.floor(minutes / 60);
-    if (hours < 24) return hours + ' giờ trước';
+    if (hours < 24) return hours + 'h ago';
     var days = Math.floor(hours / 24);
-    if (days < 7) return days + ' ngày trước';
-    return new Date(timestamp).toLocaleDateString('vi-VN', { month: 'short', day: 'numeric' });
+    if (days < 7) return days + 'd ago';
+    return new Date(timestamp).toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
   }
 
   // 5. Toast thông báo

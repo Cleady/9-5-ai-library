@@ -2710,13 +2710,30 @@ td small {
     background-color: var(--color-primary-soft);
 }
 
+.user-menu-list a.menu-dashboard-link {
+    color: var(--color-primary, #1d4ed8);
+    font-weight: 600;
+}
+
+html[data-theme="dark"] .user-menu-list a.menu-dashboard-link {
+    color: #60a5fa !important;
+}
+
 .menu-icon {
-    width: 18px;
-    height: 18px;
-    flex: 0 0 18px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 20px;
+    height: 20px;
+    flex: 0 0 20px;
+    flex-shrink: 0;
     background-position: center;
     background-repeat: no-repeat;
-    background-size: contain;
+    background-size: 18px 18px;
+}
+
+.menu-icon.dashboard-icon {
+    background-image: url("/assets/icon/Better_Icon/settings.png");
 }
 
 .profile-icon {
@@ -3856,6 +3873,8 @@ html[data-theme="dark"] .activity-icon.red {
 }
 .lms-course-desc {
     color: var(--color-text-secondary, #64748b);
+    margin-top: 2px;
+    line-height: 1.35;
 }
 html[data-theme="dark"] .lms-course-code {
     color: #f8fafc !important;

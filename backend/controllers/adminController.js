@@ -1,16 +1,12 @@
 const db = require('../config/db');
 const { recordAudit } = require('../utils/audit');
-
-const ROLE_HIERARCHY = {
-    owner: 4,
-    admin: 3,
-    staff: 2,
-    member: 1
-};
+const { ROLE_HIERARCHY, VALID_ROLES } = require('../config/permissions');
 
 exports.getAllUsers = async (req, res) => {
     try {
-        const [rows] = await db.query('SELECT id, username, full_name, role, status, avatar_url, created_at FROM users ORDER BY created_at DESC');
+        const [rows] = await db.query(
+            'SELECT id, username, full_name, role, status, avatar_url, ban_reason, banned_at, banned_by, created_at FROM users ORDER BY created_at DESC'
+        );
         res.json({ users: rows });
     } catch (error) {
         console.error("Error getting user list:", error);
@@ -20,22 +16,25 @@ exports.getAllUsers = async (req, res) => {
 
 exports.updateUser = async (req, res) => {
     const targetUserId = parseInt(req.params.id, 10);
-    const { status, role } = req.body;
+    const { status, role, ban_reason } = req.body || {};
 
     if (isNaN(targetUserId)) {
-        return res.status(400).json({ error: 'Mã người dùng không hợp lệ' });
+        return res.status(400).json({ error: 'Invalid user ID' });
     }
     
     // 1. Ngăn không cho tự sửa status hoặc role của chính mình
     if (req.user.id === targetUserId) {
-        return res.status(403).json({ error: 'Không thể tự thay đổi vai trò hoặc trạng thái của chính mình' });
+        return res.status(403).json({ error: 'You cannot change your own role or status' });
     }
 
     try {
         // 2. Lấy vai trò mục tiêu TỪ DATABASE, không tin cậy request payload
-        const [targetRows] = await db.query('SELECT id, role, status, username, full_name FROM users WHERE id = ?', [targetUserId]);
+        const [targetRows] = await db.query(
+            'SELECT id, role, status, username, full_name, ban_reason, banned_at FROM users WHERE id = ?',
+            [targetUserId]
+        );
         if (targetRows.length === 0) {
-            return res.status(404).json({ error: 'Không tìm thấy người dùng' });
+            return res.status(404).json({ error: 'User not found' });
         }
         const oldUser = targetRows[0];
 
@@ -46,20 +45,19 @@ exports.updateUser = async (req, res) => {
         // 3. Quy tắc phân cấp: Chỉ được tác động lên người có cấp THẤP HƠN mình
         if (actorScore <= targetScore) {
             return res.status(403).json({
-                error: 'Bạn chỉ có quyền thao tác trên người dùng có cấp bậc thấp hơn bạn'
+                error: 'You can only manage users with a lower role level'
             });
         }
 
         // 4. Quy tắc gán vai trò: Chỉ được gán role thấp hơn cấp mình
         if (role) {
-            const validRoles = ['owner', 'admin', 'staff', 'member'];
-            if (!validRoles.includes(role)) {
-                return res.status(400).json({ error: 'Vai trò người dùng không hợp lệ' });
+            if (!VALID_ROLES.includes(role)) {
+                return res.status(400).json({ error: 'Invalid user role' });
             }
             const newRoleScore = ROLE_HIERARCHY[role] || 0;
             if (newRoleScore >= actorScore) {
                 return res.status(403).json({
-                    error: 'Không thể gán vai trò bằng hoặc cao hơn cấp bậc của bạn'
+                    error: 'Cannot assign a role equal to or higher than your own'
                 });
             }
         }
@@ -68,7 +66,7 @@ exports.updateUser = async (req, res) => {
         if (status) {
             const validStatuses = ['active', 'pending', 'banned'];
             if (!validStatuses.includes(status)) {
-                return res.status(400).json({ error: 'Trạng thái người dùng không hợp lệ' });
+                return res.status(400).json({ error: 'Invalid user status' });
             }
         }
 
@@ -78,11 +76,15 @@ exports.updateUser = async (req, res) => {
             if (ownerCount.count <= 1) {
                 if ((role && role !== 'owner') || (status && status !== 'active')) {
                     return res.status(403).json({
-                        error: 'Không thể hạ cấp hoặc khóa Owner cuối cùng của hệ thống'
+                        error: 'Cannot demote or ban the last remaining Owner'
                     });
                 }
             }
         }
+
+        const cleanBanReason = typeof ban_reason === 'string'
+            ? (ban_reason.trim().slice(0, 500) || null)
+            : null;
 
         const updates = [];
         const values = [];
@@ -90,6 +92,18 @@ exports.updateUser = async (req, res) => {
         if (status) {
             updates.push('status = ?');
             values.push(status);
+
+            if (status === 'banned') {
+                updates.push('ban_reason = ?');
+                values.push(cleanBanReason);
+                updates.push('banned_at = NOW()');
+                updates.push('banned_by = ?');
+                values.push(req.user.id);
+            } else if (status === 'active') {
+                updates.push('ban_reason = NULL');
+                updates.push('banned_at = NULL');
+                updates.push('banned_by = NULL');
+            }
         }
         if (role) {
             updates.push('role = ?');
@@ -102,10 +116,26 @@ exports.updateUser = async (req, res) => {
 
         await db.query(`UPDATE users SET ${updates.join(', ')} WHERE id = ?`, values);
 
-        // Ghi nhật ký quản trị
+        const [updatedRows] = await db.query(
+            'SELECT id, username, full_name, role, status, avatar_url, ban_reason, banned_at, banned_by, created_at FROM users WHERE id = ?',
+            [targetUserId]
+        );
+
+        let auditAction = 'user.status_change';
+        if (role && status) {
+            auditAction = 'user.update';
+        } else if (role) {
+            auditAction = 'user.role_change';
+        } else if (status === 'banned') {
+            auditAction = 'user.ban';
+        } else if (status === 'active' && oldUser.status === 'banned') {
+            auditAction = 'user.unban';
+        }
+
+        // Ghi nhật ký quản trị (kèm ban_reason đầy đủ)
         recordAudit({
             actorId: req.user.id,
-            action: role && status ? 'user.update' : role ? 'user.role_change' : 'user.status_change',
+            action: auditAction,
             targetType: 'user',
             targetId: targetUserId,
             details: {
@@ -113,12 +143,17 @@ exports.updateUser = async (req, res) => {
                 oldRole: oldUser ? oldUser.role : undefined,
                 newRole: role || undefined,
                 oldStatus: oldUser ? oldUser.status : undefined,
-                newStatus: status || undefined
+                newStatus: status || undefined,
+                ban_reason: status === 'banned' ? cleanBanReason : undefined,
+                previous_ban_reason: status === 'active' && oldUser.ban_reason ? oldUser.ban_reason : undefined
             },
             req
         });
 
-        res.json({ message: 'Update successful' });
+        res.json({
+            message: 'Update successful',
+            user: updatedRows[0] || null
+        });
 
     } catch (error) {
         console.error("Error updating user:", error);

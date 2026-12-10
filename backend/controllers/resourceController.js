@@ -55,7 +55,7 @@ function verifyMagicBytes(filePath, ext) {
 
     return false;
   } catch (err) {
-    console.error('Lỗi khi đọc magic bytes:', err.message);
+    console.error('Error reading magic bytes:', err.message);
     return false;
   }
 }
@@ -67,7 +67,7 @@ function removeTempFile(filePath) {
       fs.unlinkSync(filePath);
     }
   } catch (e) {
-    console.error('Lỗi khi dọn file rác:', e.message);
+    console.error('Error cleaning up temp file:', e.message);
   }
 }
 
@@ -75,17 +75,17 @@ function removeTempFile(filePath) {
 exports.createResource = async (req, res) => {
   const file = req.file;
   if (!file) {
-    return res.status(400).json({ error: 'Vui lòng chọn một file để tải lên' });
+    return res.status(400).json({ error: 'Please select a file to upload' });
   }
 
   // Kiểm tra trạng thái tài khoản: 'banned' hoặc 'pending' không được upload
   if (req.user.status === 'banned') {
     removeTempFile(file.path);
-    return res.status(403).json({ error: 'Tài khoản của bạn đã bị khóa (banned), không thể tải lên tài liệu' });
+    return res.status(403).json({ error: 'Your account has been banned and cannot upload resources' });
   }
   if (req.user.status === 'pending') {
     removeTempFile(file.path);
-    return res.status(403).json({ error: 'Tài khoản của bạn đang chờ phê duyệt (pending), không thể tải lên tài liệu' });
+    return res.status(403).json({ error: 'Your account is pending approval and cannot upload resources' });
   }
 
   const ext = path.extname(file.originalname).replace('.', '').toLowerCase();
@@ -93,13 +93,13 @@ exports.createResource = async (req, res) => {
 
   if (!allowedExts.includes(ext)) {
     removeTempFile(file.path);
-    return res.status(400).json({ error: `Định dạng file .${ext} không được hỗ trợ` });
+    return res.status(400).json({ error: `File format .${ext} is not supported` });
   }
 
   // Kiểm tra chữ ký file (Magic bytes)
   if (!verifyMagicBytes(file.path, ext)) {
     removeTempFile(file.path);
-    return res.status(400).json({ error: 'Nội dung file không khớp với định dạng mở rộng hoặc chứa mã độc hại' });
+    return res.status(400).json({ error: 'File contents do not match its extension or may be unsafe' });
   }
 
   // Validate các trường dữ liệu người dùng
@@ -110,19 +110,19 @@ exports.createResource = async (req, res) => {
 
   if (!rawTitle) {
     removeTempFile(file.path);
-    return res.status(400).json({ error: 'Tiêu đề tài liệu là bắt buộc' });
+    return res.status(400).json({ error: 'Resource title is required' });
   }
   if (rawTitle.length > 255) {
     removeTempFile(file.path);
-    return res.status(400).json({ error: 'Tiêu đề không được vượt quá 255 ký tự' });
+    return res.status(400).json({ error: 'Title cannot exceed 255 characters' });
   }
   if (rawSubject.length > 100) {
     removeTempFile(file.path);
-    return res.status(400).json({ error: 'Môn học không được vượt quá 100 ký tự' });
+    return res.status(400).json({ error: 'Subject cannot exceed 100 characters' });
   }
   if (rawDesc.length > 2000) {
     removeTempFile(file.path);
-    return res.status(400).json({ error: 'Mô tả không được vượt quá 2000 ký tự' });
+    return res.status(400).json({ error: 'Description cannot exceed 2000 characters' });
   }
 
   const validTypes = ['document', 'code', 'template', 'dataset'];
@@ -159,12 +159,12 @@ exports.createResource = async (req, res) => {
         });
       }
     } catch (notifErr) {
-      console.error('Lỗi khi phát thông báo tài nguyên mới:', notifErr);
+      console.error('Error sending new resource notification:', notifErr);
     }
 
     res.status(201).json({
       success: true,
-      message: 'Tải lên tài liệu thành công!',
+      message: 'Resource uploaded successfully!',
       resource: {
         id: newId,
         user_id: req.user.id,
@@ -187,8 +187,8 @@ exports.createResource = async (req, res) => {
     });
   } catch (dbErr) {
     removeTempFile(file.path);
-    console.error('Lỗi khi lưu tài liệu vào CSDL:', dbErr);
-    res.status(500).json({ error: 'Không thể lưu thông tin tài liệu' });
+    console.error('Error saving resource to DB:', dbErr);
+    res.status(500).json({ error: 'Unable to save resource metadata' });
   }
 };
 
@@ -280,7 +280,7 @@ exports.getAllResources = async (req, res) => {
         full_name: r.uploader_name || r.uploader_username,
         role: r.uploader_role
       } : {
-        full_name: 'Cựu thành viên',
+        full_name: 'Former Member',
         role: 'member'
       },
       favoritedByMe: Boolean(r.favoritedByMe)
@@ -297,8 +297,8 @@ exports.getAllResources = async (req, res) => {
       }
     });
   } catch (err) {
-    console.error('Lỗi khi lấy danh sách tài liệu:', err);
-    res.status(500).json({ error: 'Không thể tải danh sách tài liệu' });
+    console.error('Error loading resources:', err);
+    res.status(500).json({ error: 'Unable to load resources' });
   }
 };
 
@@ -337,8 +337,8 @@ exports.getStats = async (req, res) => {
       total
     });
   } catch (err) {
-    console.error('Lỗi khi lấy thống kê:', err);
-    res.status(500).json({ error: 'Không thể lấy thông tin thống kê' });
+    console.error('Error loading resource stats:', err);
+    res.status(500).json({ error: 'Unable to load resource statistics' });
   }
 };
 
@@ -375,7 +375,7 @@ exports.getRecent = async (req, res) => {
         full_name: r.uploader_name || r.uploader_username,
         role: r.uploader_role
       } : {
-        full_name: 'Cựu thành viên',
+        full_name: 'Former Member',
         role: 'member'
       },
       favoritedByMe: Boolean(r.favoritedByMe)
@@ -383,8 +383,8 @@ exports.getRecent = async (req, res) => {
 
     res.json({ success: true, items });
   } catch (err) {
-    console.error('Lỗi khi lấy tài liệu mới nhất:', err);
-    res.status(500).json({ error: 'Không thể tải danh sách tài liệu mới nhất' });
+    console.error('Error loading recent resources:', err);
+    res.status(500).json({ error: 'Unable to load recent resources' });
   }
 };
 
@@ -392,7 +392,7 @@ exports.getRecent = async (req, res) => {
 exports.getResourceById = async (req, res) => {
   try {
     const id = parseInt(req.params.id);
-    if (!id) return res.status(400).json({ error: 'ID tài liệu không hợp lệ' });
+    if (!id) return res.status(400).json({ error: 'Invalid resource ID' });
 
     const currentUserId = req.user ? req.user.id : null;
 
@@ -410,7 +410,7 @@ exports.getResourceById = async (req, res) => {
     `, [currentUserId, id]);
 
     if (rows.length === 0) {
-      return res.status(404).json({ error: 'Tài liệu không tồn tại' });
+      return res.status(404).json({ error: 'Resource not found' });
     }
 
     const r = rows[0];
@@ -457,7 +457,7 @@ exports.getResourceById = async (req, res) => {
           full_name: r.uploader_name || r.uploader_username,
           role: r.uploader_role
         } : {
-          full_name: 'Cựu thành viên',
+          full_name: 'Former Member',
           role: 'member'
         },
         favoritedByMe: Boolean(r.favoritedByMe)
@@ -465,8 +465,8 @@ exports.getResourceById = async (req, res) => {
       related
     });
   } catch (err) {
-    console.error('Lỗi khi lấy chi tiết tài liệu:', err);
-    res.status(500).json({ error: 'Không thể lấy thông tin chi tiết tài liệu' });
+    console.error('Error loading resource details:', err);
+    res.status(500).json({ error: 'Unable to load resource details' });
   }
 };
 
@@ -474,18 +474,18 @@ exports.getResourceById = async (req, res) => {
 exports.previewResource = async (req, res) => {
   try {
     const id = parseInt(req.params.id);
-    if (!id) return res.status(400).json({ error: 'ID không hợp lệ' });
+    if (!id) return res.status(400).json({ error: 'Invalid ID' });
 
     const [rows] = await db.query('SELECT * FROM resources WHERE id = ?', [id]);
     if (rows.length === 0) {
-      return res.status(404).json({ error: 'Tài liệu không tồn tại' });
+      return res.status(404).json({ error: 'Resource not found' });
     }
 
     const resource = rows[0];
     const filePath = path.join(STORAGE_DIR, resource.stored_name);
 
     if (!fs.existsSync(filePath)) {
-      return res.status(404).json({ error: 'File vật lý không tìm thấy trên máy chủ' });
+      return res.status(404).json({ error: 'File not found on server' });
     }
 
     const ext = resource.extension.toLowerCase();
@@ -519,11 +519,11 @@ exports.previewResource = async (req, res) => {
       previewable: false,
       type: resource.type,
       extension: resource.extension,
-      message: 'Định dạng này không hỗ trợ xem trước trực tiếp, vui lòng tải về để xem đầy đủ.'
+      message: 'Direct preview is not supported for this file type. Please download the file to view it.'
     });
   } catch (err) {
-    console.error('Lỗi khi xem trước tài liệu:', err);
-    res.status(500).json({ error: 'Không thể xem trước tài liệu này' });
+    console.error('Error previewing resource:', err);
+    res.status(500).json({ error: 'Unable to preview this resource' });
   }
 };
 
@@ -531,18 +531,18 @@ exports.previewResource = async (req, res) => {
 exports.downloadResource = async (req, res) => {
   try {
     const id = parseInt(req.params.id);
-    if (!id) return res.status(400).json({ error: 'ID không hợp lệ' });
+    if (!id) return res.status(400).json({ error: 'Invalid ID' });
 
     const [rows] = await db.query('SELECT * FROM resources WHERE id = ?', [id]);
     if (rows.length === 0) {
-      return res.status(404).json({ error: 'Tài liệu không tồn tại' });
+      return res.status(404).json({ error: 'Resource not found' });
     }
 
     const resource = rows[0];
     const filePath = path.join(STORAGE_DIR, resource.stored_name);
 
     if (!fs.existsSync(filePath)) {
-      return res.status(404).json({ error: 'File vật lý không tìm thấy trên máy chủ' });
+      return res.status(404).json({ error: 'File not found on server' });
     }
 
     // Tăng số lượt tải lên 1
@@ -553,13 +553,13 @@ exports.downloadResource = async (req, res) => {
     res.setHeader('X-Content-Type-Options', 'nosniff');
     res.download(filePath, safeFilename, (err) => {
       if (err && !res.headersSent) {
-        console.error('Lỗi khi truyền tải file:', err);
-        res.status(500).json({ error: 'Không thể tải file về lúc này' });
+        console.error('Error streaming file:', err);
+        res.status(500).json({ error: 'Unable to download file right now' });
       }
     });
   } catch (err) {
-    console.error('Lỗi khi tải file:', err);
-    res.status(500).json({ error: 'Không thể tải file về' });
+    console.error('Error downloading file:', err);
+    res.status(500).json({ error: 'Unable to download file' });
   }
 };
 
@@ -567,11 +567,11 @@ exports.downloadResource = async (req, res) => {
 exports.updateResource = async (req, res) => {
   try {
     const id = parseInt(req.params.id);
-    if (!id) return res.status(400).json({ error: 'ID không hợp lệ' });
+    if (!id) return res.status(400).json({ error: 'Invalid ID' });
 
     const [rows] = await db.query('SELECT * FROM resources WHERE id = ?', [id]);
     if (rows.length === 0) {
-      return res.status(404).json({ error: 'Tài liệu không tồn tại' });
+      return res.status(404).json({ error: 'Resource not found' });
     }
 
     const resource = rows[0];
@@ -581,7 +581,7 @@ exports.updateResource = async (req, res) => {
     const isAuthor = resource.user_id && resource.user_id === req.user.id;
 
     if (!isOwnerOrAdmin && !isAuthor) {
-      return res.status(403).json({ error: 'Bạn không có quyền chỉnh sửa tài liệu này' });
+      return res.status(403).json({ error: 'You do not have permission to edit this resource' });
     }
 
     const rawTitle = (req.body.title || '').trim();
@@ -590,16 +590,16 @@ exports.updateResource = async (req, res) => {
     const rawType = (req.body.type || '').trim().toLowerCase();
 
     if (!rawTitle) {
-      return res.status(400).json({ error: 'Tiêu đề không được để trống' });
+      return res.status(400).json({ error: 'Title cannot be empty' });
     }
     if (rawTitle.length > 255) {
-      return res.status(400).json({ error: 'Tiêu đề không được vượt quá 255 ký tự' });
+      return res.status(400).json({ error: 'Title cannot exceed 255 characters' });
     }
     if (rawSubject && rawSubject.length > 100) {
-      return res.status(400).json({ error: 'Môn học không được vượt quá 100 ký tự' });
+      return res.status(400).json({ error: 'Subject cannot exceed 100 characters' });
     }
     if (rawDesc && rawDesc.length > 2000) {
-      return res.status(400).json({ error: 'Mô tả không được vượt quá 2000 ký tự' });
+      return res.status(400).json({ error: 'Description cannot exceed 2000 characters' });
     }
 
     const validTypes = ['document', 'code', 'template', 'dataset'];
@@ -614,7 +614,7 @@ exports.updateResource = async (req, res) => {
 
     res.json({
       success: true,
-      message: 'Cập nhật tài liệu thành công!',
+      message: 'Resource updated successfully!',
       resource: {
         id,
         title: rawTitle,
@@ -624,8 +624,8 @@ exports.updateResource = async (req, res) => {
       }
     });
   } catch (err) {
-    console.error('Lỗi khi cập nhật tài liệu:', err);
-    res.status(500).json({ error: 'Không thể cập nhật tài liệu' });
+    console.error('Error updating resource:', err);
+    res.status(500).json({ error: 'Unable to update resource' });
   }
 };
 
@@ -633,11 +633,11 @@ exports.updateResource = async (req, res) => {
 exports.deleteResource = async (req, res) => {
   try {
     const id = parseInt(req.params.id);
-    if (!id) return res.status(400).json({ error: 'ID không hợp lệ' });
+    if (!id) return res.status(400).json({ error: 'Invalid ID' });
 
     const [rows] = await db.query('SELECT * FROM resources WHERE id = ?', [id]);
     if (rows.length === 0) {
-      return res.status(404).json({ error: 'Tài liệu không tồn tại' });
+      return res.status(404).json({ error: 'Resource not found' });
     }
 
     const resource = rows[0];
@@ -647,7 +647,7 @@ exports.deleteResource = async (req, res) => {
     const isAuthor = resource.user_id && resource.user_id === req.user.id;
 
     if (!isOwnerOrAdmin && !isAuthor) {
-      return res.status(403).json({ error: 'Bạn không có quyền xóa tài liệu này' });
+      return res.status(403).json({ error: 'You do not have permission to delete this resource' });
     }
 
     // Xóa bản ghi trong CSDL (khóa ngoại CASCADE sẽ tự xóa bản ghi trong resource_favorites)
@@ -660,16 +660,16 @@ exports.deleteResource = async (req, res) => {
         fs.unlinkSync(filePath);
       }
     } catch (fsErr) {
-      console.error(`Cảnh báo: Không thể xóa file vật lý (${filePath}):`, fsErr.message);
+      console.error(`Warning: Unable to remove stored file (${filePath}):`, fsErr.message);
     }
 
     res.json({
       success: true,
-      message: 'Đã xóa tài liệu thành công!'
+      message: 'Resource deleted successfully!'
     });
   } catch (err) {
-    console.error('Lỗi khi xóa tài liệu:', err);
-    res.status(500).json({ error: 'Không thể xóa tài liệu' });
+    console.error('Error deleting resource:', err);
+    res.status(500).json({ error: 'Unable to delete resource' });
   }
 };
 
@@ -677,11 +677,11 @@ exports.deleteResource = async (req, res) => {
 exports.toggleFavorite = async (req, res) => {
   try {
     const id = parseInt(req.params.id);
-    if (!id) return res.status(400).json({ error: 'ID không hợp lệ' });
+    if (!id) return res.status(400).json({ error: 'Invalid ID' });
 
     const [rows] = await db.query('SELECT id FROM resources WHERE id = ?', [id]);
     if (rows.length === 0) {
-      return res.status(404).json({ error: 'Tài liệu không tồn tại' });
+      return res.status(404).json({ error: 'Resource not found' });
     }
 
     const [favRows] = await db.query(`
@@ -695,18 +695,18 @@ exports.toggleFavorite = async (req, res) => {
         DELETE FROM resource_favorites 
         WHERE resource_id = ? AND user_id = ?
       `, [id, req.user.id]);
-      return res.json({ success: true, favorited: false, message: 'Đã bỏ yêu thích tài liệu' });
+      return res.json({ success: true, favorited: false, message: 'Removed resource from favorites' });
     } else {
       // Chưa thích -> Thêm vào yêu thích
       await db.query(`
         INSERT INTO resource_favorites (resource_id, user_id) 
         VALUES (?, ?)
       `, [id, req.user.id]);
-      return res.json({ success: true, favorited: true, message: 'Đã thêm vào mục yêu thích' });
+      return res.json({ success: true, favorited: true, message: 'Added resource to favorites' });
     }
   } catch (err) {
-    console.error('Lỗi khi toggle yêu thích:', err);
-    res.status(500).json({ error: 'Không thể thực hiện thao tác yêu thích' });
+    console.error('Error toggling resource favorite:', err);
+    res.status(500).json({ error: 'Unable to update favorites' });
   }
 };
 
@@ -745,7 +745,7 @@ exports.getFavorites = async (req, res) => {
         full_name: r.uploader_name || r.uploader_username,
         role: r.uploader_role
       } : {
-        full_name: 'Cựu thành viên',
+        full_name: 'Former Member',
         role: 'member'
       },
       favoritedByMe: true
@@ -753,7 +753,7 @@ exports.getFavorites = async (req, res) => {
 
     res.json({ success: true, items });
   } catch (err) {
-    console.error('Lỗi khi lấy danh sách yêu thích:', err);
-    res.status(500).json({ error: 'Không thể tải danh sách tài liệu yêu thích' });
+    console.error('Error loading favorite resources:', err);
+    res.status(500).json({ error: 'Unable to load favorite resources' });
   }
 };

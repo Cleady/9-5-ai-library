@@ -37,7 +37,7 @@
     currentRange = range || 'all';
     container.replaceChildren();
 
-    var loading = make('p', 'com-discussion-empty', 'Đang tải bảng xếp hạng...');
+    var loading = make('p', 'com-discussion-empty', 'Loading leaderboard...');
     container.appendChild(loading);
 
     try {
@@ -46,7 +46,7 @@
 
       var list = res.leaderboard || [];
       if (list.length === 0) {
-        container.appendChild(make('p', 'com-discussion-empty', 'Chưa có dữ liệu xếp hạng trong khoảng thời gian này.'));
+        container.appendChild(make('p', 'com-discussion-empty', 'No ranking data available for this period.'));
         return;
       }
 
@@ -54,12 +54,12 @@
       var thead = make('thead');
       var headerRow = make('tr');
 
-      var thRank = make('th', '', 'Thứ hạng');
-      var thUser = make('th', '', 'Thành viên');
-      var thPosts = make('th', 'text-right', 'Bài viết');
-      var thComments = make('th', 'text-right', 'Bình luận');
-      var thLikes = make('th', 'text-right', 'Lượt thích');
-      var thScore = make('th', 'text-right', 'Tổng điểm');
+      var thRank = make('th', '', 'Rank');
+      var thUser = make('th', '', 'Member');
+      var thPosts = make('th', 'text-right', 'Posts');
+      var thComments = make('th', 'text-right', 'Comments');
+      var thLikes = make('th', 'text-right', 'Likes');
+      var thScore = make('th', 'text-right', 'Total Points');
 
       headerRow.append(thRank, thUser, thPosts, thComments, thLikes, thScore);
       thead.appendChild(headerRow);
@@ -131,7 +131,7 @@
 
     } catch (err) {
       container.replaceChildren();
-      container.appendChild(make('p', 'com-discussion-empty', 'Lỗi khi tải bảng xếp hạng. Vui lòng thử lại.'));
+      container.appendChild(make('p', 'com-discussion-empty', 'Failed to load leaderboard. Please try again.'));
     }
   }
 

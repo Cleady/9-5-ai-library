@@ -218,7 +218,7 @@
 
                 const data = await res.json();
                 if (!res.ok) {
-                    S.core.showToast(data.error || "Gửi hỗ trợ thất bại.", 3000);
+                    S.core.showToast(data.error || "Failed to submit support request.", 3000);
                     return;
                 }
 
@@ -227,7 +227,7 @@
                 S.core.showToast(data.message || "Message sent! Support will contact you soon.");
             } catch (err) {
                 console.error("Support submit error:", err);
-                S.core.showToast("Lỗi kết nối máy chủ. Vui lòng thử lại sau.");
+                S.core.showToast("Server connection error. Please try again later.");
             } finally {
                 if (submitBtn) submitBtn.disabled = false;
             }
@@ -268,7 +268,7 @@
 
                 const data = await res.json();
                 if (!res.ok) {
-                    S.core.showToast(data.error || "Gửi báo lỗi thất bại.", 3000);
+                    S.core.showToast(data.error || "Failed to submit bug report.", 3000);
                     return;
                 }
 
@@ -277,7 +277,7 @@
                 S.core.showToast(data.message || "Report submitted! Thanks for helping us improve.");
             } catch (err) {
                 console.error("Report submit error:", err);
-                S.core.showToast("Lỗi kết nối máy chủ. Vui lòng thử lại sau.");
+                S.core.showToast("Server connection error. Please try again later.");
             } finally {
                 if (submitBtn) submitBtn.disabled = false;
             }

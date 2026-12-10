@@ -42,20 +42,11 @@
   }
 
   // Helper tính thời gian tương đối
-  function formatRelativeTime(dateInput, isVietnamese = false) {
+  function formatRelativeTime(dateInput) {
     if (!dateInput) return '';
     const date = new Date(dateInput);
     if (isNaN(date.getTime())) return '';
     const diffSec = Math.floor((Date.now() - date.getTime()) / 1000);
-
-    if (isVietnamese) {
-      if (diffSec < 45) return 'Vừa xong';
-      if (diffSec < 90) return '1 phút trước';
-      if (diffSec < 3600) return `${Math.floor(diffSec / 60)} phút trước`;
-      if (diffSec < 86400) return `${Math.floor(diffSec / 3600)} giờ trước`;
-      if (diffSec < 2592000) return `${Math.floor(diffSec / 86400)} ngày trước`;
-      return date.toLocaleDateString('vi-VN', { month: 'numeric', day: 'numeric' });
-    }
 
     if (diffSec < 45) return 'Just now';
     if (diffSec < 90) return '1m ago';
@@ -77,54 +68,132 @@
   }
 
   // Định nghĩa metadata theo loại thông báo
-  function getNotificationMeta(notif, isVietnamese = false) {
-    const actorName = (notif.actor && notif.actor.name) || (isVietnamese ? 'Một thành viên' : 'A member');
+  function getNotificationMeta(notif) {
+    const actorName = (notif.actor && notif.actor.name) || 'A member';
     let icon = '🔔';
-    let text = isVietnamese ? `${actorName} đã tương tác với bạn` : `${actorName} interacted with you`;
+    let text = `${actorName} interacted with you`;
     let url = '/pages/community/community-feed.html';
 
     if (notif.type === 'lecture') {
       icon = '🎓';
-      const lectureTitle = notif.lecture_title || notif.meta || (isVietnamese ? 'Bài giảng mới' : 'New Lecture');
-      text = isVietnamese
-        ? `${actorName} đã thêm bài giảng mới: ${lectureTitle}`
-        : `${actorName} added a new lecture: ${lectureTitle}`;
+      const lectureTitle = notif.lecture_title || notif.meta || 'New Lecture';
+      text = `${actorName} added a new lecture: ${lectureTitle}`;
       url = notif.lecture_id ? `/pages/lectures/lecture.html?id=${notif.lecture_id}` : '/pages/lectures/lectures.html';
     } else if (notif.type === 'resource') {
       icon = '📁';
-      const resourceTitle = notif.resource_title || notif.meta || (isVietnamese ? 'Tài nguyên mới' : 'New Resource');
-      text = isVietnamese
-        ? `${actorName} đã tải lên tài nguyên: ${resourceTitle}`
-        : `${actorName} uploaded a resource: ${resourceTitle}`;
+      const resourceTitle = notif.resource_title || notif.meta || 'New Resource';
+      text = `${actorName} uploaded a resource: ${resourceTitle}`;
       url = '/pages/lectures/resources.html';
     } else if (notif.type === 'moderation') {
       icon = '🛡️';
-      text = notif.meta || (isVietnamese ? 'Thông báo kiểm duyệt từ hệ thống' : 'System moderation notice');
-      url = '/pages/community/community-notifications.html';
+      let parsed = null;
+      if (notif.meta && typeof notif.meta === 'object') {
+        parsed = notif.meta;
+      } else if (typeof notif.meta === 'string' && notif.meta.trim().startsWith('{')) {
+        try { parsed = JSON.parse(notif.meta); } catch (e) { parsed = null; }
+      }
+      const modTitle = (parsed && parsed.title) ? parsed.title : 'Moderation Notice';
+      const modMsg = (parsed && parsed.message)
+        ? parsed.message
+        : (typeof notif.meta === 'string' && notif.meta.trim() ? notif.meta.trim() : 'Moderation update from the platform team');
+      const targetTypeMap = { post: 'Post', comment: 'Comment', discussion: 'Discussion', reply: 'Reply' };
+      const targetTag = (parsed && parsed.target_type && parsed.target_id)
+        ? `${targetTypeMap[parsed.target_type] || parsed.target_type} #${parsed.target_id}`
+        : '';
+      return {
+        icon,
+        headline: `🛡️ ${modTitle}`,
+        text: modMsg,
+        hidePostExcerpt: Boolean(parsed && parsed.action === 'remove'),
+        ctaLabel: targetTag ? `${targetTag} →` : 'View details →',
+        url: notif.link_url || '/pages/community/community-notifications.html'
+      };
     } else if (notif.type === 'post') {
       icon = notif.is_pinned ? '📌' : '📝';
-      text = isVietnamese ? `${actorName} đã đăng một bài viết mới` : `${actorName} published a new post`;
+      text = `${actorName} published a new post`;
       url = notif.post_id ? `/pages/community/community-feed.html#post-${notif.post_id}` : '/pages/community/community-feed.html';
     } else if (notif.type === 'like') {
       icon = '♥';
-      text = isVietnamese ? `${actorName} đã thích bài viết của bạn` : `${actorName} liked your post`;
+      text = `${actorName} liked your post`;
       url = notif.post_id ? `/pages/community/community-feed.html#post-${notif.post_id}` : '/pages/community/community-feed.html';
     } else if (notif.type === 'comment') {
       icon = '💬';
-      text = isVietnamese ? `${actorName} đã bình luận về bài viết của bạn` : `${actorName} commented on your post`;
+      text = `${actorName} commented on your post`;
       url = notif.post_id ? `/pages/community/community-feed.html#post-${notif.post_id}` : '/pages/community/community-feed.html';
     } else if (notif.type === 'reply') {
       icon = '↩';
-      text = isVietnamese ? `${actorName} đã trả lời thảo luận của bạn` : `${actorName} replied to your discussion`;
+      text = `${actorName} replied to your discussion`;
       url = '/pages/community/community-discussions.html';
     } else if (notif.type === 'mention') {
       icon = '@';
-      text = isVietnamese ? `${actorName} đã nhắc đến bạn` : `${actorName} mentioned you`;
+      text = `${actorName} mentioned you`;
       url = notif.post_id ? `/pages/community/community-feed.html#post-${notif.post_id}` : '/pages/community/community-feed.html';
     } else if (notif.type === 'group') {
       icon = '👥';
-      text = isVietnamese ? `${actorName} đã cập nhật hoạt động nhóm` : `${actorName} updated group activity`;
+      text = `${actorName} updated group activity`;
       url = '/pages/community/community-groups.html';
+    } else if (notif.type === 'feedback_new') {
+      icon = '🚩';
+      const s = notif.issue_summary || null;
+      const ctxParts = [];
+      if (s && s.subject_name) ctxParts.push(s.subject_name);
+      if (s && s.chapter_name) ctxParts.push(s.chapter_name);
+      if (s && s.question_number) ctxParts.push(`Question #${s.question_number}`);
+      const typeLabel = s && s.issue_type ? `#${s.issue_type}` : '#report';
+      return {
+        icon,
+        headline: 'New Report Received',
+        text: s
+          ? `Reporter: ${actorName} · ${typeLabel}${ctxParts.length ? ' · ' + ctxParts.join(' · ') : ''}`
+          : (notif.meta || `${actorName} submitted a new report`),
+        ctaLabel: 'View Report →',
+        url: notif.link_url || (notif.issue_id ? `/pages/admin/admin.html#feedback-issue-${notif.issue_id}` : '/pages/admin/admin.html#page-feedback')
+      };
+    } else if (notif.type === 'feedback_critical') {
+      icon = '🚨';
+      text = notif.meta || `Critical issue alert from ${actorName}`;
+      url = notif.link_url || (notif.issue_id ? `/pages/admin/admin.html#feedback-issue-${notif.issue_id}` : '/pages/admin/admin.html#page-feedback');
+    } else if (notif.type === 'feedback_assigned') {
+      icon = '📋';
+      text = notif.meta || `${actorName} assigned an issue to you`;
+      url = notif.link_url || (notif.issue_id ? `/pages/admin/admin.html#feedback-issue-${notif.issue_id}` : '/pages/admin/admin.html#page-feedback');
+    } else if (notif.type === 'feedback_resolved') {
+      icon = '✅';
+      const s = notif.issue_summary || null;
+      const resolverName = (s && s.resolver_name) ? s.resolver_name : actorName;
+      const resolverRoleRaw = (s && s.resolver_role) ? s.resolver_role : (notif.actor_role || 'staff');
+      const resolverRole = resolverRoleRaw.charAt(0).toUpperCase() + resolverRoleRaw.slice(1);
+      const qLabel = s && s.question_number ? `Question #${s.question_number}` : `Report #${notif.issue_id || ''}`;
+      return {
+        icon,
+        headline: 'Your report has been resolved!',
+        text: s
+          ? `${qLabel} marked as fixed by ${resolverName} (${resolverRole})`
+          : (notif.meta || 'Your report has been marked as fixed.'),
+        excerpt: s && s.resolution_note ? s.resolution_note : null,
+        ctaLabel: 'View Resolution →',
+        url: notif.link_url || '/pages/practice/practice.html'
+      };
+    } else if (notif.type === 'feedback_rejected') {
+      icon = '❌';
+      text = notif.meta || 'Your report was rejected';
+      url = notif.link_url || '/pages/practice/practice.html';
+    } else if (notif.type === 'feedback_status') {
+      icon = '🔄';
+      text = notif.meta || 'Your report status was updated';
+      url = notif.link_url || '/pages/practice/practice.html';
+    } else if (notif.type === 'feedback_reply') {
+      icon = '💬';
+      text = notif.meta || `${actorName} replied to an issue`;
+      url = notif.link_url || (notif.issue_id ? `/pages/admin/admin.html#feedback-issue-${notif.issue_id}` : '/pages/practice/practice.html');
+    } else if (notif.type === 'study_reply') {
+      icon = '↩';
+      text = notif.meta || `${actorName} replied to your comment in Study Mode`;
+      url = notif.link_url || '/pages/practice/practice.html';
+    } else if (notif.type === 'study_like') {
+      icon = '♥';
+      text = notif.meta || `${actorName} liked your comment`;
+      url = notif.link_url || '/pages/practice/practice.html';
     }
 
     return { icon, text, url };
@@ -229,30 +298,22 @@
       });
 
       bells.forEach(bell => {
-        if (isAdminPage) {
-          bell.setAttribute(
-            'aria-label',
-            unreadCount > 0 ? `Thông báo (${unreadCount > 9 ? '9+' : unreadCount} chưa đọc)` : 'Thông báo'
-          );
-        } else {
-          bell.setAttribute(
-            'aria-label',
-            unreadCount > 0 ? `Notifications (${unreadCount > 9 ? '9+' : unreadCount} unread)` : 'Notifications'
-          );
-        }
+        bell.setAttribute(
+          'aria-label',
+          unreadCount > 0 ? `Notifications (${unreadCount > 9 ? '9+' : unreadCount} unread)` : 'Notifications'
+        );
       });
     } catch (e) {
-      // Bỏ qua lỗi mạng nền
+      // Ignore background network errors
     }
   }
 
-  // Nạp và render danh sách thông báo vào dropdown
   async function renderDropdown(panelEl, isSilent = false) {
     if (!panelEl) return;
 
-    const titleText = isAdminPage ? 'Thông báo' : 'Notifications';
-    const markAllText = isAdminPage ? 'Đánh dấu tất cả đã đọc' : 'Mark all as read';
-    const viewAllText = isAdminPage ? 'Xem tất cả thông báo' : 'View all notifications';
+    const titleText = 'Notifications';
+    const markAllText = 'Mark all as read';
+    const viewAllText = 'View all notifications';
 
     // Nếu không phải silent render, hiển thị skeleton loading
     if (!isSilent) {
@@ -313,8 +374,8 @@
         listEl.innerHTML = `
           <li class="notif-empty">
             <span class="notif-empty-icon" aria-hidden="true">🔔</span>
-            <p>${isAdminPage ? 'Bạn đã xem hết thông báo!' : "You're all caught up!"}</p>
-            <small style="color: var(--color-text-muted);">${isAdminPage ? 'Không có thông báo mới lúc này.' : 'No new notifications right now.'}</small>
+            <p>You're all caught up!</p>
+            <small style="color: var(--color-text-muted);">No new notifications right now.</small>
           </li>
         `;
         return;
@@ -329,24 +390,23 @@
       notifications.forEach(n => {
         const isPinned = Boolean(n.is_pinned);
 
-        // Hiển thị nhãn nhóm bài ghim / bài gần đây
         if (hasPinned && isPinned && !renderedPinnedHeader) {
           const pinnedHeaderLi = document.createElement('li');
           pinnedHeaderLi.className = 'notif-section-label';
           pinnedHeaderLi.setAttribute('role', 'presentation');
-          pinnedHeaderLi.textContent = isAdminPage ? '📌 Thông báo đã ghim' : '📌 Pinned Announcements';
+          pinnedHeaderLi.textContent = '📌 Pinned Announcements';
           listEl.appendChild(pinnedHeaderLi);
           renderedPinnedHeader = true;
         } else if (hasPinned && !isPinned && !renderedRecentHeader) {
           const recentHeaderLi = document.createElement('li');
           recentHeaderLi.className = 'notif-section-label';
           recentHeaderLi.setAttribute('role', 'presentation');
-          recentHeaderLi.textContent = isAdminPage ? 'Gần đây' : 'Recent';
+          recentHeaderLi.textContent = 'Recent';
           listEl.appendChild(recentHeaderLi);
           renderedRecentHeader = true;
         }
 
-        const meta = getNotificationMeta(n, isAdminPage);
+        const meta = getNotificationMeta(n);
         const li = document.createElement('li');
         li.className = `notif-item${!n.is_read ? ' is-unread' : ''}${isPinned ? ' notif-item--pinned' : ''}`;
         li.setAttribute('role', 'button');
@@ -355,7 +415,7 @@
         // Avatar
         const avatarDiv = document.createElement('div');
         avatarDiv.className = 'notif-avatar';
-        const actorName = (n.actor && n.actor.name) || (isAdminPage ? 'Thành viên' : 'User');
+        const actorName = (n.actor && n.actor.name) || 'User';
         if (n.actor && n.actor.avatar_url) {
           avatarDiv.style.backgroundImage = `url(${n.actor.avatar_url})`;
         } else {
@@ -375,35 +435,47 @@
         textP.className = 'notif-text';
 
         let roleBadgeHtml = '';
-        if (n.actor_role && ['owner', 'admin', 'staff'].includes(n.actor_role)) {
+        if (n.actor_role && ['owner', 'admin', 'staff', 'developer'].includes(n.actor_role)) {
           roleBadgeHtml = `<span class="notif-role-badge notif-role-badge--${escapeHtml(n.actor_role)}">${escapeHtml(n.actor_role)}</span>`;
         }
 
-        const remainingText = meta.text.replace(actorName, '').trim();
-        textP.innerHTML = `<span class="notif-actor-name">${escapeHtml(actorName)}</span>${roleBadgeHtml} ${escapeHtml(remainingText)}`;
+        if (meta.headline) {
+          textP.innerHTML = `<strong style="display:block;margin-bottom:2px;">${escapeHtml(meta.headline)}</strong><span>${escapeHtml(meta.text)}</span>`;
+        } else {
+          const remainingText = meta.text.replace(actorName, '').trim();
+          textP.innerHTML = `<span class="notif-actor-name">${escapeHtml(actorName)}</span>${roleBadgeHtml} ${escapeHtml(remainingText)}`;
+        }
         contentDiv.appendChild(textP);
 
-        // Excerpt
-        if (n.post_excerpt) {
+        // Excerpt (bài viết hoặc resolution note)
+        const excerptText = meta.hidePostExcerpt ? null : (meta.excerpt || n.post_excerpt);
+        if (excerptText) {
           const excerptP = document.createElement('p');
           excerptP.className = 'notif-excerpt';
-          excerptP.textContent = `"${n.post_excerpt}"`;
+          excerptP.textContent = `"${excerptText}"`;
           contentDiv.appendChild(excerptP);
         }
 
-        // Meta row: Time & Pinned badge
+        // Meta row: Time, CTA pill & Pinned badge
         const metaRow = document.createElement('div');
         metaRow.className = 'notif-meta-row';
 
         const timeSpan = document.createElement('time');
         timeSpan.className = 'notif-time';
-        timeSpan.textContent = formatRelativeTime(n.created_at, isAdminPage);
+        timeSpan.textContent = formatRelativeTime(n.created_at);
         metaRow.appendChild(timeSpan);
+
+        if (meta.ctaLabel) {
+          const ctaBadge = document.createElement('span');
+          ctaBadge.style.cssText = 'font-size:11px;font-weight:700;color:#2563eb;margin-left:auto;';
+          ctaBadge.textContent = meta.ctaLabel;
+          metaRow.appendChild(ctaBadge);
+        }
 
         if (isPinned) {
           const pinnedBadge = document.createElement('span');
           pinnedBadge.className = 'notif-badge-pinned';
-          pinnedBadge.textContent = isAdminPage ? '📌 Đã ghim' : '📌 Pinned';
+          pinnedBadge.textContent = '📌 Pinned';
           metaRow.appendChild(pinnedBadge);
         }
 
@@ -453,8 +525,8 @@
       listEl.innerHTML = `
         <li class="notif-empty" style="color: var(--status-error, #dc2626);">
           <span class="notif-empty-icon" aria-hidden="true">⚠️</span>
-          <p>${isAdminPage ? 'Không thể tải thông báo' : 'Failed to load notifications'}</p>
-          <small style="color: var(--color-text-muted);">${isAdminPage ? 'Vui lòng kiểm tra mạng và thử lại.' : 'Please check your network and try again.'}</small>
+          <p>Failed to load notifications</p>
+          <small style="color: var(--color-text-muted);">Please check your network and try again.</small>
         </li>
       `;
     }

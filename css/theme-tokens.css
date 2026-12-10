@@ -551,3 +551,139 @@ html[data-theme="dark"] .remember-group label,
 html[data-theme="dark"] .resend-hint {
   color: #94a3b8 !important;
 }
+
+/* ==========================================================================
+   APPEARANCE CUSTOMIZATION ENGINE (Admin & Shared Token Pages)
+   ========================================================================== */
+:root {
+  --icon-hue-rotate: 0deg;
+  --color-icon: var(--color-primary);
+  --color-icon-soft: var(--color-primary-soft);
+  --bg-blur: 0px;
+  --bg-overlay-color: transparent;
+  --bg-solid-color: #f5f8ff;
+}
+
+html[data-theme="dark"] {
+  --color-icon: #38bdf8;
+  --color-icon-soft: rgba(37, 99, 235, 0.22);
+  --bg-solid-color: #030712;
+}
+
+html[data-bg-mode="image"] body:has(.app) {
+  background-image: none !important;
+  background-color: var(--color-bg);
+}
+
+html[data-bg-mode="image"] body:has(.app)::before {
+  content: "";
+  position: fixed;
+  inset: calc(var(--bg-blur, 0px) * -2 - 4px);
+  background-image: var(--active-bg-image, var(--theme-bg-image));
+  background-size: cover;
+  background-position: center;
+  background-repeat: no-repeat;
+  filter: blur(var(--bg-blur, 0px));
+  z-index: -2;
+  pointer-events: none;
+}
+
+html[data-bg-mode="image"] body:has(.app)::after {
+  content: "";
+  position: fixed;
+  inset: 0;
+  background-color: var(--bg-overlay-color, transparent);
+  z-index: -1;
+  pointer-events: none;
+}
+
+html[data-bg-mode="solid"] body:has(.app) {
+  background-image: none !important;
+  background-color: var(--bg-solid-color, var(--color-bg)) !important;
+}
+
+html[data-bg-mode="solid"] body:has(.app)::before,
+html[data-bg-mode="solid"] body:has(.app)::after {
+  content: none !important;
+  display: none !important;
+}
+
+html[data-custom-icons="true"] .admin-app .nav-icon,
+html[data-custom-icons="true"] .admin-app .search-icon,
+html[data-custom-icons="true"] .admin-app .bell-icon {
+  filter: var(--icon-filter) !important;
+}
+
+html[data-custom-sidebar="true"] .admin-app .sidebar {
+  background: var(--sidebar-bg) !important;
+  border: var(--sidebar-border) !important;
+  border-top: none !important;
+}
+
+html[data-custom-topbar="true"] .admin-app .topbar .search,
+html[data-custom-topbar="true"] .admin-app .topbar .icon-button,
+html[data-custom-topbar="true"] .admin-app .topbar .user-menu-toggle {
+  background: var(--topbar-surface-bg) !important;
+  border: 1px solid var(--topbar-surface-border) !important;
+}
+
+/* ==========================================================================
+   UNIFIED SUBJECT ICON TILE (Global Base — áp dụng cả Admin Dashboard & 23 trang MPA)
+   - Đảm bảo icon luôn nằm chính giữa hộp nền pastel (inline-flex center)
+   - Tỉ lệ ảnh 74% hộp (~+20% so với 60% trước đây) để cân đối với lề trong của PNG
+   ========================================================================== */
+.subject-icon-tile {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  line-height: 0;
+  vertical-align: middle;
+  flex-shrink: 0;
+  overflow: hidden;
+  position: relative;
+  border: 1px solid rgba(15, 23, 42, 0.06);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.65), 0 4px 12px rgba(15, 23, 42, 0.06);
+}
+
+.subject-tile-img {
+  width: 74%;
+  height: 74%;
+  object-fit: contain;
+  object-position: center;
+  display: block;
+  margin: auto;
+  pointer-events: none;
+  user-select: none;
+}
+
+html[data-theme="dark"] .subject-icon-tile {
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.25), 0 6px 16px rgba(0, 0, 0, 0.28);
+}
+
+html[data-theme="dark"] .subject-icon-tile::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: rgba(15, 23, 42, 0.18);
+  pointer-events: none;
+}
+
+html[data-theme="dark"] .subject-tile-img {
+  position: relative;
+  z-index: 1;
+}
+
+/* Shared User Dropdown alignment for Dashboard & Profile/Password/Log Out */
+.user-menu-list a.menu-dashboard-link {
+  color: var(--color-primary, #1d4ed8);
+  font-weight: 600;
+}
+
+html[data-theme="dark"] .user-menu-list a.menu-dashboard-link {
+  color: #60a5fa;
+}
+
+.user-menu-list .menu-icon.dashboard-icon {
+  background-image: url("/assets/icon/Better_Icon/settings.png");
+}

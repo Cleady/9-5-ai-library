@@ -1,9 +1,9 @@
 <!doctype html>
-<html lang="vi">
+<html lang="en">
 
 <head>
 <script>
-    // Kiểm tra quyền truy cập Admin Dashboard
+    // Check Admin Dashboard access permissions
     (function() {
         const userStr = localStorage.getItem('user');
         if (!userStr) {
@@ -13,7 +13,7 @@
         try {
             const user = JSON.parse(userStr);
             if (!user.role || user.role === 'member') {
-                alert('Bạn không có quyền truy cập trang Quản trị!');
+                alert('You do not have permission to access the Admin Dashboard.');
                 window.location.replace('../../index.html');
             }
         } catch (e) {
@@ -33,8 +33,9 @@
     <link rel="stylesheet" href="../../css/theme-tokens.css">
     <link rel="stylesheet" href="../../css/admin.css">
     <link rel="stylesheet" href="../../css/admin-dashboard.css">
-    <link rel="stylesheet" href="../../css/admin-moderation.css">
+    <link rel="stylesheet" href="../../css/admin-moderation.css?v=2">
     <link rel="stylesheet" href="../../css/admin-settings.css">
+    <link rel="stylesheet" href="../../css/admin-feedback.css?v=3">
     <link rel="stylesheet" href="../../css/lectures.css">
     <link rel="stylesheet" href="../../css/notifications.css">
     <style>
@@ -55,9 +56,153 @@
         .lesson-form select,
         .lesson-form textarea,
         #modal-course input,
+        #modal-course select,
         #modal-course textarea {
             font-weight: 400 !important;
-            color: #1e293b;
+            color: var(--color-text, #1e293b);
+            background: var(--card-bg, #ffffff);
+        }
+        .lms-course-modal-panel {
+            width: 100%;
+            max-width: 580px;
+            max-height: 92vh;
+            overflow-y: auto;
+            background: var(--card-bg, #ffffff);
+            color: var(--color-text, #0f172a);
+            border: 1px solid var(--card-border-color, rgba(148,163,184,0.25));
+            border-radius: 18px;
+            box-shadow: 0 24px 48px rgba(15,23,42,0.24);
+            padding: 22px 24px;
+            position: relative;
+        }
+        html[data-theme="dark"] .lms-course-modal-panel {
+            background: #0f172a;
+            color: #f8fafc;
+            border-color: rgba(148,163,184,0.22);
+        }
+        html[data-theme="dark"] #modal-course input,
+        html[data-theme="dark"] #modal-course select,
+        html[data-theme="dark"] #modal-course textarea {
+            background: #1e293b;
+            color: #f8fafc;
+            border-color: rgba(148,163,184,0.28) !important;
+        }
+        .lms-live-preview {
+            display: flex;
+            align-items: center;
+            gap: 14px;
+            padding: 12px 14px;
+            border-radius: 14px;
+            background: rgba(245,248,255,0.9);
+            border: 1px solid rgba(59,130,246,0.18);
+            margin-bottom: 14px;
+        }
+        html[data-theme="dark"] .lms-live-preview {
+            background: rgba(30,41,59,0.75);
+            border-color: rgba(96,165,250,0.24);
+        }
+        .lms-icon-picker-grid {
+            display: grid;
+            grid-template-columns: repeat(6, minmax(0, 1fr));
+            gap: 8px;
+            margin-top: 4px;
+        }
+        .lms-icon-option {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 4px;
+            padding: 8px 4px;
+            border-radius: 11px;
+            border: 1.5px solid rgba(148,163,184,0.28);
+            background: rgba(248,250,252,0.85);
+            cursor: pointer;
+            transition: all 0.16s ease;
+            font-size: 10px;
+            color: #475569;
+        }
+        html[data-theme="dark"] .lms-icon-option {
+            background: rgba(30,41,59,0.75);
+            border-color: rgba(148,163,184,0.22);
+            color: #cbd5e1;
+        }
+        .lms-icon-option:hover {
+            border-color: #3b82f6;
+            transform: translateY(-1px);
+        }
+        .lms-icon-option.is-selected {
+            border-color: #1d4ed8;
+            background: rgba(219,234,254,0.7);
+            box-shadow: 0 0 0 2px rgba(59,130,246,0.22);
+            color: #1d4ed8;
+            font-weight: 700;
+        }
+        html[data-theme="dark"] .lms-icon-option.is-selected {
+            background: rgba(37,99,235,0.28);
+            color: #93c5fd;
+        }
+        .lms-icon-option img {
+            width: 31px;
+            height: 31px;
+            object-fit: contain;
+            object-position: center;
+            display: block;
+        }
+        .lms-color-presets {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            flex-wrap: wrap;
+            margin-bottom: 10px;
+        }
+        .lms-color-swatch {
+            width: 30px;
+            height: 30px;
+            border-radius: 9px;
+            border: 2px solid rgba(15,23,42,0.12);
+            cursor: pointer;
+            transition: transform 0.14s ease, box-shadow 0.14s ease;
+        }
+        .lms-color-swatch:hover {
+            transform: scale(1.08);
+        }
+        .lms-color-swatch.is-selected {
+            border-color: #1d4ed8;
+            box-shadow: 0 0 0 2px rgba(29,78,216,0.28);
+        }
+        .lms-stat-pills {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            flex-wrap: wrap;
+            font-size: 12px;
+        }
+        .lms-stat-pill {
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            padding: 3px 8px;
+            border-radius: 8px;
+            background: rgba(59,130,246,0.08);
+            color: var(--color-text, #1e293b);
+            font-weight: 600;
+            white-space: nowrap;
+        }
+        .lms-stat-pill strong {
+            color: var(--color-primary, #1d4ed8);
+        }
+        html[data-theme="dark"] .lms-stat-pill {
+            background: rgba(59,130,246,0.18);
+            color: #e2e8f0;
+        }
+        .status.hidden-status {
+            background: rgba(100,116,139,0.16);
+            color: #475569;
+        }
+        html[data-theme="dark"] .status.hidden-status {
+            background: rgba(148,163,184,0.2);
+            color: #cbd5e1;
         }
     </style>
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.8/dist/katex.min.css">
@@ -68,64 +213,68 @@
 
 <body>
     <div class="app admin-app">
-        <aside class="sidebar" id="admin-sidebar" aria-label="Điều hướng quản trị">
+        <aside class="sidebar" id="admin-sidebar" aria-label="Admin navigation">
             <a href="../../home_page/home_page.html" class="sidebar-brand" aria-label="9.5 AI CLUB Admin">
                 <span class="brand-logo" aria-hidden="true"></span>
                 <span class="brand-text"><strong>9.5 AI CLUB</strong><small>Learn · Build · Grow</small></span>
             </a>
-            <nav class="sidebar-nav" aria-label="Các trang quản trị">
+            <nav class="sidebar-nav" aria-label="Admin pages">
                 <ul>
                     <li><a href="#page-dashboard" class="nav-link is-active" data-page-target="dashboard"
                             aria-current="page"><span class="nav-icon dashboard-icon" aria-hidden="true"></span><span
-                                class="nav-label">Tổng quan</span></a></li>
+                                class="nav-label">Overview</span></a></li>
                     <li><a href="#page-lms" class="nav-link" data-page-target="lms"><span class="nav-icon lms-icon"
-                                aria-hidden="true"></span><span class="nav-label">Quản lý học tập</span></a></li>
+                                aria-hidden="true"></span><span class="nav-label">LMS Management</span></a></li>
                     <li><a href="#page-community" class="nav-link" data-page-target="community"><span
                                 class="nav-icon community-icon" aria-hidden="true"></span><span
-                                class="nav-label">Kiểm duyệt cộng đồng</span></a></li>
+                                class="nav-label">Community Moderation</span></a></li>
+                    <li><a href="#page-feedback" class="nav-link" data-page-target="feedback"><img
+                                src="../../assets/icon/Better_Icon/feedback.png" alt="" class="feedback-nav-icon"
+                                width="26" height="26" aria-hidden="true"><span
+                                class="nav-label">Feedback Center</span></a></li>
                 </ul>
             </nav>
-            <nav class="sidebar-nav sidebar-nav-secondary" aria-label="Quản lý tài khoản và cài đặt">
+            <nav class="sidebar-nav sidebar-nav-secondary" aria-label="Account and system management">
                 <ul>
                     <li><a href="#page-users" class="nav-link" data-page-target="users"><span
-                                class="nav-icon users-icon" aria-hidden="true"></span><span class="nav-label">Quản lý người dùng</span></a></li>
+                                class="nav-icon users-icon" aria-hidden="true"></span><span class="nav-label">User Management</span></a></li>
                     <li><a href="#page-settings" class="nav-link" data-page-target="settings"><span
                                 class="nav-icon settings-icon" aria-hidden="true"></span><span
-                                class="nav-label">Cài đặt hệ thống</span></a></li>
+                                class="nav-label">System Settings</span></a></li>
                 </ul>
             </nav>
             <a href="#" class="sidebar-promo">
-                <p>Tri thức vì một ngày mai tươi sáng</p><span class="promo-arrow" aria-hidden="true"></span>
+                <p>Knowledge for a better tomorrow</p><span class="promo-arrow" aria-hidden="true"></span>
             </a>
         </aside>
 
         <main class="main main-area">
             <header class="topbar">
-                <button class="sidebar-toggle" type="button" aria-label="Mở hoặc thu gọn thanh bên"
+                <button class="sidebar-toggle" type="button" aria-label="Toggle sidebar"
                     aria-expanded="false" aria-controls="admin-sidebar"><svg viewBox="0 0 24 24" aria-hidden="true">
                         <path d="M4 6h16M4 12h16M4 18h16" />
                     </svg></button>
                 <form class="search" role="search" action="#" method="get">
                     <span class="search-icon" aria-hidden="true"></span>
-                    <label for="admin-search" class="visually-hidden">Tìm kiếm trong trang quản trị</label>
+                    <label for="admin-search" class="visually-hidden">Search admin dashboard</label>
                     <input type="search" id="admin-search" name="q" class="search-input"
-                        placeholder="Tìm kiếm mọi thứ..." autocomplete="off">
+                        placeholder="Search anything..." autocomplete="off">
                     <span class="search-shortcut" aria-hidden="true"><kbd>Ctrl</kbd><kbd>K</kbd></span>
                 </form>
                 <div class="topbar-actions">
                     <div class="notification">
-                        <button type="button" class="icon-button" aria-label="Thông báo"
+                        <button type="button" class="icon-button" aria-label="Notifications"
                             aria-expanded="false" aria-controls="notification-panel"><span class="bell-icon"
                                 aria-hidden="true"></span><span class="notification-dot"
                                 aria-hidden="true"></span></button>
-                        <section class="notification-panel" id="notification-panel" aria-label="Thông báo" hidden>
+                        <section class="notification-panel" id="notification-panel" aria-label="Notifications" hidden>
                             <header class="notification-header">
-                                <p class="notification-title">Thông báo</p><button type="button"
-                                    class="notification-clear" data-notif-mark-all>Đánh dấu tất cả đã đọc</button>
+                                <p class="notification-title">Notifications</p><button type="button"
+                                    class="notification-clear" data-notif-mark-all>Mark all as read</button>
                             </header>
                             <ul class="notification-list" role="list">
                             </ul>
-                            <a href="/pages/community/community-notifications.html" class="notification-footer">Xem tất cả thông báo</a>
+                            <a href="/pages/community/community-notifications.html" class="notification-footer">View all notifications</a>
                         </section>
                     </div>
                     <div class="user-menu">
@@ -135,11 +284,11 @@
                                 class="role-badge">Administrator</span></button>
                         <ul class="user-menu-list" id="user-menu-list" role="menu" hidden>
                             <li role="none"><a href="/pages/settings/settings.html#profile" role="menuitem"><span class="menu-icon profile-icon"
-                                        aria-hidden="true"></span>Hồ sơ cá nhân</a></li>
+                                        aria-hidden="true"></span>Profile</a></li>
                             <li role="none"><a href="/pages/settings/settings.html#password" id="user-menu-change-pwd" role="menuitem"><span class="menu-icon password-icon"
-                                        aria-hidden="true"></span>Đổi mật khẩu</a></li>
+                                        aria-hidden="true"></span>Change Password</a></li>
                             <li role="none"><a href="#signout" id="user-logout-link" role="menuitem" data-com-logout><span class="menu-icon logout-icon"
-                                        aria-hidden="true"></span>Đăng xuất</a></li>
+                                        aria-hidden="true"></span>Log Out</a></li>
                         </ul>
                     </div>
                 </div>
@@ -151,22 +300,22 @@
                     <div class="page-heading">
                         <div>
                             <p class="eyebrow">OVERVIEW</p>
-                            <h1 id="dashboard-title">Chào mừng trở lại, Admin <span aria-hidden="true">👋</span></h1>
-                            <p class="page-subtitle">Dưới đây là tổng quan hoạt động của 9.5 AI CLUB trong thời gian gần đây.</p>
+                            <h1 id="dashboard-title">Welcome back, Admin <span aria-hidden="true">👋</span></h1>
+                            <p class="page-subtitle">Here is an overview of recent activity across 9.5 AI CLUB.</p>
                         </div>
                         <div class="dash-dropdown">
                             <button class="dash-dropdown-btn" id="dash-range-toggle" type="button" aria-haspopup="true" aria-expanded="false">
-                                <span class="select-cal-icon"></span> <span class="dash-btn-text">7 ngày qua</span> <span class="dash-chevron">⌄</span>
+                                <span class="select-cal-icon"></span> <span class="dash-btn-text">Last 7 days</span> <span class="dash-chevron">⌄</span>
                             </button>
                             <ul class="dash-dropdown-menu" id="dash-range-menu" role="menu">
-                                <li><button type="button" class="dash-dropdown-item is-selected" data-value="7d" role="menuitem">7 ngày qua</button></li>
-                                <li><button type="button" class="dash-dropdown-item" data-value="30d" role="menuitem">30 ngày qua</button></li>
-                                <li><button type="button" class="dash-dropdown-item" data-value="90d" role="menuitem">90 ngày qua</button></li>
+                                <li><button type="button" class="dash-dropdown-item is-selected" data-value="7d" role="menuitem">Last 7 days</button></li>
+                                <li><button type="button" class="dash-dropdown-item" data-value="30d" role="menuitem">Last 30 days</button></li>
+                                <li><button type="button" class="dash-dropdown-item" data-value="90d" role="menuitem">Last 90 days</button></li>
                             </ul>
                         </div>
                     </div>
 
-                    <!-- Panel Cần xử lý (Tài khoản chờ duyệt & Báo cáo vi phạm) -->
+                    <!-- Needs Attention Panel -->
                     <div class="dashboard-attention-grid" id="dashboard-attention-panel">
                         <a href="#users" class="attention-card" data-page-target="users">
                             <div class="attention-icon-wrap amber" aria-hidden="true">
@@ -178,7 +327,7 @@
                                 </svg>
                             </div>
                             <div class="attention-details">
-                                <p class="attention-title">Tài khoản chờ duyệt</p>
+                                <p class="attention-title">Pending Account Approvals</p>
                                 <p class="attention-count" id="attention-pending-count" data-dash-val>0</p>
                             </div>
                             <span class="attention-arrow">→</span>
@@ -191,57 +340,57 @@
                                 </svg>
                             </div>
                             <div class="attention-details">
-                                <p class="attention-title">Báo cáo vi phạm chờ xử lý</p>
+                                <p class="attention-title">Pending Community Reports</p>
                                 <p class="attention-count" id="attention-reports-count" data-dash-val>0</p>
                             </div>
                             <span class="attention-arrow">→</span>
                         </a>
                     </div>
 
-                    <!-- 4 Thẻ số liệu chính -->
+                    <!-- 4 Key Metric Cards -->
                     <div class="metric-grid">
                         <article class="metric-card">
                             <span class="metric-icon blue metric-users-icon"></span>
-                            <span class="metric-label">Tổng người dùng</span>
+                            <span class="metric-label">Total Users</span>
                             <strong id="metric-users-val" data-dash-val>...</strong>
-                            <small class="trend neutral" id="metric-users-trend"><span>Đang tải...</span></small>
+                            <small class="trend neutral" id="metric-users-trend"><span>Loading...</span></small>
                         </article>
                         <article class="metric-card">
                             <span class="metric-icon violet metric-courses-icon"></span>
-                            <span class="metric-label">Tổng khóa học</span>
+                            <span class="metric-label">Total Courses</span>
                             <strong id="metric-courses-val" data-dash-val>...</strong>
-                            <small class="trend neutral" id="metric-courses-trend"><span>Đang tải...</span></small>
+                            <small class="trend neutral" id="metric-courses-trend"><span>Loading...</span></small>
                         </article>
                         <article class="metric-card">
                             <span class="metric-icon cyan metric-pending-icon"></span>
-                            <span class="metric-label">Bài viết cộng đồng</span>
+                            <span class="metric-label">Community Posts</span>
                             <strong id="metric-posts-val" data-dash-val>...</strong>
-                            <small class="trend neutral" id="metric-posts-trend"><span>Đang tải...</span></small>
+                            <small class="trend neutral" id="metric-posts-trend"><span>Loading...</span></small>
                         </article>
                         <article class="metric-card">
                             <span class="metric-icon red metric-report-icon"></span>
-                            <span class="metric-label">Tài liệu thư viện</span>
+                            <span class="metric-label">Library Resources</span>
                             <strong id="metric-resources-val" data-dash-val>...</strong>
-                            <small class="trend neutral" id="metric-resources-trend"><span>Đang tải...</span></small>
+                            <small class="trend neutral" id="metric-resources-trend"><span>Loading...</span></small>
                         </article>
                     </div>
 
-                    <!-- Biểu đồ & Phân bố vai trò -->
+                    <!-- Activity Chart & Role Distribution -->
                     <div class="dashboard-charts">
                         <article class="panel chart-panel">
                             <div class="panel-heading">
                                 <div>
-                                    <h2 id="chart-title">Active người dùng</h2>
-                                    <p id="chart-subtitle">Số lượng người dùng hoạt động theo ngày</p>
+                                    <h2 id="chart-title">Active Users</h2>
+                                    <p id="chart-subtitle">Number of active users per day</p>
                                 </div>
                                 <div class="dash-dropdown">
                                     <button class="dash-dropdown-btn" id="dash-metric-toggle" type="button" aria-haspopup="true" aria-expanded="false">
-                                        <span class="dash-btn-text">Active người dùng</span> <span class="dash-chevron">⌄</span>
+                                        <span class="dash-btn-text">Active Users</span> <span class="dash-chevron">⌄</span>
                                     </button>
                                     <ul class="dash-dropdown-menu" id="dash-metric-menu" role="menu">
-                                        <li><button type="button" class="dash-dropdown-item is-selected" data-value="activeUsers" role="menuitem">Active người dùng</button></li>
-                                        <li><button type="button" class="dash-dropdown-item" data-value="newUsers" role="menuitem">Đăng ký mới</button></li>
-                                        <li><button type="button" class="dash-dropdown-item" data-value="contentActivity" role="menuitem">Hoạt động nội dung</button></li>
+                                        <li><button type="button" class="dash-dropdown-item is-selected" data-value="activeUsers" role="menuitem">Active Users</button></li>
+                                        <li><button type="button" class="dash-dropdown-item" data-value="newUsers" role="menuitem">New Registrations</button></li>
+                                        <li><button type="button" class="dash-dropdown-item" data-value="contentActivity" role="menuitem">Content Activity</button></li>
                                     </ul>
                                 </div>
                             </div>
@@ -251,7 +400,7 @@
                                 </div>
                                 <div class="chart-tooltip" id="chart-tooltip" role="tooltip" aria-hidden="true"></div>
                                 <svg viewBox="0 0 600 190" role="img" id="dashboard-svg-chart"
-                                    aria-label="Biểu đồ hoạt động theo thời gian">
+                                    aria-label="Activity chart over time">
                                     <defs>
                                         <linearGradient id="chart-fill" x1="0" x2="0" y1="0" y2="1">
                                             <stop offset="0" stop-color="#3b82f6" stop-opacity=".22" />
@@ -272,56 +421,56 @@
                         <article class="panel roles-panel">
                             <div class="panel-heading">
                                 <div>
-                                    <h2>Phân bố vai trò</h2>
-                                    <p>Tỷ lệ tài khoản theo vai trò trong hệ thống</p>
+                                    <h2>Role Distribution</h2>
+                                    <p>Account distribution by role across the platform</p>
                                 </div>
                             </div>
                             <div class="role-content">
                                 <div class="donut" id="dashboard-roles-donut">
-                                    <div><strong id="donut-total-users" data-dash-val>...</strong><span>Tổng người dùng</span></div>
+                                    <div><strong id="donut-total-users" data-dash-val>...</strong><span>Total Users</span></div>
                                 </div>
                                 <ul class="legend-list" id="donut-legend-list"></ul>
                             </div>
                         </article>
                     </div>
 
-                    <!-- Hoạt động gần đây -->
+                    <!-- Recent Activity -->
                     <article class="panel activity-panel">
                         <div class="panel-heading">
                             <div>
-                                <h2>Active gần đây</h2>
+                                <h2>Recent Activity</h2>
                             </div>
-                            <button type="button" class="button-link" id="dash-view-all-activity" style="background:none; border:none; color:var(--accent-bright,#2167e9); font-weight:600; cursor:pointer;">View tất cả <span>→</span></button>
+                            <button type="button" class="button-link" id="dash-view-all-activity" style="background:none; border:none; color:var(--accent-bright,#2167e9); font-weight:600; cursor:pointer;">View All <span>→</span></button>
                         </div>
                         <ul class="activity-list" id="dashboard-activity-list">
-                            <li style="justify-content:center; color:#94a3b8;">Đang tải hoạt động...</li>
+                            <li style="justify-content:center; color:#94a3b8;">Loading activity...</li>
                         </ul>
                     </article>
 
-                    <!-- Modal Xem tất cả hoạt động -->
+                    <!-- View All Activity Modal -->
                     <div class="activity-modal-overlay" id="activity-modal-overlay" aria-hidden="true">
                         <div class="activity-modal-container" role="dialog" aria-labelledby="activity-modal-title">
                             <header class="activity-modal-header">
-                                <h2 class="activity-modal-title" id="activity-modal-title">Dòng thời gian hoạt động hệ thống</h2>
-                                <button type="button" class="activity-modal-close" id="activity-modal-close" aria-label="Đóng">✕</button>
+                                <h2 class="activity-modal-title" id="activity-modal-title">System Activity Timeline</h2>
+                                <button type="button" class="activity-modal-close" id="activity-modal-close" aria-label="Close">✕</button>
                             </header>
                             <div class="activity-filter-bar">
-                                <button type="button" class="activity-filter-chip is-active" data-type="">Tất cả</button>
-                                <button type="button" class="activity-filter-chip" data-type="user_registered">Người dùng</button>
-                                <button type="button" class="activity-filter-chip" data-type="post_created">Bài viết</button>
-                                <button type="button" class="activity-filter-chip" data-type="comment_created">Bình luận</button>
-                                <button type="button" class="activity-filter-chip" data-type="course_created">Khóa học</button>
-                                <button type="button" class="activity-filter-chip" data-type="resource_uploaded">Tài liệu</button>
-                                <button type="button" class="activity-filter-chip" data-type="audit_log" style="font-weight: 700;">🛡️ Nhật ký quản trị</button>
+                                <button type="button" class="activity-filter-chip is-active" data-type="">All</button>
+                                <button type="button" class="activity-filter-chip" data-type="user_registered">Users</button>
+                                <button type="button" class="activity-filter-chip" data-type="post_created">Posts</button>
+                                <button type="button" class="activity-filter-chip" data-type="comment_created">Comments</button>
+                                <button type="button" class="activity-filter-chip" data-type="course_created">Courses</button>
+                                <button type="button" class="activity-filter-chip" data-type="resource_uploaded">Resources</button>
+                                <button type="button" class="activity-filter-chip" data-type="audit_log" style="font-weight: 700;">🛡️ Audit Log</button>
                             </div>
                             <div class="activity-modal-body" id="activity-modal-list">
-                                <div style="text-align:center; padding:30px; color:#94a3b8;">Đang tải hoạt động...</div>
+                                <div style="text-align:center; padding:30px; color:#94a3b8;">Loading activity...</div>
                             </div>
                             <footer class="activity-modal-footer">
-                                <span id="activity-page-indicator" style="font-size:13px; color:#64748b;">Trang 1 / 1</span>
+                                <span id="activity-page-indicator" style="font-size:13px; color:#64748b;">Page 1 / 1</span>
                                 <div class="activity-pagination">
-                                    <button type="button" id="activity-prev-page" disabled>Trước</button>
-                                    <button type="button" id="activity-next-page" disabled>Sau</button>
+                                    <button type="button" id="activity-prev-page" disabled>Previous</button>
+                                    <button type="button" id="activity-next-page" disabled>Next</button>
                                 </div>
                             </footer>
                         </div>
@@ -332,131 +481,134 @@
                     <div class="page-heading">
                         <div>
                             <p class="eyebrow">LEARNING MANAGEMENT</p>
-                            <h1 id="lms-title">Manage khóa học &amp; Bài giảng</h1>
-                            <p class="page-subtitle">Tạo và quản lý các khóa học, bài giảng, tài liệu học tập trên nền tảng (Dành riêng cho Owner, Admin và Staff).</p>
+                            <h1 id="lms-title">Courses &amp; Lectures Management</h1>
+                            <p class="page-subtitle">Create and manage courses, video lectures, and learning resources on the platform (Owner, Admin, and Staff only).</p>
                         </div>
-                        <button class="button-primary" id="lms-btn-open-create-course" type="button">＋ Thêm khóa học</button>
+                        <div style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap;">
+                            <button class="select-button" id="lms-btn-sync-courses" type="button" title="Sync all subjects from quizzes and presets into the database">🔄 Sync Subjects</button>
+                            <button class="button-primary" id="lms-btn-open-create-course" type="button">＋ Add Course</button>
+                        </div>
                     </div>
                     <article class="panel table-panel">
                         <div class="table-toolbar">
                             <div class="search-control"><span>⌕</span>
-                                <input id="lms-course-search" aria-label="Tìm khóa học" placeholder="Tìm kiếm theo mã môn hoặc tên khóa học...">
+                                <input id="lms-course-search" aria-label="Search courses" placeholder="Search by subject code or course name...">
                             </div>
-                            <span id="lms-course-count-badge" class="tag" style="background: rgba(29,78,216,0.08); color: var(--color-primary); font-weight: 600;">Đang tải...</span>
+                            <span id="lms-course-count-badge" class="tag" style="background: rgba(29,78,216,0.08); color: var(--color-primary); font-weight: 600;">Loading...</span>
                         </div>
                         <div class="table-scroll">
                             <table>
                                 <thead>
                                     <tr>
-                                        <th>Mã / Cover</th>
-                                        <th>Khóa học (Course Name)</th>
-                                        <th>Học kỳ (Term)</th>
-                                        <th>Số bài giảng</th>
-                                        <th>Trạng thái</th>
-                                        <th style="text-align: right;">Hành động</th>
+                                        <th>Code / Icon</th>
+                                        <th>Course Name</th>
+                                        <th>Term</th>
+                                        <th>Linked Content</th>
+                                        <th>Status</th>
+                                        <th style="text-align: right;">Actions</th>
                                     </tr>
                                 </thead>
                                 <tbody id="lms-course-tbody">
-                                    <tr><td colspan="6" style="text-align: center; padding: 24px;">Đang tải dữ liệu khóa học...</td></tr>
+                                    <tr><td colspan="6" style="text-align: center; padding: 24px;">Loading courses...</td></tr>
                                 </tbody>
                             </table>
                         </div>
                     </article>
 
-                    <!-- Lower Grid: Form Thêm/Sửa & Danh sách bài giảng -->
+                    <!-- Lower Grid: Lecture Editor Form & Lecture List -->
                     <div class="lms-lower-grid" style="grid-template-columns: 1.15fr 0.85fr; gap: 16px;">
-                        <!-- Cột Trái: Form Thêm / Sửa bài giảng -->
+                        <!-- Left Column: Add / Edit Lecture Form -->
                         <article class="panel editor-panel">
                             <div class="panel-heading">
                                 <div>
-                                    <h2 id="lms-editor-title">Thêm bài giảng mới</h2>
-                                    <p id="lms-editor-sub">Điền thông tin chương bài giảng, video và nội dung tổng quan</p>
+                                    <h2 id="lms-editor-title">Add New Lecture</h2>
+                                    <p id="lms-editor-sub">Enter chapter details, video source, and lecture overview</p>
                                 </div>
-                                <button type="button" id="lms-btn-reset-form" class="mini-select" style="cursor: pointer;">＋ Tạo mới</button>
+                                <button type="button" id="lms-btn-reset-form" class="mini-select" style="cursor: pointer;">＋ New</button>
                             </div>
                             <form class="lesson-form" id="lms-lecture-form" onsubmit="return false;">
                                 <input type="hidden" id="lms-lec-id" value="">
                                 
                                 <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px;">
-                                    <label>Khóa học
+                                    <label>Course
                                         <select id="lms-lec-course-select" required></select>
                                     </label>
-                                    <label>Thứ tự chương (Order)
+                                    <label>Chapter Order
                                         <input type="number" id="lms-lec-order" min="1" value="1" required>
                                     </label>
                                 </div>
 
-                                <label>Tên bài giảng / Tên chương
-                                    <input type="text" id="lms-lec-title" placeholder="VD: Computer Organization and Architecture: Number Systems" required>
+                                <label>Lecture / Chapter Title
+                                    <input type="text" id="lms-lec-title" placeholder="e.g., Computer Organization and Architecture: Number Systems" required>
                                 </label>
 
-                                <!-- KHU VỰC TẢI LÊN / CHỌN NGUỒN VIDEO BÀI GIẢNG -->
+                                <!-- Lecture Video Upload / Source Selector -->
                                 <div class="wide-field" style="margin-bottom: 8px;">
                                     <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; flex-wrap: wrap; gap: 6px;">
-                                        <label style="font-weight: 600; margin: 0; font-size: 13.5px; color: #1e293b;">Video bài giảng</label>
+                                        <label style="font-weight: 600; margin: 0; font-size: 13.5px; color: #1e293b;">Lecture Video</label>
                                         <div id="lms-duration-badge-container" style="display: flex; align-items: center; gap: 6px;">
-                                            <span style="font-size: 12px; color: #64748b;">Thời lượng:</span>
-                                            <input type="number" id="lms-lec-duration" min="1" value="15" style="width: 58px; padding: 2px 6px; font-size: 12px; font-weight: 600; border-radius: 6px; border: 1px solid #cbd5e1; text-align: center; color: var(--color-primary); background: #fff;" title="Thời lượng tính bằng phút (có thể tự do chỉnh sửa thủ công)">
-                                            <span style="font-size: 12px; color: #64748b;">phút</span>
+                                            <span style="font-size: 12px; color: #64748b;">Duration:</span>
+                                            <input type="number" id="lms-lec-duration" min="1" value="15" style="width: 58px; padding: 2px 6px; font-size: 12px; font-weight: 600; border-radius: 6px; border: 1px solid #cbd5e1; text-align: center; color: var(--color-primary); background: #fff;" title="Duration in minutes (editable manually)">
+                                            <span style="font-size: 12px; color: #64748b;">min</span>
                                             <span id="lms-duration-auto-badge" style="background: #f1f5f9; color: #64748b; font-weight: 600; font-size: 11px; padding: 3px 8px; border-radius: 6px; display: inline-flex; align-items: center; gap: 4px; border: 1px solid #e2e8f0; transition: all .2s ease;">
-                                                <span>⏱️</span> <span id="lms-duration-text">Tự động nhận diện khi có video</span>
+                                                <span>⏱️</span> <span id="lms-duration-text">Auto-detected when video is added</span>
                                             </span>
                                         </div>
                                     </div>
 
-                                    <!-- Segmented Control Chọn 3 Nguồn Video -->
-                                    <div class="lms-source-segmented" role="tablist" aria-label="Nguồn video bài giảng">
+                                    <!-- Segmented Control for 3 Video Sources -->
+                                    <div class="lms-source-segmented" role="tablist" aria-label="Lecture video source">
                                         <button type="button" class="lms-source-tab-btn is-active" id="lms-tab-source-file" data-source="file" role="tab" aria-selected="true">
-                                            <span>📤 Tải file lên</span>
+                                            <span>📤 Upload File</span>
                                         </button>
                                         <button type="button" class="lms-source-tab-btn" id="lms-tab-source-local" data-source="local" role="tab" aria-selected="false">
-                                            <span>📁 File có sẵn</span>
+                                            <span>📁 Existing File</span>
                                         </button>
                                         <button type="button" class="lms-source-tab-btn" id="lms-tab-source-youtube" data-source="youtube" role="tab" aria-selected="false">
-                                            <span>▶ Link YouTube</span>
+                                            <span>▶ YouTube Link</span>
                                         </button>
                                     </div>
                                     
-                                    <!-- TAB 1: Tải lên video từ máy tính -->
+                                    <!-- TAB 1: Upload video from computer -->
                                     <div id="lms-source-panel-file" class="lms-source-panel">
                                         <div id="lms-video-upload-area" style="border: 2px dashed #93c5fd; border-radius: 12px; background: rgba(59,130,246,0.03); padding: 18px 14px; text-align: center; cursor: pointer; transition: all .2s ease; position: relative;">
                                             <input type="file" id="lms-video-file-input" accept="video/mp4,video/webm,video/quicktime,video/x-matroska" style="display: none;">
                                             
-                                            <!-- State 1: Chưa chọn video -->
+                                            <!-- State 1: No video selected -->
                                             <div id="lms-video-upload-empty" style="display: flex; flex-direction: column; align-items: center; gap: 6px;">
                                                 <div style="width: 44px; height: 44px; border-radius: 50%; background: #eff6ff; display: flex; align-items: center; justify-content: center; font-size: 22px;">📁</div>
-                                                <strong style="color: var(--color-primary); font-size: 14px;">Bấm để Tải lên Video từ máy tính</strong>
-                                                <small style="color: #64748b; font-size: 12px;">Hỗ trợ tệp MP4, WEBM, MOV (Tự động tính thời lượng video)</small>
+                                                <strong style="color: var(--color-primary); font-size: 14px;">Click to Upload Video from Computer</strong>
+                                                <small style="color: #64748b; font-size: 12px;">Supports MP4, WEBM, MOV (automatically detects duration)</small>
                                             </div>
 
-                                            <!-- State 2: Đã có video được chọn / gán -->
+                                            <!-- State 2: Video selected -->
                                             <div id="lms-video-upload-selected" style="display: none; flex-direction: column; gap: 10px; background: #fff; padding: 12px 14px; border-radius: 8px; border: 1px solid #bfdbfe; box-shadow: 0 2px 6px rgba(0,0,0,0.04);">
                                                 <div style="display: flex; align-items: center; justify-content: space-between; width: 100%;">
                                                     <div style="display: flex; align-items: center; gap: 10px; text-align: left; overflow: hidden;">
                                                         <span style="font-size: 24px; flex-shrink: 0;">🎬</span>
                                                         <div style="overflow: hidden;">
-                                                            <strong id="lms-video-display-name" style="font-size: 13px; color: #0f172a; display: block; text-overflow: ellipsis; white-space: nowrap; overflow: hidden;">Tên_video.mp4</strong>
+                                                            <strong id="lms-video-display-name" style="font-size: 13px; color: #0f172a; display: block; text-overflow: ellipsis; white-space: nowrap; overflow: hidden;">lecture_video.mp4</strong>
                                                             <div style="font-size: 11px; color: #64748b; display: flex; gap: 8px; margin-top: 2px;">
                                                                 <span id="lms-video-display-size">0 MB</span>
                                                                 <span>•</span>
-                                                                <span id="lms-video-display-dur" style="color: var(--color-primary); font-weight: 600;">15 phút</span>
-                                                                <span class="tag" style="background: #ecfdf5; color: #10b981; font-weight: 600; font-size: 10px; padding: 1px 6px;">✓ Đã sẵn sàng</span>
+                                                                <span id="lms-video-display-dur" style="color: var(--color-primary); font-weight: 600;">15 min</span>
+                                                                <span class="tag" style="background: #ecfdf5; color: #10b981; font-weight: 600; font-size: 10px; padding: 1px 6px;">✓ Ready</span>
                                                             </div>
                                                         </div>
                                                     </div>
                                                     <div style="display: flex; gap: 6px; flex-shrink: 0; margin-left: 10px;">
-                                                        <button type="button" id="lms-btn-change-video" class="mini-select" style="font-size: 12px; cursor: pointer;">Đổi video</button>
-                                                        <button type="button" id="lms-btn-remove-video" class="mini-select" style="font-size: 12px; color: #ef4444; border-color: rgba(239,68,68,0.2); cursor: pointer;">✕ Xóa</button>
+                                                        <button type="button" id="lms-btn-change-video" class="mini-select" style="font-size: 12px; cursor: pointer;">Change video</button>
+                                                        <button type="button" id="lms-btn-remove-video" class="mini-select" style="font-size: 12px; color: #ef4444; border-color: rgba(239,68,68,0.2); cursor: pointer;">✕ Remove</button>
                                                     </div>
                                                 </div>
-                                                <!-- Video preview để admin xem trước -->
+                                                <!-- Video preview -->
                                                 <video id="lms-video-preview" controls preload="metadata" style="display: none; width: 100%; max-height: 220px; border-radius: 6px; background: #000;"></video>
                                             </div>
 
-                                            <!-- Thanh tiến trình Upload -->
+                                            <!-- Upload progress bar -->
                                             <div id="lms-video-upload-progress" style="display: none; margin-top: 10px;">
                                                 <div style="display: flex; justify-content: space-between; font-size: 12px; font-weight: 600; margin-bottom: 4px;">
-                                                    <span style="color: var(--color-primary);">Đang tải lên video lên thư mục hệ thống...</span>
+                                                    <span style="color: var(--color-primary);">Uploading video to server storage...</span>
                                                     <span id="lms-upload-percent-text">0%</span>
                                                 </div>
                                                 <div style="width: 100%; height: 6px; background: #e2e8f0; border-radius: 99px; overflow: hidden;">
@@ -466,105 +618,105 @@
                                         </div>
                                     </div>
 
-                                    <!-- TAB 2: Chọn video có sẵn trong document/Lectures -->
+                                    <!-- TAB 2: Select existing video from document/Lectures -->
                                     <div id="lms-source-panel-local" class="lms-source-panel" style="display: none;">
                                         <div style="display: flex; flex-direction: column; gap: 8px; font-size: 12px; background: #f8fafc; padding: 10px 12px; border-radius: 8px; border: 1px solid #e2e8f0;">
-                                            <label style="color: #475569; font-weight: 600;">📁 Chọn tệp video đã quét trong thư mục document/Lectures/:</label>
+                                            <label style="color: #475569; font-weight: 600;">📁 Select a scanned video file from document/Lectures/:</label>
                                             <select id="lms-lec-video-detected" style="width: 100%; padding: 6px 10px; font-size: 12px; border-radius: 6px; border: 1px solid #cbd5e1; background: #fff;">
-                                                <option value="">-- Quét thư mục document/Lectures --</option>
+                                                <option value="">-- Scan document/Lectures folder --</option>
                                             </select>
                                         </div>
                                     </div>
 
-                                    <!-- TAB 3: Dán link video YouTube -->
+                                    <!-- TAB 3: Paste YouTube video link -->
                                     <div id="lms-source-panel-youtube" class="lms-source-panel" style="display: none;">
                                         <div class="lms-yt-panel">
                                             <div style="display: flex; flex-direction: column; gap: 6px;">
-                                                <label for="lms-lec-youtube-url" style="font-size: 12px; font-weight: 600; color: #475569;">Dán đường link YouTube của bài giảng:</label>
+                                                <label for="lms-lec-youtube-url" style="font-size: 12px; font-weight: 600; color: #475569;">Paste the YouTube URL for this lecture:</label>
                                                 <div class="lms-yt-input-row">
-                                                    <input type="text" id="lms-lec-youtube-url" class="lms-yt-input" placeholder="https://www.youtube.com/watch?v=... hoặc https://youtu.be/..." autocomplete="off">
-                                                    <button type="button" id="lms-btn-check-youtube" class="mini-select" style="padding: 8px 12px; font-size: 12px; font-weight: 600; cursor: pointer; flex-shrink: 0;">🔍 Kiểm tra</button>
+                                                    <input type="text" id="lms-lec-youtube-url" class="lms-yt-input" placeholder="https://www.youtube.com/watch?v=... or https://youtu.be/..." autocomplete="off">
+                                                    <button type="button" id="lms-btn-check-youtube" class="mini-select" style="padding: 8px 12px; font-size: 12px; font-weight: 600; cursor: pointer; flex-shrink: 0;">🔍 Check</button>
                                                 </div>
                                             </div>
 
-                                            <!-- Trạng thái kiểm tra link (spinner / kết quả / lỗi) -->
+                                            <!-- Link check status -->
                                             <div id="lms-yt-status-container" class="lms-yt-status-badge"></div>
 
-                                            <!-- Khung thông tin Video Preview -->
+                                            <!-- Video Preview Card -->
                                             <div id="lms-yt-preview-card" class="lms-yt-preview-card" style="display: none;">
                                                 <div class="lms-yt-preview-thumb-wrap">
-                                                    <img id="lms-yt-preview-thumb" src="" alt="Thumbnail bài giảng">
+                                                    <img id="lms-yt-preview-thumb" src="" alt="Lecture thumbnail">
                                                 </div>
                                                 <div class="lms-yt-preview-meta">
                                                     <div>
-                                                        <h4 id="lms-yt-preview-title" class="lms-yt-preview-title">Tiêu đề video YouTube</h4>
-                                                        <div id="lms-yt-preview-author" class="lms-yt-preview-author">Kênh: --</div>
+                                                        <h4 id="lms-yt-preview-title" class="lms-yt-preview-title">YouTube Video Title</h4>
+                                                        <div id="lms-yt-preview-author" class="lms-yt-preview-author">Channel: --</div>
                                                     </div>
                                                     <div class="lms-yt-preview-actions">
-                                                        <button type="button" id="lms-btn-apply-yt-title" class="mini-select" style="font-size: 11px; padding: 3px 8px; color: var(--color-primary); cursor: pointer;" title="Điền tiêu đề này vào ô Tên bài giảng ở trên">📝 Dùng làm tên bài giảng</button>
-                                                        <a id="lms-yt-preview-link" href="#" target="_blank" rel="noopener noreferrer" style="font-size: 11px; color: #64748b; text-decoration: underline;">Mở trên YouTube ↗</a>
+                                                        <button type="button" id="lms-btn-apply-yt-title" class="mini-select" style="font-size: 11px; padding: 3px 8px; color: var(--color-primary); cursor: pointer;" title="Use this title as the Lecture Title above">📝 Use as lecture title</button>
+                                                        <a id="lms-yt-preview-link" href="#" target="_blank" rel="noopener noreferrer" style="font-size: 11px; color: #64748b; text-decoration: underline;">Open on YouTube ↗</a>
                                                     </div>
                                                 </div>
                                             </div>
                                         </div>
                                     </div>
 
-                                    <!-- Hidden input lưu nguồn video và URL video thực tế -->
+                                    <!-- Hidden inputs for video source and URL -->
                                     <input type="hidden" id="lms-lec-video-source" value="file">
                                     <input type="hidden" id="lms-lec-video-url" value="">
                                     <input type="hidden" id="lms-lec-youtube-id" value="">
                                 </div>
 
-                                <label class="wide-field">Mô tả ngắn (Short Description)
-                                    <textarea id="lms-lec-desc" rows="2" placeholder="Tóm tắt ngắn gọn nội dung bài học..."></textarea>
+                                <label class="wide-field">Short Description
+                                    <textarea id="lms-lec-desc" rows="2" placeholder="Briefly summarize this lecture..."></textarea>
                                 </label>
 
-                                <label class="wide-field">Điểm cốt lõi cần nhớ (Key takeaways - Mỗi ý một dòng)
-                                    <textarea id="lms-lec-takeaways" rows="3" placeholder="Hệ thống số theo vị trí: Cơ số r, trọng số r^i&#10;Quy tắc chuyển đổi cơ số: chia lặp và nhân lặp&#10;Hệ Hexadecimal: gom nhóm 4-bit (Nibble)"></textarea>
+                                <label class="wide-field">Key Takeaways (One item per line)
+                                    <textarea id="lms-lec-takeaways" rows="3" placeholder="Positional number systems: radix r, positional weight r^i&#10;Base conversion rules: repeated division and multiplication&#10;Hexadecimal notation: 4-bit grouping (Nibble)"></textarea>
                                 </label>
 
                                 <div class="wide-field" style="margin-top: 6px;">
                                     <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px;">
-                                        <label style="font-weight: 600; margin: 0;">Nội dung tổng quan (Overview - Hỗ trợ Feynman &amp; KaTeX)</label>
+                                        <label style="font-weight: 600; margin: 0;">Overview Content (Supports Feynman &amp; KaTeX)</label>
                                         <div style="display: flex; gap: 6px;">
-                                            <button type="button" id="lms-btn-feynman-template" class="mini-select" style="background: rgba(29,78,216,0.1); color: var(--color-primary); font-weight: 600; border-color: rgba(29,78,216,0.2); cursor: pointer;">⚡ Chèn mẫu Feynman</button>
-                                            <button type="button" id="lms-btn-preview-overview" class="mini-select" style="cursor: pointer;">👁️ Xem trước KaTeX</button>
+                                            <button type="button" id="lms-btn-feynman-template" class="mini-select" style="background: rgba(29,78,216,0.1); color: var(--color-primary); font-weight: 600; border-color: rgba(29,78,216,0.2); cursor: pointer;">⚡ Insert Feynman Template</button>
+                                            <button type="button" id="lms-btn-preview-overview" class="mini-select" style="cursor: pointer;">👁️ Preview KaTeX</button>
                                         </div>
                                     </div>
-                                    <textarea id="lms-lec-overview" rows="8" placeholder="Soạn nội dung chi tiết bài giảng, công thức toán dạng $x^2$, $$\dots$$ hoặc dán mã HTML/Feynman..." style="font-family: monospace; font-size: 13px;"></textarea>
+                                    <textarea id="lms-lec-overview" rows="8" placeholder="Write detailed lecture notes, math formulas using $x^2$, $$\dots$$, or paste HTML/Feynman markup..." style="font-family: monospace; font-size: 13px;"></textarea>
                                     <div id="lms-lec-overview-preview" class="panel" style="display: none; margin-top: 8px; padding: 14px; background: #fff; max-height: 400px; overflow-y: auto;"></div>
                                 </div>
 
                                 <div class="wide-field" style="margin-top: 6px;">
-                                    <label style="font-weight: 600; margin-bottom: 6px;">Tài liệu đính kèm (Resources)</label>
+                                    <label style="font-weight: 600; margin-bottom: 6px;">Attached Resources</label>
                                     <div id="lms-lec-resources-container">
-                                        <!-- Danh sách resources động -->
+                                        <!-- Dynamic resources list -->
                                     </div>
-                                    <button type="button" id="lms-btn-add-resource" class="mini-select" style="margin-top: 6px; cursor: pointer;">＋ Thêm tệp tài liệu (PDF, Slide, ZIP)</button>
+                                    <button type="button" id="lms-btn-add-resource" class="mini-select" style="margin-top: 6px; cursor: pointer;">＋ Add Resource File (PDF, Slides, ZIP)</button>
                                 </div>
 
                                 <div style="display: flex; gap: 10px; margin-top: 14px;">
-                                    <button class="button-primary" id="lms-btn-save-lecture" type="button" style="flex: 1;">💾 Lưu bài giảng</button>
-                                    <button class="select-button" id="lms-btn-cancel-edit" type="button" style="display: none;">Hủy sửa</button>
+                                    <button class="button-primary" id="lms-btn-save-lecture" type="button" style="flex: 1;">💾 Save Lecture</button>
+                                    <button class="select-button" id="lms-btn-cancel-edit" type="button" style="display: none;">Cancel Edit</button>
                                 </div>
                             </form>
                         </article>
 
-                        <!-- Cột Phải: Danh sách bài giảng của khóa học được chọn -->
+                        <!-- Right Column: Lecture List for Selected Course -->
                         <article class="panel lesson-panel">
                             <div class="panel-heading">
                                 <div>
-                                    <h2>Danh sách bài giảng</h2>
-                                    <p id="lms-current-course-label">Đang xem: CEA201</p>
+                                    <h2>Lecture List</h2>
+                                    <p id="lms-current-course-label">Viewing: CEA201</p>
                                 </div>
-                                <button class="button-primary small" id="lms-btn-new-lecture-for-course" type="button">＋ Thêm bài giảng</button>
+                                <button class="button-primary small" id="lms-btn-new-lecture-for-course" type="button">＋ Add Lecture</button>
                             </div>
                             <div style="margin-bottom: 12px;">
-                                <label style="font-size: 12px; font-weight: 600; color: var(--color-text-muted);">Chọn môn học để xem:</label>
+                                <label style="font-size: 12px; font-weight: 600; color: var(--color-text-muted);">Select course to view:</label>
                                 <select id="lms-course-filter-select" style="width: 100%; padding: 8px 12px; border-radius: 8px; border: 1px solid rgba(0,0,0,0.12); margin-top: 4px;"></select>
                             </div>
                             <ol class="lesson-list" id="lms-lecture-list">
-                                <!-- Render từ js/admin-lms.js -->
+                                <!-- Rendered by js/admin-lms.js -->
                             </ol>
                         </article>
                     </div>
@@ -576,83 +728,83 @@
                         <div>
                             <p class="eyebrow">COMMUNITY SAFETY</p>
                             <h1 id="community-title">Community Moderation</h1>
-                            <p class="page-subtitle">Xem và xử lý các báo cáo vi phạm nội dung (Bài viết, Bình luận, Thảo luận) từ cộng đồng.</p>
+                            <p class="page-subtitle">Review and resolve reported community content (Posts, Comments, Discussions, and Replies).</p>
                         </div>
                     </div>
-                    <!-- Hàng Tabs trạng thái và Bộ lọc loại đối tượng -->
+                    <!-- Status Tabs & Content Type Filter -->
                     <div class="mod-tabs-row">
                         <div class="mod-tabs-group" role="tablist">
                             <button class="mod-tab-btn is-active" type="button" data-mod-status="open" role="tab" aria-selected="true">
-                                Chờ xử lý <span id="mod-badge-open" class="mod-tab-count">0</span>
+                                Pending <span id="mod-badge-open" class="mod-tab-count">0</span>
                             </button>
                             <button class="mod-tab-btn" type="button" data-mod-status="actioned" role="tab" aria-selected="false">
-                                Đã xử lý (Đã ẩn) <span id="mod-badge-actioned" class="mod-tab-count">0</span>
+                                Resolved (Hidden) <span id="mod-badge-actioned" class="mod-tab-count">0</span>
                             </button>
                             <button class="mod-tab-btn" type="button" data-mod-status="dismissed" role="tab" aria-selected="false">
-                                Đã bỏ qua <span id="mod-badge-dismissed" class="mod-tab-count">0</span>
+                                Dismissed <span id="mod-badge-dismissed" class="mod-tab-count">0</span>
                             </button>
                             <button class="mod-tab-btn" type="button" data-mod-status="" role="tab" aria-selected="false">
-                                Tất cả
+                                All
                             </button>
                         </div>
 
                         <div class="mod-filter-bar">
-                            <select id="mod-type-select" class="mod-select" aria-label="Lọc theo loại nội dung">
-                                <option value="">Tất cả loại nội dung</option>
-                                <option value="post">Bài viết (Post)</option>
-                                <option value="comment">Bình luận (Comment)</option>
-                                <option value="discussion">Thảo luận (Discussion)</option>
-                                <option value="reply">Câu trả lời (Reply)</option>
+                            <select id="mod-type-select" class="mod-select" aria-label="Filter by content type">
+                                <option value="">All content types</option>
+                                <option value="post">Post</option>
+                                <option value="comment">Comment</option>
+                                <option value="discussion">Discussion</option>
+                                <option value="reply">Reply</option>
                             </select>
                         </div>
                     </div>
 
-                    <!-- Bảng dữ liệu báo cáo vi phạm -->
+                    <!-- Moderation Reports Table -->
                     <article class="panel moderation-panel">
                         <div class="panel-heading">
                             <div>
-                                <h2>Danh sách báo cáo</h2>
-                                <p>Nội dung được thành viên gắn cờ cảnh báo</p>
+                                <h2>Reported Content</h2>
+                                <p>Items flagged by community members for review</p>
                             </div>
                         </div>
 
-                        <!-- Trạng thái Đang nạp -->
+                        <!-- Loading State -->
                         <div id="moderation-loading-state" class="mod-loading-state" style="display: none;">
                             <div class="mod-empty-icon">⏳</div>
-                            <p>Đang tải danh sách báo cáo vi phạm...</p>
+                            <p>Loading moderation reports...</p>
                         </div>
 
-                        <!-- Trạng thái Trống -->
+                        <!-- Empty State -->
                         <div id="moderation-empty-state" class="mod-empty-state" style="display: none;">
                             <div class="mod-empty-icon">✨</div>
-                            <h3>Không có báo cáo nào trong mục này</h3>
-                            <p>Cộng đồng hiện tại đang an toàn và tuân thủ tốt các tiêu chuẩn.</p>
+                            <h3>No reports in this category</h3>
+                            <p>The community is currently safe and following all guidelines.</p>
                         </div>
 
-                        <!-- Bảng chính -->
+                        <!-- Main Table -->
                         <div class="table-scroll" id="moderation-table-wrapper">
                             <table>
                                 <thead>
                                     <tr>
-                                        <th>Loại &amp; Nội dung</th>
-                                        <th>Tác giả</th>
-                                        <th>Người báo cáo</th>
-                                        <th>Lý do vi phạm</th>
-                                        <th>Trạng thái</th>
-                                        <th>Thao tác</th>
+                                        <th>Type &amp; Content</th>
+                                        <th>Author</th>
+                                        <th>Reporter</th>
+                                        <th>Reason</th>
+                                        <th>Status</th>
+                                        <th>Actions</th>
                                     </tr>
                                 </thead>
                                 <tbody id="moderation-table-body">
-                                    <!-- Render động từ js/admin-moderation.js -->
+                                    <!-- Rendered dynamically by js/admin-moderation.js -->
                                 </tbody>
                             </table>
                         </div>
 
                         <div class="table-footer">
-                            <span id="mod-page-info">Trang 1 / 1 (0 báo cáo)</span>
+                            <span id="mod-page-info">Page 1 / 1 (0 reports)</span>
                             <div class="pagination">
-                                <button type="button" id="mod-prev-btn" aria-label="Trang trước" disabled>‹</button>
-                                <button type="button" id="mod-next-btn" aria-label="Trang sau" disabled>›</button>
+                                <button type="button" id="mod-prev-btn" aria-label="Previous page" disabled>‹</button>
+                                <button type="button" id="mod-next-btn" aria-label="Next page" disabled>›</button>
                             </div>
                         </div>
                     </article>
@@ -669,7 +821,7 @@
                     </div>
                     <article class="panel users-panel">
                         <div class="table-toolbar">
-                            <div class="search-control"><span>⌕</span><input aria-label="Search users"
+                            <div class="search-control"><span>⌕</span><input id="admin-users-search" aria-label="Search users"
                                     placeholder="Search users..."></div><div class="custom-global-filter" style="position: relative; display: inline-block; min-width: 140px; user-select: none;">
     <div class="cg-trigger" style="display: flex; align-items: center; justify-content: space-between; height: 38px; padding: 0 12px; border: 1px solid #dce8f7; border-radius: 7px; background: rgba(255, 255, 255, 0.58); color: #334e71; font-weight: 500; font-size: 12px; cursor: pointer; transition: 0.2s; box-shadow: 0 2px 5px rgba(0,0,0,0.02);">
         <span id="cg-display">All roles</span>
@@ -680,6 +832,7 @@
         <div class="cg-opt" data-value="owner" style="padding: 8px 12px; border-radius: 6px; cursor: pointer; font-weight: 500; font-size: 12px; color: #334e71; transition: 0.2s; white-space: nowrap;">Owner</div>
         <div class="cg-opt" data-value="admin" style="padding: 8px 12px; border-radius: 6px; cursor: pointer; font-weight: 500; font-size: 12px; color: #334e71; transition: 0.2s; white-space: nowrap;">Admin</div>
         <div class="cg-opt" data-value="staff" style="padding: 8px 12px; border-radius: 6px; cursor: pointer; font-weight: 500; font-size: 12px; color: #334e71; transition: 0.2s; white-space: nowrap;">Staff</div>
+        <div class="cg-opt" data-value="developer" style="padding: 8px 12px; border-radius: 6px; cursor: pointer; font-weight: 500; font-size: 12px; color: #334e71; transition: 0.2s; white-space: nowrap;">Developer</div>
         <div class="cg-opt" data-value="member" style="padding: 8px 12px; border-radius: 6px; cursor: pointer; font-weight: 500; font-size: 12px; color: #334e71; transition: 0.2s; white-space: nowrap;">Member</div>
     </div>
 </div>
@@ -737,28 +890,28 @@
                     </div>
                 </section>
 
-                                <section class="admin-page" id="page-settings" data-page-panel="settings"
+                <section class="admin-page" id="page-settings" data-page-panel="settings"
                     aria-labelledby="settings-title" hidden>
                     <div class="page-heading">
                         <div>
-                            <p class="eyebrow">CẤU HÌNH HỆ THỐNG</p>
-                            <h1 id="settings-title">Cài đặt hệ thống</h1>
-                            <p class="page-subtitle">Quản lý thông tin thương hiệu, giao diện mặc định, dịch vụ email và chính sách bảo mật toàn website.</p>
+                            <p class="eyebrow">SYSTEM CONFIGURATION</p>
+                            <h1 id="settings-title">System Settings</h1>
+                            <p class="page-subtitle">Manage site branding, default appearance, email service, and platform security policies.</p>
                         </div>
                     </div>
 
-                    <!-- Banner Chỉ đọc cho vai trò Admin -->
+                    <!-- Read-only Banner for Admin Role -->
                     <div class="settings-readonly-banner" id="settings-readonly-banner" style="display: none;" role="status">
                         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                             <circle cx="12" cy="12" r="10"/>
                             <line x1="12" y1="16" x2="12" y2="12"/>
                             <line x1="12" y1="8" x2="12.01" y2="8"/>
                         </svg>
-                        <span><strong>Chế độ Chỉ đọc:</strong> Bạn đang đăng nhập với vai trò Quản trị viên (Admin). Chỉ Chủ sở hữu (Owner) mới có quyền chỉnh sửa và lưu các thiết lập hệ thống.</span>
+                        <span><strong>Read-Only Mode:</strong> You are signed in as an Administrator (Admin). Only Owners can edit and save system settings.</span>
                     </div>
 
                     <!-- Sub-tabs ARIA Tablist -->
-                    <nav class="settings-tabs" role="tablist" aria-label="Nhóm cài đặt">
+                    <nav class="settings-tabs" role="tablist" aria-label="Settings sections">
                         <button type="button" class="settings-tab-btn is-active selected" role="tab" id="tab-btn-general"
                             aria-selected="true" aria-controls="panel-general" data-subtab="general">
                             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
@@ -766,7 +919,7 @@
                                 <line x1="12" y1="16" x2="12" y2="12"/>
                                 <line x1="12" y1="8" x2="12.01" y2="8"/>
                             </svg>
-                            <span>Thông tin chung</span>
+                            <span>General</span>
                         </button>
                         <button type="button" class="settings-tab-btn" role="tab" id="tab-btn-appearance"
                             aria-selected="false" aria-controls="panel-appearance" data-subtab="appearance">
@@ -777,7 +930,7 @@
                                 <circle cx="6.5" cy="12.5" r=".5" fill="currentColor"/>
                                 <path d="M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10c.926 0 1.648-.746 1.648-1.688 0-.437-.18-.835-.437-1.125-.29-.289-.438-.652-.438-1.125a1.64 1.64 0 0 1 1.668-1.668h1.996c3.051 0 5.563-2.512 5.563-5.563C22 6.5 17.5 2 12 2z"/>
                             </svg>
-                            <span>Giao diện</span>
+                            <span>Appearance</span>
                         </button>
                         <button type="button" class="settings-tab-btn" role="tab" id="tab-btn-email"
                             aria-selected="false" aria-controls="panel-email" data-subtab="email">
@@ -792,77 +945,77 @@
                             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                                 <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
                             </svg>
-                            <span>Bảo mật</span>
+                            <span>Security</span>
                         </button>
                     </nav>
 
                     <form class="settings-panel" id="form-settings" onsubmit="return false;">
-                        <!-- TAB 1: THÔNG TIN CHUNG (GENERAL) -->
+                        <!-- TAB 1: GENERAL -->
                         <div class="settings-tab-panel" id="panel-general" data-subpanel="general" role="tabpanel" aria-labelledby="tab-btn-general">
-                            <h2 class="settings-section-title">Thông tin Website & Nhận diện thương hiệu</h2>
-                            <p class="settings-section-subtitle">Tên website và mô tả được hiển thị trên thanh tiêu đề trình duyệt, công cụ tìm kiếm và thẻ chia sẻ mạng xã hội.</p>
+                            <h2 class="settings-section-title">Website Info &amp; Brand Identity</h2>
+                            <p class="settings-section-subtitle">Website name and tagline displayed in browser titles, search engines, and social previews.</p>
 
                             <div class="settings-field">
                                 <label class="settings-field-label" for="setting-website-name">
-                                    <span>Tên website <span style="color: #ef4444;">*</span></span>
-                                    <span class="settings-field-hint">Tối đa 60 ký tự</span>
+                                    <span>Website Name <span style="color: #ef4444;">*</span></span>
+                                    <span class="settings-field-hint">Max 60 characters</span>
                                 </label>
-                                <input type="text" id="setting-website-name" class="settings-input" maxlength="60" placeholder="VD: 9.5 AI CLUB" required>
+                                <input type="text" id="setting-website-name" class="settings-input" maxlength="60" placeholder="e.g., 9.5 AI CLUB" required>
                             </div>
 
                             <div class="settings-field">
                                 <label class="settings-field-label" for="setting-short-description">
-                                    <span>Mô tả ngắn (Tagline)</span>
-                                    <span class="settings-field-hint">Tối đa 160 ký tự</span>
+                                    <span>Short Description (Tagline)</span>
+                                    <span class="settings-field-hint">Max 160 characters</span>
                                 </label>
-                                <textarea id="setting-short-description" class="settings-textarea" maxlength="160" placeholder="Mô tả tóm tắt về sứ mệnh hoặc nội dung của website..."></textarea>
+                                <textarea id="setting-short-description" class="settings-textarea" maxlength="160" placeholder="Brief summary of the platform's mission and focus..."></textarea>
                             </div>
 
                             <div class="branding-grid">
-                                <!-- Card Logo -->
+                                <!-- Logo Card -->
                                 <div class="branding-card">
                                     <div class="branding-card-header">
-                                        <h3 class="branding-card-title">Logo Website</h3>
-                                        <span class="branding-badge">Tối đa 256×256</span>
+                                        <h3 class="branding-card-title">Website Logo</h3>
+                                        <span class="branding-badge">Max 256×256</span>
                                     </div>
                                     <div class="branding-content">
                                         <div class="branding-preview-wrap">
-                                            <img id="logo-preview-img" class="branding-preview-img" src="/assets/icon/cool_book_128.png" alt="Logo 9.5 AI CLUB">
+                                            <img id="logo-preview-img" class="branding-preview-img" src="/assets/icon/cool_book_128.png" alt="9.5 AI CLUB Logo">
                                         </div>
                                         <div class="branding-actions">
                                             <div class="branding-btn-row">
                                                 <button type="button" class="btn-branding-upload" id="btn-upload-logo">
                                                     <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
-                                                    <span>Tải ảnh lên...</span>
+                                                    <span>Upload image...</span>
                                                 </button>
-                                                <button type="button" class="btn-branding-reset" id="btn-reset-logo">Mặc định</button>
+                                                <button type="button" class="btn-branding-reset" id="btn-reset-logo">Reset</button>
                                                 <input type="file" id="file-input-logo" accept="image/png,image/jpeg,image/webp" hidden>
                                             </div>
-                                            <p class="branding-info-text">PNG, JPG, WEBP &le; 1MB. Tự động thu nhỏ và nén an toàn.</p>
+                                            <p class="branding-info-text">PNG, JPG, WEBP &le; 1MB. Automatically resized and compressed safely.</p>
                                         </div>
                                     </div>
                                 </div>
 
-                                <!-- Card Favicon -->
+                                <!-- Favicon Card -->
                                 <div class="branding-card">
                                     <div class="branding-card-header">
-                                        <h3 class="branding-card-title">Favicon (Biểu tượng Tab)</h3>
-                                        <span class="branding-badge">Khuyên dùng 32×32</span>
+                                        <h3 class="branding-card-title">Favicon (Browser Tab Icon)</h3>
+                                        <span class="branding-badge">Recommended 32×32</span>
                                     </div>
                                     <div class="branding-content">
                                         <div class="branding-preview-wrap">
-                                            <img id="favicon-preview-img" class="branding-preview-img" src="/assets/icon/favicon-32.png" alt="Favicon 9.5 AI CLUB">
+                                            <img id="favicon-preview-img" class="branding-preview-img" src="/assets/icon/favicon-32.png" alt="9.5 AI CLUB Favicon">
                                         </div>
                                         <div class="branding-actions">
                                             <div class="branding-btn-row">
                                                 <button type="button" class="btn-branding-upload" id="btn-upload-favicon">
                                                     <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
-                                                    <span>Tải ảnh lên...</span>
+                                                    <span>Upload image...</span>
                                                 </button>
-                                                <button type="button" class="btn-branding-reset" id="btn-reset-favicon">Mặc định</button>
+                                                <button type="button" class="btn-branding-reset" id="btn-reset-favicon">Reset</button>
                                                 <input type="file" id="file-input-favicon" accept="image/png,image/jpeg,image/webp" hidden>
                                             </div>
-                                            <p class="branding-info-text">Tự động căn giữa và cắt vuông sắc nét trên thanh tab.</p>
+                                            <p class="branding-info-text">Automatically centered and square-cropped for sharp browser tabs.</p>
                                         </div>
                                     </div>
                                 </div>
@@ -870,8 +1023,8 @@
 
                             <hr class="settings-divider">
 
-                            <h2 class="settings-section-title">Liên kết Mạng xã hội & Cộng đồng</h2>
-                            <p class="settings-section-subtitle">Các biểu tượng liên kết chỉ xuất hiện ở chân trang (Footer) và các trang liên hệ khi có đường dẫn URL hợp lệ.</p>
+                            <h2 class="settings-section-title">Social &amp; Community Links</h2>
+                            <p class="settings-section-subtitle">Social icons only appear in the footer and contact pages when a valid URL is configured.</p>
 
                             <div class="social-links-list">
                                 <!-- Facebook -->
@@ -921,159 +1074,159 @@
                             </div>
                         </div>
 
-                        <!-- TAB 2: GIAO DIỆN (APPEARANCE) -->
+                        <!-- TAB 2: APPEARANCE -->
                         <div class="settings-tab-panel" id="panel-appearance" data-subpanel="appearance" role="tabpanel" aria-labelledby="tab-btn-appearance" hidden>
-                            <h2 class="settings-section-title">Chủ đề Mặc định (Default Theme)</h2>
-                            <p class="settings-section-subtitle">Chủ đề áp dụng cho khách vãng lai và người dùng chưa đặt tùy chọn giao diện cá nhân.</p>
+                            <h2 class="settings-section-title">Default Theme</h2>
+                            <p class="settings-section-subtitle">Theme applied to guests and users who have not set a personal theme preference.</p>
 
-                            <div class="theme-selector-grid" role="radiogroup" aria-label="Chọn chủ đề mặc định">
+                            <div class="theme-selector-grid" role="radiogroup" aria-label="Select default theme">
                                 <div class="theme-card-option" data-theme-value="system" role="radio" aria-checked="false" tabindex="0">
                                     <div class="theme-card-icon">
                                         <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="3" width="20" height="14" rx="2" ry="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/></svg>
                                     </div>
-                                    <h3 class="theme-card-title">Hệ thống</h3>
-                                    <p class="theme-card-desc">Tự động thích ứng theo chế độ máy tính/điện thoại người dùng</p>
+                                    <h3 class="theme-card-title">System</h3>
+                                    <p class="theme-card-desc">Automatically adapts to the user's device appearance setting</p>
                                 </div>
 
                                 <div class="theme-card-option" data-theme-value="light" role="radio" aria-checked="false" tabindex="0">
                                     <div class="theme-card-icon">
                                         <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/></svg>
                                     </div>
-                                    <h3 class="theme-card-title">Chủ đề Sáng</h3>
-                                    <p class="theme-card-desc">Giao diện tươi sáng, độ tương phản cao, tối ưu cho môi trường đủ sáng</p>
+                                    <h3 class="theme-card-title">Light Theme</h3>
+                                    <p class="theme-card-desc">Bright, crisp contrast optimized for well-lit environments</p>
                                 </div>
 
                                 <div class="theme-card-option" data-theme-value="dark" role="radio" aria-checked="false" tabindex="0">
                                     <div class="theme-card-icon">
                                         <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
                                     </div>
-                                    <h3 class="theme-card-title">Chủ đề Tối</h3>
-                                    <p class="theme-card-desc">Giao diện nền tối sang trọng, dịu mắt, tiết kiệm năng lượng màn hình OLED</p>
+                                    <h3 class="theme-card-title">Dark Theme</h3>
+                                    <p class="theme-card-desc">Comfortable low-light surface designed to reduce eye strain</p>
                                 </div>
                             </div>
 
                             <hr class="settings-divider">
 
-                            <h2 class="settings-section-title">Màu nhấn Chủ đạo (Default Accent Color)</h2>
-                            <p class="settings-section-subtitle">Màu sắc các nút bấm chính, liên kết nổi bật và hiệu ứng trang trí ban đầu.</p>
+                            <h2 class="settings-section-title">Default Accent Color</h2>
+                            <p class="settings-section-subtitle">Primary color used for buttons, highlighted links, and active states.</p>
 
-                            <div class="accent-selector-grid" role="radiogroup" aria-label="Chọn màu nhấn mặc định">
+                            <div class="accent-selector-grid" role="radiogroup" aria-label="Select default accent color">
                                 <div class="accent-pill-option" data-accent-value="blue" role="radio" aria-checked="false" tabindex="0">
                                     <span class="accent-color-circle" style="background: #2563eb;"></span>
-                                    <span>Xanh lam (Mặc định)</span>
+                                    <span>Blue (Default)</span>
                                 </div>
                                 <div class="accent-pill-option" data-accent-value="purple" role="radio" aria-checked="false" tabindex="0">
                                     <span class="accent-color-circle" style="background: #7c3aed;"></span>
-                                    <span>Tím thạch anh</span>
+                                    <span>Amethyst Purple</span>
                                 </div>
                                 <div class="accent-pill-option" data-accent-value="green" role="radio" aria-checked="false" tabindex="0">
                                     <span class="accent-color-circle" style="background: #16a34a;"></span>
-                                    <span>Xanh ngọc lục bảo</span>
+                                    <span>Emerald Green</span>
                                 </div>
                                 <div class="accent-pill-option" data-accent-value="orange" role="radio" aria-checked="false" tabindex="0">
                                     <span class="accent-color-circle" style="background: #ea580c;"></span>
-                                    <span>Cam năng lượng</span>
+                                    <span>Vibrant Orange</span>
                                 </div>
                                 <div class="accent-pill-option" data-accent-value="pink" role="radio" aria-checked="false" tabindex="0">
                                     <span class="accent-color-circle" style="background: #db2777;"></span>
-                                    <span>Hồng thạch anh</span>
+                                    <span>Rose Pink</span>
                                 </div>
                             </div>
                         </div>
 
-                        <!-- TAB 3: EMAIL (TRUNG THỰC - CHƯA KÍCH HOẠT) -->
+                        <!-- TAB 3: EMAIL -->
                         <div class="settings-tab-panel" id="panel-email" data-subpanel="email" role="tabpanel" aria-labelledby="tab-btn-email" hidden>
-                            <h2 class="settings-section-title">Dịch vụ Thư điện tử (Email SMTP)</h2>
-                            <p class="settings-section-subtitle">Thông báo trạng thái hạ tầng gửi thư tự động của hệ thống.</p>
+                            <h2 class="settings-section-title">Email Service (SMTP)</h2>
+                            <p class="settings-section-subtitle">Overview of the platform's automated email delivery infrastructure.</p>
 
                             <div class="email-status-card">
                                 <div class="email-status-header">
-                                    <h3 style="margin: 0; font-size: 15px; font-weight: 700;">Hạ tầng Gửi Email Hệ thống</h3>
-                                    <span class="email-status-pill status-pending">Chưa kích hoạt</span>
+                                    <h3 style="margin: 0; font-size: 15px; font-weight: 700;">System Email Infrastructure</h3>
+                                    <span class="email-status-pill status-pending">Environment Managed</span>
                                 </div>
 
                                 <p class="email-explanation">
-                                    Hệ thống 9.5 AI Library hiện sử dụng phương thức đăng nhập và kiểm soát tài khoản tập trung trực tiếp qua máy chủ. Để đảm bảo <strong>an toàn thông tin tuyệt đối</strong>, cấu hình máy chủ SMTP (mật khẩu ứng dụng, API key) sẽ được nạp trực tiếp qua biến môi trường bí mật (<code>.env</code>) trên máy chủ khi tính năng phát hành chính thức, hoàn toàn <strong>không lưu mật khẩu thư vào cơ sở dữ liệu</strong>.
+                                    To maintain <strong>strict credential security</strong>, SMTP credentials (app passwords and API keys) are loaded exclusively from server environment variables (<code>.env</code>) and are <strong>never stored in the database</strong>.
                                 </p>
 
-                                <h4 style="margin: 8px 0 4px 0; font-size: 13.5px; font-weight: 600;">Lộ trình tính năng Email:</h4>
+                                <h4 style="margin: 8px 0 4px 0; font-size: 13.5px; font-weight: 600;">Email Feature Roadmap:</h4>
                                 <ul class="email-feature-list">
                                     <li class="email-feature-item">
-                                        <span>Gửi liên kết đặt lại mật khẩu an toàn</span>
-                                        <span class="email-feature-badge">Sắp ra mắt</span>
+                                        <span>Password reset OTP verification emails</span>
+                                        <span class="email-feature-badge">Active</span>
                                     </li>
                                     <li class="email-feature-item">
-                                        <span>Thông báo phê duyệt tài khoản mới</span>
-                                        <span class="email-feature-badge">Sắp ra mắt</span>
+                                        <span>New account approval notifications</span>
+                                        <span class="email-feature-badge">Coming soon</span>
                                     </li>
                                     <li class="email-feature-item">
-                                        <span>Cảnh báo báo cáo vi phạm cộng đồng</span>
-                                        <span class="email-feature-badge">Sắp ra mắt</span>
+                                        <span>Community moderation alert digests</span>
+                                        <span class="email-feature-badge">Coming soon</span>
                                     </li>
                                     <li class="email-feature-item">
-                                        <span>Bản tin tóm tắt hoạt động tuần</span>
-                                        <span class="email-feature-badge">Sắp ra mắt</span>
+                                        <span>Weekly activity summary newsletter</span>
+                                        <span class="email-feature-badge">Coming soon</span>
                                     </li>
                                 </ul>
                             </div>
                         </div>
 
-                        <!-- TAB 4: BẢO MẬT & PHIÊN (SECURITY) -->
+                        <!-- TAB 4: SECURITY -->
                         <div class="settings-tab-panel" id="panel-security" data-subpanel="security" role="tabpanel" aria-labelledby="tab-btn-security" hidden>
-                            <h2 class="settings-section-title">Chính sách Đăng ký & Bảo mật Tài khoản</h2>
-                            <p class="settings-section-subtitle">Các quy định kiểm soát tài khoản thành viên mới và thời hạn phiên đăng nhập toàn website.</p>
+                            <h2 class="settings-section-title">Registration &amp; Account Security Policies</h2>
+                            <p class="settings-section-subtitle">Controls for new member registration, password requirements, and session duration.</p>
 
                             <div class="security-settings-grid">
-                                <!-- Cho phép đăng ký -->
+                                <!-- Allow Registration -->
                                 <div class="security-card">
                                     <div class="security-card-info">
-                                        <h3 class="security-card-title">Cho phép Đăng ký</h3>
-                                        <p class="security-card-desc">Bật tính năng mở cổng cho thành viên mới đăng ký tài khoản tự do.</p>
+                                        <h3 class="security-card-title">Allow Registration</h3>
+                                        <p class="security-card-desc">Enable public sign-up so new members can create accounts.</p>
                                     </div>
                                     <label class="switch-label">
                                         <input type="checkbox" id="setting-allow-registration" class="switch-input">
                                         <span class="switch-slider"></span>
-                                        <span>Kích hoạt đăng ký</span>
+                                        <span>Enable sign-up</span>
                                     </label>
                                 </div>
 
-                                <!-- Phê duyệt tài khoản -->
+                                <!-- Account Approval -->
                                 <div class="security-card">
                                     <div class="security-card-info">
-                                        <h3 class="security-card-title">Kiểm duyệt Tài khoản mới</h3>
-                                        <p class="security-card-desc">Tài khoản mới đăng ký phải được Quản trị viên duyệt thủ công (Pending).</p>
+                                        <h3 class="security-card-title">Require Account Approval</h3>
+                                        <p class="security-card-desc">Newly registered accounts must be manually approved by an Admin (Pending).</p>
                                     </div>
                                     <label class="switch-label">
                                         <input type="checkbox" id="setting-require-approval" class="switch-input">
                                         <span class="switch-slider"></span>
-                                        <span>Bắt buộc phê duyệt</span>
+                                        <span>Require approval</span>
                                     </label>
                                 </div>
 
-                                <!-- Độ dài mật khẩu tối thiểu -->
+                                <!-- Minimum Password Length -->
                                 <div class="security-card">
                                     <div class="security-card-info">
-                                        <h3 class="security-card-title">Độ dài Mật khẩu Tối thiểu</h3>
-                                        <p class="security-card-desc">Áp dụng cho đăng ký tài khoản mới và chức năng đổi mật khẩu cá nhân.</p>
+                                        <h3 class="security-card-title">Minimum Password Length</h3>
+                                        <p class="security-card-desc">Applied to new account sign-ups and password changes.</p>
                                     </div>
                                     <select id="setting-min-password-length" class="settings-select">
-                                        <option value="6">6 ký tự (Mặc định)</option>
-                                        <option value="8">8 ký tự (Khuyến nghị an toàn)</option>
-                                        <option value="10">10 ký tự (Bảo mật cao)</option>
-                                        <option value="12">12 ký tự (Tiêu chuẩn doanh nghiệp)</option>
+                                        <option value="6">6 characters (Default)</option>
+                                        <option value="8">8 characters (Recommended)</option>
+                                        <option value="10">10 characters (High security)</option>
+                                        <option value="12">12 characters (Enterprise)</option>
                                     </select>
                                 </div>
 
-                                <!-- Thời hạn phiên đăng nhập -->
+                                <!-- Session Expiry -->
                                 <div class="security-card">
                                     <div class="security-card-info">
-                                        <h3 class="security-card-title">Thời hạn Phiên (JWT Expiry)</h3>
-                                        <p class="security-card-desc">Thời gian hiệu lực của token đăng nhập trước khi người dùng cần đăng nhập lại.</p>
+                                        <h3 class="security-card-title">Session Duration (JWT Expiry)</h3>
+                                        <p class="security-card-desc">How long a login token remains valid before requiring re-authentication.</p>
                                     </div>
                                     <select id="setting-session-days" class="settings-select">
-                                        <option value="1">1 ngày (Mặc định)</option>
-                                        <option value="7">7 ngày (Một tuần)</option>
-                                        <option value="30">30 ngày (Một tháng)</option>
+                                        <option value="1">1 day (Default)</option>
+                                        <option value="7">7 days (One week)</option>
+                                        <option value="30">30 days (One month)</option>
                                     </select>
                                 </div>
                             </div>
@@ -1081,31 +1234,225 @@
                             <div style="background: rgba(37, 99, 235, 0.05); border: 1px solid rgba(37, 99, 235, 0.2); border-radius: 10px; padding: 14px 18px; display: flex; align-items: center; gap: 12px;">
                                 <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#2563eb" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
                                 <span style="font-size: 13px; color: var(--color-text-secondary, #475569); line-height: 1.4;">
-                                    <strong>Nhật ký Kiểm toán:</strong> Mọi thao tác cập nhật cấu hình bảo mật đều được ghi lại tự động vào bảng <code>audit_logs</code> kèm mã định danh người thực hiện, địa chỉ IP và dấu thời gian chuẩn.
+                                    <strong>Audit Trail:</strong> Every security configuration change is automatically logged to <code>audit_logs</code> with the actor ID, IP address, and timestamp.
                                 </span>
                             </div>
                         </div>
 
-                        <!-- THANH HÀNH ĐỘNG FORM (DIRTY STATE & NÚT LƯU) -->
+                        <!-- FORM ACTION BAR (DIRTY STATE & SAVE) -->
                         <div class="settings-form-actions">
                             <div class="settings-dirty-indicator" id="settings-dirty-indicator">
                                 <span class="settings-dirty-dot"></span>
-                                <span>Có thay đổi chưa lưu</span>
+                                <span>Unsaved changes</span>
                             </div>
 
                             <div class="settings-btn-group">
-                                <button type="button" class="btn-settings-discard" id="btn-settings-discard" disabled>Hủy thay đổi</button>
+                                <button type="button" class="btn-settings-discard" id="btn-settings-discard" disabled>Discard Changes</button>
                                 <button type="button" class="btn-settings-save" id="btn-settings-save" disabled>
                                     <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                                         <path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/>
                                         <polyline points="17 21 17 13 7 13 7 21"/>
                                         <polyline points="7 3 7 8 15 8"/>
                                     </svg>
-                                    <span>Lưu thay đổi</span>
+                                    <span>Save Changes</span>
                                 </button>
                             </div>
                         </div>
                     </form>
+                </section>
+
+                <!-- PANEL: FEEDBACK CENTER -->
+                <section class="admin-page" id="page-feedback" data-page-panel="feedback" hidden aria-label="Feedback Center">
+                    <div class="fb-header">
+                        <div>
+                            <h1 class="page-title" style="margin:0 0 4px;">Feedback Center</h1>
+                            <p class="page-subtitle" style="margin:0;">Track, review, assign, and resolve quiz reports, bugs, typos, and student suggestions.</p>
+                        </div>
+                        <div class="fb-header-actions">
+                            <span class="fb-role-scope-note" id="fb-role-scope-note" hidden></span>
+                            <button type="button" class="fb-btn" id="fb-btn-owner-settings" hidden>Workflow Permissions</button>
+                            <button type="button" class="fb-btn fb-btn-primary" id="fb-btn-refresh">Refresh</button>
+                        </div>
+                    </div>
+
+                    <!-- Owner-only Configurable Permissions -->
+                    <div class="fb-owner-settings" id="fb-owner-settings" hidden>
+                        <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;">
+                            <strong style="font-size:14px;">Role &amp; Developer Workflow Permissions (Owner Only)</strong>
+                        </div>
+                        <div class="fb-owner-settings-grid">
+                            <label class="fb-perm-toggle">
+                                <input type="checkbox" id="fb-cfg-dev-reply" checked>
+                                <span><strong>Developer public replies</strong><br><small style="color:var(--color-text-muted);">Allow developers to reply publicly to reporters on assigned issues.</small></span>
+                            </label>
+                            <label class="fb-perm-toggle">
+                                <input type="checkbox" id="fb-cfg-dev-unassigned">
+                                <span><strong>Unassigned technical bugs</strong><br><small style="color:var(--color-text-muted);">Allow developers to view unassigned #bug issues.</small></span>
+                            </label>
+                            <label class="fb-perm-toggle">
+                                <input type="checkbox" id="fb-cfg-dev-resolve" checked>
+                                <span><strong>Developer can resolve assigned issues</strong><br><small style="color:var(--color-text-muted);">Allow developers to mark assigned technical issues as Fixed.</small></span>
+                            </label>
+                            <label class="fb-perm-toggle">
+                                <input type="checkbox" id="fb-cfg-staff-resolve" checked>
+                                <span><strong>Staff can resolve issues</strong><br><small style="color:var(--color-text-muted);">Allow staff members to mark reviewed issues as Resolved or Duplicate.</small></span>
+                            </label>
+                            <label class="fb-perm-toggle">
+                                <input type="checkbox" id="fb-cfg-owner-critical" checked>
+                                <span><strong>Critical issue alerts</strong><br><small style="color:var(--color-text-muted);">Notify Owners immediately when an issue is marked Critical.</small></span>
+                            </label>
+                        </div>
+                        <div style="display:flex;justify-content:flex-end;">
+                            <button type="button" class="fb-btn fb-btn-primary" id="fb-btn-save-perms">Save Permissions</button>
+                        </div>
+                    </div>
+
+                    <!-- Summary Overview KPI Cards -->
+                    <div class="fb-kpi-grid">
+                        <div class="fb-kpi-card fb-kpi-card--open">
+                            <span class="fb-kpi-label">Open Issues</span>
+                            <span class="fb-kpi-value" id="fb-kpi-open">0</span>
+                            <span class="fb-kpi-sub">Awaiting review</span>
+                        </div>
+                        <div class="fb-kpi-card fb-kpi-card--progress">
+                            <span class="fb-kpi-label">In Progress</span>
+                            <span class="fb-kpi-value" id="fb-kpi-progress">0</span>
+                            <span class="fb-kpi-sub" id="fb-kpi-progress-sub">0 reviewing · 0 in progress</span>
+                        </div>
+                        <div class="fb-kpi-card fb-kpi-card--resolved">
+                            <span class="fb-kpi-label">Resolved</span>
+                            <span class="fb-kpi-value" id="fb-kpi-resolved">0</span>
+                            <span class="fb-kpi-sub" id="fb-kpi-avg-time">Avg resolution: —</span>
+                        </div>
+                        <div class="fb-kpi-card fb-kpi-card--total">
+                            <span class="fb-kpi-label">Total Reports</span>
+                            <span class="fb-kpi-value" id="fb-kpi-total">0</span>
+                            <span class="fb-kpi-sub">All recorded feedback</span>
+                        </div>
+                    </div>
+
+                    <!-- Compact Analytics Row -->
+                    <div class="fb-analytics-grid">
+                        <div class="fb-analytics-card">
+                            <h3 class="fb-analytics-title">Issues by Category</h3>
+                            <div class="fb-cat-list" id="fb-analytics-categories"></div>
+                        </div>
+                        <div class="fb-analytics-card">
+                            <h3 class="fb-analytics-title">Reports Over Time <span style="font-size:11px;font-weight:500;color:var(--color-text-muted);">Last 14 days</span></h3>
+                            <div class="fb-mini-bars" id="fb-analytics-trend"></div>
+                        </div>
+                        <div class="fb-analytics-card">
+                            <h3 class="fb-analytics-title">Most Reported Questions</h3>
+                            <ul class="fb-top-list" id="fb-analytics-top"></ul>
+                        </div>
+                    </div>
+
+                    <!-- Report Management Header & Quick Status Tabs -->
+                    <div class="fb-rm-bar" aria-label="Report Management filters">
+                        <div class="fb-rm-heading">
+                            <h2 class="fb-rm-title">Report Management</h2>
+                            <span class="fb-rm-sub">Unresolved reports are prioritized at the top</span>
+                        </div>
+                        <div class="fb-quick-tabs" id="fb-quick-tabs" role="tablist" aria-label="Quick report status filter">
+                            <button type="button" class="fb-quick-tab is-active" data-quick="all" role="tab" aria-selected="true">All Reports</button>
+                            <button type="button" class="fb-quick-tab" data-quick="open" role="tab" aria-selected="false">Open</button>
+                            <button type="button" class="fb-quick-tab" data-quick="reviewing" role="tab" aria-selected="false">Reviewing</button>
+                            <button type="button" class="fb-quick-tab" data-quick="in_progress" role="tab" aria-selected="false">In Progress</button>
+                            <button type="button" class="fb-quick-tab" data-quick="resolved" role="tab" aria-selected="false">Resolved</button>
+                            <button type="button" class="fb-quick-tab" data-quick="rejected" role="tab" aria-selected="false">Rejected</button>
+                            <button type="button" class="fb-quick-tab" data-quick="assigned_me" role="tab" aria-selected="false">Assigned to Me</button>
+                        </div>
+                    </div>
+
+                    <!-- Filters & Search -->
+                    <div class="fb-filters-panel">
+                        <div class="fb-filters-row">
+                            <input type="search" id="fb-filter-search" class="fb-input fb-search-input" placeholder="Search by #ID, title, description, or reporter...">
+                            <select id="fb-filter-status" class="fb-select" aria-label="Filter by status">
+                                <option value="">All Statuses</option>
+                                <option value="open">Open</option>
+                                <option value="reviewing">Reviewing</option>
+                                <option value="in_progress">In Progress</option>
+                                <option value="resolved">Resolved</option>
+                                <option value="closed">Closed</option>
+                                <option value="rejected">Rejected</option>
+                                <option value="duplicate">Duplicate</option>
+                            </select>
+                            <select id="fb-filter-type" class="fb-select" aria-label="Filter by category">
+                                <option value="">All Categories</option>
+                                <option value="report">Report (#report)</option>
+                                <option value="bug">Bug (#bug)</option>
+                                <option value="typo">Typo (#typo)</option>
+                                <option value="suggestion">Suggestion (#suggestion)</option>
+                            </select>
+                            <select id="fb-filter-priority" class="fb-select" aria-label="Filter by priority">
+                                <option value="">All Priorities</option>
+                                <option value="critical">Critical</option>
+                                <option value="high">High</option>
+                                <option value="medium">Medium</option>
+                                <option value="low">Low</option>
+                            </select>
+                            <select id="fb-filter-assignee" class="fb-select" aria-label="Filter by assignee">
+                                <option value="">All Assignees</option>
+                            </select>
+                            <select id="fb-filter-resolved-role" class="fb-select" aria-label="Filter by resolver role">
+                                <option value="">All Resolvers</option>
+                                <option value="staff">Resolved by Staff</option>
+                                <option value="admin">Resolved by Admin</option>
+                                <option value="owner">Resolved by Owner</option>
+                                <option value="developer">Resolved by Developer</option>
+                            </select>
+                        </div>
+                        <div class="fb-filters-row">
+                            <select id="fb-filter-subject" class="fb-select" aria-label="Filter by lecture or subject">
+                                <option value="">All Lectures / Subjects</option>
+                            </select>
+                            <select id="fb-filter-chapter" class="fb-select" aria-label="Filter by chapter">
+                                <option value="">All Chapters</option>
+                            </select>
+                            <input type="date" id="fb-filter-date-from" class="fb-input" aria-label="Created from date" title="Created from">
+                            <input type="date" id="fb-filter-date-to" class="fb-input" aria-label="Created to date" title="Created to">
+                            <select id="fb-filter-sort" class="fb-select" aria-label="Sort reports">
+                                <option value="unresolved_first" selected>Unresolved first</option>
+                                <option value="newest">Newest first</option>
+                                <option value="oldest">Oldest first</option>
+                                <option value="priority_desc">Priority (High → Low)</option>
+                                <option value="priority_asc">Priority (Low → High)</option>
+                                <option value="updated">Recently updated</option>
+                            </select>
+                            <button type="button" class="fb-btn" id="fb-btn-clear-filters">Clear</button>
+                        </div>
+                    </div>
+
+                    <!-- Report Management Table -->
+                    <div class="fb-table-card">
+                        <div class="fb-table-wrap">
+                            <table class="fb-table">
+                                <thead>
+                                    <tr>
+                                        <th>Report ID</th>
+                                        <th>Reporter</th>
+                                        <th>Report Content</th>
+                                        <th>Category</th>
+                                        <th>Learning Context</th>
+                                        <th>Status</th>
+                                        <th>Created At</th>
+                                        <th>Resolved By</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="fb-issues-tbody">
+                                    <tr><td colspan="8" style="text-align:center;padding:24px;color:var(--color-text-muted);">Select Feedback Center to load reports.</td></tr>
+                                </tbody>
+                            </table>
+                        </div>
+                        <div class="fb-pagination">
+                            <span id="fb-page-info">Page 1 of 1 (0 total)</span>
+                            <div class="fb-page-btns">
+                                <button type="button" class="fb-btn" id="fb-page-prev" disabled>← Previous</button>
+                                <button type="button" class="fb-btn" id="fb-page-next" disabled>Next →</button>
+                            </div>
+                        </div>
+                    </div>
                 </section>
             </div>
             <footer class="admin-footer"><span>© 2025 9.5 AI CLUB Admin</span><span>Better Learning · Brighter
@@ -1113,72 +1460,291 @@
         </main>
     </div>
 
-    <!-- Modal Thêm / Sửa môn học -->
-    <div id="modal-course" style="display: none; position: fixed; inset: 0; background: rgba(15,23,42,0.5); backdrop-filter: blur(4px); z-index: 999; align-items: center; justify-content: center;">
-        <div class="panel" style="width: 100%; max-width: 520px; background: #fff; border-radius: 16px; box-shadow: 0 20px 40px rgba(0,0,0,0.2); padding: 24px; position: relative;">
-            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px;">
-                <h2 id="modal-course-title" style="margin: 0; font-size: 18px; font-weight: 700;">Thêm môn học mới</h2>
-                <button type="button" id="modal-course-close" style="background: none; border: none; font-size: 20px; cursor: pointer; color: #64748b;">✕</button>
+    <!-- Add / Edit Course Modal -->
+    <div id="modal-course" style="display: none; position: fixed; inset: 0; background: rgba(15,23,42,0.55); backdrop-filter: blur(5px); z-index: 999; align-items: center; justify-content: center; padding: 16px;">
+        <div class="panel lms-course-modal-panel">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px;">
+                <h2 id="modal-course-title" style="margin: 0; font-size: 18px; font-weight: 700;">Add New Course</h2>
+                <button type="button" id="modal-course-close" style="background: none; border: none; font-size: 20px; cursor: pointer; color: #64748b;" aria-label="Close">✕</button>
             </div>
+
+            <!-- Live Preview -->
+            <div class="lms-live-preview" id="modal-course-live-preview">
+                <div id="modal-course-preview-tile"></div>
+                <div style="min-width: 0; flex: 1;">
+                    <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
+                        <strong id="modal-course-preview-code" style="font-size: 13px; color: var(--color-primary, #1d4ed8);">CEA201</strong>
+                        <span id="modal-course-preview-term" class="tag" style="font-size: 11px;">Term 2</span>
+                        <span id="modal-course-preview-status" class="status active" style="font-size: 11px;">Active</span>
+                    </div>
+                    <div id="modal-course-preview-title" style="font-size: 14.5px; font-weight: 700; margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">Course Title Preview</div>
+                </div>
+            </div>
+
             <form id="modal-course-form" onsubmit="return false;">
                 <input type="hidden" id="modal-course-id" value="">
-                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 12px;">
+                <input type="hidden" id="modal-course-icon" value="book">
+
+                <div style="display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 10px; margin-bottom: 12px;">
                     <div>
-                        <label style="font-size: 12px; font-weight: 600; display: block; margin-bottom: 4px;">Mã môn (Course Code)</label>
-                        <input type="text" id="modal-course-code" placeholder="VD: CEA201, CSD201" required style="width: 100%; padding: 8px 12px; border-radius: 8px; border: 1px solid #cbd5e1;">
+                        <label for="modal-course-code" style="font-size: 12px; font-weight: 600; display: block; margin-bottom: 4px;">Subject Code</label>
+                        <input type="text" id="modal-course-code" placeholder="e.g., CEA201" required style="width: 100%; padding: 8px 11px; border-radius: 8px; border: 1px solid #cbd5e1;">
                     </div>
                     <div>
-                        <label style="font-size: 12px; font-weight: 600; display: block; margin-bottom: 4px;">Học kỳ (Term)</label>
-                        <select id="modal-course-term" style="width: 100%; padding: 8px 12px; border-radius: 8px; border: 1px solid #cbd5e1;">
-                            <option value="Kỳ I">Kỳ I</option>
-                            <option value="Kỳ II" selected>Kỳ II</option>
-                            <option value="Kỳ III">Kỳ III</option>
-                            <option value="Kỳ IV">Kỳ IV</option>
-                            <option value="Kỳ V">Kỳ V</option>
-                            <option value="Kỳ VI">Kỳ VI</option>
-                            <option value="Kỳ VII">Kỳ VII</option>
-                            <option value="Kỳ VIII">Kỳ VIII</option>
-                            <option value="Kỳ IX">Kỳ IX</option>
+                        <label for="modal-course-term" style="font-size: 12px; font-weight: 600; display: block; margin-bottom: 4px;">Term</label>
+                        <select id="modal-course-term" style="width: 100%; padding: 8px 10px; border-radius: 8px; border: 1px solid #cbd5e1;">
+                            <option value="Term 1">Term 1</option>
+                            <option value="Term 2" selected>Term 2</option>
+                            <option value="Term 3">Term 3</option>
+                            <option value="Term 4">Term 4</option>
+                            <option value="Term 5">Term 5</option>
+                            <option value="Term 6">Term 6</option>
+                            <option value="Term 7">Term 7</option>
+                            <option value="Term 8">Term 8</option>
+                            <option value="Term 9">Term 9</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label for="modal-course-status" style="font-size: 12px; font-weight: 600; display: block; margin-bottom: 4px;">Status</label>
+                        <select id="modal-course-status" style="width: 100%; padding: 8px 10px; border-radius: 8px; border: 1px solid #cbd5e1;">
+                            <option value="active" selected>Active</option>
+                            <option value="draft">Draft</option>
+                            <option value="hidden">Hidden</option>
                         </select>
                     </div>
                 </div>
 
                 <div style="margin-bottom: 12px;">
-                    <label style="font-size: 12px; font-weight: 600; display: block; margin-bottom: 4px;">Tên môn học (Title)</label>
-                    <input type="text" id="modal-course-title-input" placeholder="VD: Computer Organization and Architecture" required style="width: 100%; padding: 8px 12px; border-radius: 8px; border: 1px solid #cbd5e1;">
+                    <label for="modal-course-title-input" style="font-size: 12px; font-weight: 600; display: block; margin-bottom: 4px;">Course Title</label>
+                    <input type="text" id="modal-course-title-input" placeholder="e.g., Computer Organization and Architecture" required style="width: 100%; padding: 8px 12px; border-radius: 8px; border: 1px solid #cbd5e1;">
                 </div>
 
                 <div style="margin-bottom: 12px;">
-                    <label style="font-size: 12px; font-weight: 600; display: block; margin-bottom: 4px;">Mô tả môn học</label>
-                    <textarea id="modal-course-desc" rows="2" placeholder="Mô tả tóm tắt nội dung môn học..." style="width: 100%; padding: 8px 12px; border-radius: 8px; border: 1px solid #cbd5e1;"></textarea>
+                    <label for="modal-course-desc" style="font-size: 12px; font-weight: 600; display: block; margin-bottom: 4px;">Course Description</label>
+                    <textarea id="modal-course-desc" rows="2" placeholder="Briefly describe this course..." style="width: 100%; padding: 8px 12px; border-radius: 8px; border: 1px solid #cbd5e1;"></textarea>
                 </div>
 
-                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 16px;">
-                    <div>
-                        <label style="font-size: 12px; font-weight: 600; display: block; margin-bottom: 4px;">Màu Gradient Bắt đầu</label>
-                        <input type="color" id="modal-course-grad-from" value="#38bdf8" style="width: 100%; height: 38px; padding: 2px; border-radius: 8px; border: 1px solid #cbd5e1; cursor: pointer;">
-                    </div>
-                    <div>
-                        <label style="font-size: 12px; font-weight: 600; display: block; margin-bottom: 4px;">Màu Gradient Kết thúc</label>
-                        <input type="color" id="modal-course-grad-to" value="#0284c7" style="width: 100%; height: 38px; padding: 2px; border-radius: 8px; border: 1px solid #cbd5e1; cursor: pointer;">
+                <!-- Icon Picker -->
+                <div style="margin-bottom: 12px;">
+                    <label style="font-size: 12px; font-weight: 600; display: block; margin-bottom: 4px;">Select Subject Icon</label>
+                    <div id="modal-course-icon-grid" class="lms-icon-picker-grid" role="radiogroup" aria-label="Subject icon"></div>
+                </div>
+
+                <!-- Color Presets + Custom Gradient Pickers -->
+                <div style="margin-bottom: 16px;">
+                    <label style="font-size: 12px; font-weight: 600; display: block; margin-bottom: 6px;">Pastel Background Preset (or Custom)</label>
+                    <div id="modal-course-color-presets" class="lms-color-presets"></div>
+                    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px;">
+                        <div>
+                            <label for="modal-course-grad-from" style="font-size: 11.5px; font-weight: 600; display: block; margin-bottom: 4px;">Gradient Start</label>
+                            <input type="color" id="modal-course-grad-from" value="#dbeafe" style="width: 100%; height: 36px; padding: 2px; border-radius: 8px; border: 1px solid #cbd5e1; cursor: pointer;">
+                        </div>
+                        <div>
+                            <label for="modal-course-grad-to" style="font-size: 11.5px; font-weight: 600; display: block; margin-bottom: 4px;">Gradient End</label>
+                            <input type="color" id="modal-course-grad-to" value="#bfdbfe" style="width: 100%; height: 36px; padding: 2px; border-radius: 8px; border: 1px solid #cbd5e1; cursor: pointer;">
+                        </div>
                     </div>
                 </div>
 
                 <div style="display: flex; justify-content: flex-end; gap: 10px;">
-                    <button type="button" id="modal-course-btn-cancel" class="select-button">Hủy</button>
-                    <button type="button" id="modal-course-btn-save" class="button-primary">Lưu môn học</button>
+                    <button type="button" id="modal-course-btn-cancel" class="select-button">Cancel</button>
+                    <button type="button" id="modal-course-btn-save" class="button-primary">Save Course</button>
                 </div>
             </form>
         </div>
     </div>
 
-    <script src="../../js/syncProfile.js?v=3"></script>
-    <script src="../../js/admin-users.js?v=14"></script>
+    <!-- Modal Chi tiết Issue (Feedback Center) -->
+    <div id="fb-detail-modal" class="fb-modal-overlay" hidden role="dialog" aria-modal="true" aria-labelledby="fb-detail-heading">
+        <div class="fb-modal-shell">
+            <div class="fb-modal-topbar">
+                <div id="fb-detail-heading" style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:15px;font-weight:700;">Issue Details</div>
+                <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+                    <button type="button" class="fb-btn fb-btn-success" id="fb-topbar-mark-fixed" hidden>✓ Mark as Fixed</button>
+                    <button type="button" class="fb-btn" id="fb-detail-close" aria-label="Close issue details">✕ Close</button>
+                </div>
+            </div>
+            <div class="fb-modal-body" id="fb-detail-body"></div>
+        </div>
+    </div>
+
+    <!-- Modal Xác nhận Mark as Fixed (Bắt buộc nhập Resolution Note) -->
+    <div id="fb-resolve-modal" class="fb-resolve-overlay" hidden role="dialog" aria-modal="true" aria-labelledby="fb-resolve-title">
+        <div class="fb-resolve-card">
+            <div class="fb-resolve-head">
+                <div>
+                    <h3 id="fb-resolve-title" style="margin:0 0 3px;font-size:16px;font-weight:800;">Mark Report as Fixed</h3>
+                    <p id="fb-resolve-sub" style="margin:0;font-size:12.5px;color:var(--color-text-muted);">Your identity, role, and resolution timestamp will be automatically recorded.</p>
+                </div>
+                <button type="button" class="fb-btn" id="fb-resolve-close" aria-label="Close" style="padding:4px 9px;">✕</button>
+            </div>
+            <div id="fb-resolve-context" class="fb-resolve-context"></div>
+            <label for="fb-resolve-note-input" style="display:block;font-size:12.5px;font-weight:700;margin-bottom:6px;">
+                Resolution Note <span style="color:#dc2626;">*</span>
+            </label>
+            <div class="fb-resolve-presets" role="group" aria-label="Quick resolution examples">
+                <button type="button" class="fb-resolve-preset" data-note="Corrected the incorrect answer.">Corrected incorrect answer</button>
+                <button type="button" class="fb-resolve-preset" data-note="Fixed a typo in the question description.">Fixed typo</button>
+                <button type="button" class="fb-resolve-preset" data-note="Updated the incorrect explanation.">Updated explanation</button>
+                <button type="button" class="fb-resolve-preset" data-note="Fixed the quiz rendering issue.">Fixed rendering issue</button>
+            </div>
+            <textarea id="fb-resolve-note-input" class="fb-textarea" rows="3" maxlength="2000" placeholder="Describe what was fixed..."></textarea>
+            <div id="fb-resolve-error" class="fb-resolve-error" hidden></div>
+            <div class="fb-resolve-actions">
+                <button type="button" class="fb-btn" id="fb-resolve-cancel-btn">Cancel</button>
+                <button type="button" class="fb-btn fb-btn-success" id="fb-resolve-confirm-btn">Confirm Resolution</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal Xác nhận Ban tài khoản (User Management) -->
+    <div id="admin-ban-modal-overlay" class="admin-ban-modal-overlay" hidden role="dialog" aria-modal="true" aria-labelledby="admin-ban-modal-title">
+        <div class="admin-ban-modal">
+            <div class="admin-ban-modal-head">
+                <div class="admin-ban-modal-head-left">
+                    <span class="admin-ban-modal-icon" aria-hidden="true">
+                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"></path>
+                            <line x1="12" y1="9" x2="12" y2="13"></line>
+                            <line x1="12" y1="17" x2="12.01" y2="17"></line>
+                        </svg>
+                    </span>
+                    <div>
+                        <h3 id="admin-ban-modal-title" class="admin-ban-modal-title">Ban Account</h3>
+                        <p class="admin-ban-modal-sub">This user will be immediately logged out and blocked from signing in.</p>
+                    </div>
+                </div>
+                <button type="button" id="admin-ban-modal-close" class="admin-ban-modal-close" aria-label="Close">✕</button>
+            </div>
+
+            <div class="admin-ban-target" id="admin-ban-target-info"></div>
+
+            <div class="admin-ban-field">
+                <label for="admin-ban-reason-input" class="admin-ban-label">Ban Reason</label>
+                <div class="admin-ban-presets" role="group" aria-label="Quick ban reasons">
+                    <button type="button" class="admin-ban-preset-tag" data-reason="Spam">Spam</button>
+                    <button type="button" class="admin-ban-preset-tag" data-reason="Inappropriate content">Inappropriate content</button>
+                    <button type="button" class="admin-ban-preset-tag" data-reason="Policy violation">Policy violation</button>
+                    <button type="button" class="admin-ban-preset-tag" data-reason="Harassment or abusive behavior">Harassment or abusive behavior</button>
+                    <button type="button" class="admin-ban-preset-tag" data-reason="Suspicious account activity">Suspicious activity</button>
+                </div>
+                <textarea id="admin-ban-reason-input" class="admin-ban-textarea" rows="3" maxlength="500" placeholder="Enter reason for banning this account (shown to the user)..."></textarea>
+                <div class="admin-ban-meta">
+                    <span class="admin-ban-hint">Optional — leave blank to use default community policy notice.</span>
+                    <span id="admin-ban-char-count" class="admin-ban-counter">0 / 500</span>
+                </div>
+            </div>
+
+            <p id="admin-ban-modal-error" class="admin-ban-error" hidden></p>
+
+            <div class="admin-ban-modal-actions">
+                <button type="button" id="admin-ban-cancel-btn" class="admin-ban-btn-cancel">Cancel</button>
+                <button type="button" id="admin-ban-confirm-btn" class="admin-ban-btn-confirm">Confirm Ban</button>
+            </div>
+        </div>
+    </div>
+
+    <script src="../../js/syncProfile.js?v=4"></script>
+    <script src="../../js/admin-users.js?v=16"></script>
     <script src="../../js/youtube-utils.js"></script>
+    <script src="/js/subject-theme.js"></script>
     <script src="../../js/admin-lms.js"></script>
     <script src="../../js/admin-dashboard.js"></script>
-    <script src="../../js/admin-moderation.js"></script>
+    <!-- Moderation & Feedback Modal (Community Moderation) -->
+    <div id="mod-action-modal" class="mod-modal-overlay" hidden role="dialog" aria-modal="true" aria-labelledby="mod-modal-title">
+        <div class="mod-modal-card">
+            <div class="mod-modal-head">
+                <div>
+                    <h3 id="mod-modal-title" class="mod-modal-title">Moderation Feedback</h3>
+                    <p id="mod-modal-sub" class="mod-modal-sub">Send a direct notification to users regarding this report.</p>
+                </div>
+                <button type="button" id="mod-modal-close" class="mod-modal-close" aria-label="Close">✕</button>
+            </div>
+
+            <div id="mod-modal-summary" class="mod-modal-summary"></div>
+
+            <!-- Notification recipient (Feedback mode) -->
+            <div id="mod-recipient-group" class="mod-modal-field">
+                <label class="mod-modal-label">Notification Recipient</label>
+                <div class="mod-radio-row" role="radiogroup" aria-label="Select notification recipient">
+                    <label class="mod-radio-pill">
+                        <input type="radio" name="mod-recipient" value="reporter" checked>
+                        <span>Reporter</span>
+                    </label>
+                    <label class="mod-radio-pill">
+                        <input type="radio" name="mod-recipient" value="author">
+                        <span>Author</span>
+                    </label>
+                    <label class="mod-radio-pill">
+                        <input type="radio" name="mod-recipient" value="both">
+                        <span>Both</span>
+                    </label>
+                </div>
+                <p id="mod-same-user-hint" class="mod-modal-hint" hidden>The reporter and author are the same account — only one notification will be sent.</p>
+            </div>
+
+            <!-- Notify checkboxes (Remove / Dismiss mode) -->
+            <div id="mod-notify-checks" class="mod-modal-field" hidden>
+                <label class="mod-modal-label">Notify Users</label>
+                <div class="mod-check-row">
+                    <label class="mod-check-item" id="mod-chk-author-wrap">
+                        <input type="checkbox" id="mod-chk-notify-author" checked>
+                        <span>Notify Author</span>
+                    </label>
+                    <label class="mod-check-item" id="mod-chk-reporter-wrap">
+                        <input type="checkbox" id="mod-chk-notify-reporter" checked>
+                        <span>Notify Reporter</span>
+                    </label>
+                </div>
+            </div>
+
+            <!-- Quick reply templates -->
+            <div id="mod-templates-group" class="mod-modal-field">
+                <label class="mod-modal-label">Quick Reply Templates</label>
+                <div class="mod-template-list">
+                    <button type="button" class="mod-template-chip" data-template="Thank you for your report. The violating content has been reviewed and handled by our moderation team.">Violation handled</button>
+                    <button type="button" class="mod-template-chip" data-template="Thank you for your report. After review, this content does not violate our community guidelines.">No violation found</button>
+                    <button type="button" class="mod-template-chip" data-template="Your content may not follow our community guidelines. Please review and update it accordingly.">Remind author to revise</button>
+                </div>
+            </div>
+
+            <!-- Note / feedback message -->
+            <div class="mod-modal-field">
+                <label for="mod-modal-message" id="mod-modal-message-label" class="mod-modal-label">Feedback Message</label>
+                <textarea id="mod-modal-message" class="mod-modal-textarea" rows="3" maxlength="1000" placeholder="Enter your feedback message for the user..."></textarea>
+            </div>
+
+            <!-- Follow-up action (Feedback mode only) -->
+            <div id="mod-followup-group" class="mod-modal-field">
+                <label class="mod-modal-label">Follow-up Action</label>
+                <div class="mod-followup-list" role="radiogroup" aria-label="Follow-up action">
+                    <label class="mod-followup-item">
+                        <input type="radio" name="mod-followup" value="keep_open" checked>
+                        <span><strong>Send notification only</strong> <small>(keep report open for tracking)</small></span>
+                    </label>
+                    <label class="mod-followup-item">
+                        <input type="radio" name="mod-followup" value="dismiss">
+                        <span><strong>Send notification &amp; Dismiss report</strong> <small>(keep content visible)</small></span>
+                    </label>
+                    <label class="mod-followup-item">
+                        <input type="radio" name="mod-followup" value="remove">
+                        <span><strong>Send notification &amp; Remove content</strong> <small>(hide violating content)</small></span>
+                    </label>
+                </div>
+            </div>
+
+            <p id="mod-modal-error" class="mod-modal-error" hidden></p>
+
+            <div class="mod-modal-actions">
+                <button type="button" id="mod-modal-cancel" class="mod-modal-btn-cancel">Cancel</button>
+                <button type="button" id="mod-modal-confirm" class="mod-modal-btn-primary">Send Feedback</button>
+            </div>
+        </div>
+    </div>
+
+    <script src="../../js/admin-moderation.js?v=2"></script>
     <script src="../../js/admin-settings.js"></script>
+    <script src="../../js/admin-feedback.js?v=2"></script>
     <script src="../../js/notifications-bell.js"></script>
 </body>
 

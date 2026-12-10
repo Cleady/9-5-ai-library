@@ -135,7 +135,7 @@
       }
 
       if (res.status === 403) {
-        showToast('Bạn không có quyền truy cập trang Cài đặt!', 'error');
+        showToast('You do not have permission to access System Settings.', 'error');
         if (dom.section) dom.section.hidden = true;
         return;
       }
@@ -173,8 +173,8 @@
       applyPermissions();
       updateDirtyState();
     } catch (err) {
-      console.error('Lỗi khi tải cài đặt:', err);
-      showToast('Không thể tải cài đặt từ máy chủ!', 'error');
+      console.error('Failed to load settings:', err);
+      showToast('Unable to load system settings from server.', 'error');
     }
   }
 
@@ -415,24 +415,24 @@
 
           canvas.toBlob((blob) => {
             if (!blob) {
-              reject(new Error('Lỗi chuyển đổi canvas sang blob'));
+              reject(new Error('Failed to convert canvas to blob'));
               return;
             }
             resolve(blob);
           }, 'image/png');
         };
-        img.onerror = () => reject(new Error('Tệp không phải là ảnh hợp lệ'));
+        img.onerror = () => reject(new Error('File is not a valid image'));
         img.src = e.target.result;
       };
-      reader.onerror = () => reject(new Error('Lỗi khi đọc tệp'));
+      reader.onerror = () => reject(new Error('Failed to read file'));
       reader.readAsDataURL(file);
     });
   }
 
-  // --- UPLOAD BRANDING (LOGO HOẶC FAVICON) ---
+  // --- UPLOAD BRANDING (LOGO OR FAVICON) ---
   async function handleBrandingUpload(kind, file) {
     if (!canEdit) {
-      showToast('Chỉ Chủ sở hữu mới có quyền tải lên ảnh thương hiệu!', 'error');
+      showToast('Only Owners can upload branding images.', 'error');
       return;
     }
 
@@ -440,17 +440,17 @@
 
     const allowedMime = ['image/png', 'image/jpeg', 'image/webp'];
     if (!allowedMime.includes(file.type)) {
-      showToast('Vui lòng chọn định dạng PNG, JPG hoặc WEBP!', 'error');
+      showToast('Please select a PNG, JPG, or WEBP image.', 'error');
       return;
     }
 
     if (file.size > 10 * 1024 * 1024) {
-      showToast('Kích thước tệp gốc vượt quá 10MB!', 'error');
+      showToast('Original file size exceeds 10MB.', 'error');
       return;
     }
 
     const { token } = getAuth();
-    showToast(`Đang tối ưu và tải lên ${kind === 'logo' ? 'Logo' : 'Favicon'}...`, 'warning');
+    showToast(`Optimizing and uploading ${kind === 'logo' ? 'Logo' : 'Favicon'}...`, 'warning');
 
     try {
       // Tối ưu hóa trước trên client:
@@ -488,25 +488,24 @@
         if (dom.faviconPreview) dom.faviconPreview.src = newUrl;
       }
 
-      showToast(`Tải lên ${kind === 'logo' ? 'Logo' : 'Favicon'} thành công!`, 'success');
+      showToast(`${kind === 'logo' ? 'Logo' : 'Favicon'} uploaded successfully!`, 'success');
       updateDirtyState();
 
-      // Cập nhật favicon/logo trên trang hiện tại ngay lập tức
       syncBrandingLocally(kind, newUrl);
     } catch (err) {
-      console.error(`Lỗi upload ${kind}:`, err);
-      showToast(err.message || 'Lỗi khi tải ảnh lên máy chủ', 'error');
+      console.error(`Failed to upload ${kind}:`, err);
+      showToast(err.message || 'Failed to upload image to server.', 'error');
     }
   }
 
-  // --- RESET BRANDING VỀ MẶC ĐỊNH ---
+  // --- RESET BRANDING TO DEFAULT ---
   async function handleBrandingReset(kind) {
     if (!canEdit) {
-      showToast('Chỉ Chủ sở hữu mới có quyền khôi phục ảnh thương hiệu!', 'error');
+      showToast('Only Owners can reset branding images.', 'error');
       return;
     }
 
-    if (!confirm(`Bạn có chắc chắn muốn khôi phục ${kind === 'logo' ? 'Logo' : 'Favicon'} về mặc định không?`)) {
+    if (!confirm(`Are you sure you want to reset the ${kind === 'logo' ? 'Logo' : 'Favicon'} to default?`)) {
       return;
     }
 
@@ -531,12 +530,12 @@
         if (dom.faviconPreview) dom.faviconPreview.src = defaultUrl;
       }
 
-      showToast(`Đã khôi phục ${kind === 'logo' ? 'Logo' : 'Favicon'} về mặc định!`, 'success');
+      showToast(`${kind === 'logo' ? 'Logo' : 'Favicon'} reset to default.`, 'success');
       updateDirtyState();
       syncBrandingLocally(kind, defaultUrl);
     } catch (err) {
-      console.error(`Lỗi reset ${kind}:`, err);
-      showToast(err.message || 'Lỗi khi khôi phục ảnh', 'error');
+      console.error(`Failed to reset ${kind}:`, err);
+      showToast(err.message || 'Failed to reset image.', 'error');
     }
   }
 
@@ -555,23 +554,22 @@
     const payload = collectFormSettings();
     if (!payload) return;
 
-    // Validate nhanh trên client
     if (!payload.website_name) {
-      showToast('Tên website không được để trống!', 'error');
+      showToast('Website name cannot be empty.', 'error');
       switchSubTab('general');
       if (dom.websiteName) dom.websiteName.focus();
       return;
     }
 
     if (payload.website_name.length > 60) {
-      showToast('Tên website không được vượt quá 60 ký tự!', 'error');
+      showToast('Website name cannot exceed 60 characters.', 'error');
       switchSubTab('general');
       if (dom.websiteName) dom.websiteName.focus();
       return;
     }
 
     if (payload.short_description.length > 160) {
-      showToast('Mô tả ngắn không được vượt quá 160 ký tự!', 'error');
+      showToast('Short description cannot exceed 160 characters.', 'error');
       switchSubTab('general');
       if (dom.shortDesc) dom.shortDesc.focus();
       return;
@@ -581,7 +579,7 @@
     const urlRegex = /^https?:\/\/.+/i;
     for (const [k, url] of Object.entries(payload.social_links)) {
       if (url && !urlRegex.test(url)) {
-        showToast(`URL mạng xã hội ${k} không đúng định dạng (phải bắt đầu bằng http:// hoặc https://)!`, 'error');
+        showToast(`Invalid ${k} URL format (must start with http:// or https://).`, 'error');
         switchSubTab('general');
         return;
       }
@@ -596,7 +594,7 @@
           <circle cx="12" cy="12" r="10" stroke-opacity="0.25"/>
           <path d="M12 2a10 10 0 0 1 10 10" stroke-linecap="round"/>
         </svg>
-        <span>Đang lưu...</span>
+        <span>Saving...</span>
       `;
     }
 
@@ -617,13 +615,12 @@
 
       initialSettings = JSON.parse(JSON.stringify(payload));
       currentSettings = JSON.parse(JSON.stringify(payload));
-      showToast('Đã lưu tất cả cài đặt hệ thống thành công!', 'success');
+      showToast('System settings saved successfully!', 'success');
 
-      // Phát sự kiện để cập nhật branding trên giao diện nếu cần
       window.dispatchEvent(new CustomEvent('settingsUpdated', { detail: payload }));
     } catch (err) {
-      console.error('Lỗi khi lưu cài đặt:', err);
-      showToast(err.message || 'Không thể lưu cài đặt hệ thống', 'error');
+      console.error('Failed to save settings:', err);
+      showToast(err.message || 'Unable to save system settings.', 'error');
     } finally {
       isSaving = false;
       if (dom.btnSave) {
@@ -633,21 +630,21 @@
             <polyline points="17 21 17 13 7 13 7 21"/>
             <polyline points="7 3 7 8 15 8"/>
           </svg>
-          <span>Lưu thay đổi</span>
+          <span>Save Changes</span>
         `;
       }
       updateDirtyState();
     }
   }
 
-  // --- HỦY BỎ THAY ĐỔI ---
+  // --- DISCARD CHANGES ---
   function discardChanges() {
     if (!initialSettings) return;
-    if (confirm('Bạn có chắc chắn muốn hủy bỏ mọi thay đổi chưa lưu không?')) {
+    if (confirm('Are you sure you want to discard all unsaved changes?')) {
       currentSettings = JSON.parse(JSON.stringify(initialSettings));
       renderForm();
       updateDirtyState();
-      showToast('Đã hủy các thay đổi chưa lưu.', 'warning');
+      showToast('Unsaved changes discarded.', 'warning');
     }
   }
 
@@ -747,11 +744,10 @@
       dom.btnDiscard.addEventListener('click', discardChanges);
     }
 
-    // Cảnh báo khi người dùng tắt hoặc tải lại trang khi có thay đổi chưa lưu
     window.addEventListener('beforeunload', (e) => {
       if (isDirty()) {
         e.preventDefault();
-        e.returnValue = 'Bạn có thay đổi cài đặt chưa được lưu. Bạn có chắc muốn rời đi?';
+        e.returnValue = 'You have unsaved settings changes. Are you sure you want to leave?';
       }
     });
 

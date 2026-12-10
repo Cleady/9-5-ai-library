@@ -62,7 +62,15 @@
       if (Array.isArray(obj.answers)) {
         for (var i = 0; i < n; i++) {
           var a = obj.answers[i];
-          if (typeof a === 'number' && a >= 0 && questions[i] && Array.isArray(questions[i].options) && a < questions[i].options.length) {
+          var qItem = questions[i];
+          var optLen = (qItem && Array.isArray(qItem.options)) ? qItem.options.length : 0;
+          var isMultiQ = Boolean(qItem && (qItem.multiple === true || (Array.isArray(qItem.correctIndices) && qItem.correctIndices.length > 1)));
+          if (isMultiQ && Array.isArray(a)) {
+            var validArr = a.filter(function (idx) { return typeof idx === 'number' && idx >= 0 && idx < optLen; });
+            if (validArr.length > 0) {
+              answers[i] = validArr;
+            }
+          } else if (!isMultiQ && typeof a === 'number' && a >= 0 && a < optLen) {
             answers[i] = a;
           }
         }
@@ -215,7 +223,7 @@
 
     var questions = core.getQuestionsByQuizId(quiz.id);
     if (!questions || questions.length === 0) {
-      core.showToast('Quiz này chưa có câu hỏi trong dữ liệu mẫu.');
+      core.showToast('This quiz does not have any questions yet.');
       window.location.href = 'practice-subject.html?subject=' + quiz.subjectId;
       return;
     }
@@ -223,20 +231,42 @@
     currentQuiz = quiz;
     currentQuestions = questions;
 
-    /* Khởi tạo hoặc đọc state phiên học riêng */
-    var rawSaved = core.storageGet('study-' + quiz.id);
-    studyState = studyLogic.sanitizeState(rawSaved, questions);
-    studyState.quizId = quiz.id;
-    saveStudyState();
+    function startStudySession() {
+      /* Khởi tạo hoặc đọc state phiên học riêng */
+      var rawSaved = core.storageGet('study-' + quiz.id);
+      studyState = studyLogic.sanitizeState(rawSaved, currentQuestions);
+      studyState.quizId = quiz.id;
 
-    /* Đổi tiêu đề trang */
-    document.title = 'Study – ' + (quiz.title.startsWith('Chương') ? quiz.title : 'Quiz ' + quiz.order + ' – ' + quiz.title) + ' – 9.5 AI CLUB';
+      /* Hỗ trợ điều hướng trực tiếp tới đúng câu hỏi từ Feedback Center (?question=ID) */
+      var targetQuestionId = core.getUrlParam('question');
+      if (targetQuestionId) {
+        for (var qIdx = 0; qIdx < currentQuestions.length; qIdx++) {
+          if (String(currentQuestions[qIdx].id) === String(targetQuestionId)) {
+            studyState.currentIndex = qIdx;
+            studyState.visited[qIdx] = true;
+            break;
+          }
+        }
+      }
 
-    /* Thêm tiền tố class prc-study cho phần tử trang để cô lập style */
-    page.classList.add('prc-study');
+      saveStudyState();
 
-    renderStudyShell();
-    bindStudyShortcuts();
+      /* Đổi tiêu đề trang */
+      document.title = 'Study – ' + (quiz.title.startsWith('Chương') ? quiz.title : 'Quiz ' + quiz.order + ' – ' + quiz.title) + ' – 9.5 AI CLUB';
+
+      /* Thêm tiền tố class prc-study cho phần tử trang để cô lập style */
+      page.classList.add('prc-study');
+
+      renderStudyShell();
+      bindStudyShortcuts();
+      initStudyTimer();
+    }
+
+    if (typeof core.loadQuestionOverrides === 'function' && typeof core.getQuizKey === 'function') {
+      core.loadQuestionOverrides(core.getQuizKey(quiz.id)).then(startStudySession);
+    } else {
+      startStudySession();
+    }
   }
 
   function saveStudyState() {
@@ -282,10 +312,11 @@
         '</div>' +
       '</div>' +
 
-      /* Layout 2 cột: Thẻ câu hỏi + Question Navigator */
+      /* Layout 2 cột: Thẻ câu hỏi + Discussion & Feedback + Question Navigator */
       '<div class="prc-quiz-layout">' +
         '<div>' +
           '<div class="prc-card prc-question-card" id="prc-question-card"></div>' +
+          '<section class="sc-section" id="sc-discussion-root" aria-label="Discussion and Feedback"></section>' +
           '<div class="prc-quiz-actions">' +
             '<button type="button" class="prc-btn prc-btn-ghost" id="prc-prev-btn">← Previous</button>' +
             '<button type="button" class="prc-btn prc-btn-outline" id="prc-finish-study-btn">Finish study</button>' +
@@ -301,6 +332,12 @@
     renderStudyQuestion(currentIdx);
     renderStudyNavigator(currentIdx);
     updateStudyProgressBar();
+
+    /* Cập nhật trạng thái disabled ban đầu của nút điều hướng (quan trọng khi deep-link ?question=) */
+    var initPrev = document.getElementById('prc-prev-btn');
+    var initNext = document.getElementById('prc-next-btn');
+    if (initPrev) initPrev.disabled = (currentIdx <= 0);
+    if (initNext) initNext.disabled = (currentIdx >= totalQ - 1);
 
     /* Nút Previous & Next */
     var prevBtn = document.getElementById('prc-prev-btn');
@@ -344,13 +381,18 @@
     var isMulti = practiceNS.isMultiQuestion ? practiceNS.isMultiQuestion(q) : (q.multiple || (Array.isArray(q.correctIndices) && q.correctIndices.length > 1));
 
     var labelHtml = isMulti
-      ? '<p class="prc-question-label prc-label-multi"><span class="prc-badge-multi">Multiple select</span> (Chọn nhiều đáp án)</p>'
+      ? '<p class="prc-question-label prc-label-multi"><span class="prc-badge-multi">Multiple select</span> (Select all that apply)</p>'
       : '<p class="prc-question-label">Multiple choice</p>';
 
+    var editorNS = practiceNS.editor;
+    var editBtnHtml = (editorNS && typeof editorNS.renderEditButtonHtml === 'function')
+      ? editorNS.renderEditButtonHtml(q)
+      : '';
+
     var html =
-      labelHtml +
+      '<div class="prc-question-card-header">' + labelHtml + editBtnHtml + '</div>' +
       (practiceNS.renderQuestionBody ? practiceNS.renderQuestionBody(q, formatMath) : ('<div class="prc-question-text">' + formatMath(getDisplayQuestionText(q)) + '</div>' + renderQuestionDiagrams(q))) +
-      '<ul class="prc-options-list' + (isMulti ? ' prc-options-list-multi' : '') + '" role="' + (isMulti ? 'group' : 'radiogroup') + '" aria-label="Đáp án">';
+      '<ul class="prc-options-list' + (isMulti ? ' prc-options-list-multi' : '') + '" role="' + (isMulti ? 'group' : 'radiogroup') + '" aria-label="Answer options">';
 
     var inputType = isMulti ? 'checkbox' : 'radio';
     var correctArr = isMulti ? (q.correctIndices || (typeof q.correctIndex === 'number' ? [q.correctIndex] : [])) : [q.correctIndex];
@@ -400,8 +442,8 @@
 
     html +=
       '<div class="prc-study-actions">' +
-        '<button type="button" class="prc-btn prc-btn-primary prc-study-btn-check" id="prc-study-check-btn"' + (isCheckDisabled ? ' disabled' : '') + ' title="Kiểm tra đáp án (Phím tắt: Space hoặc C)" aria-keyshortcuts="Space C">Check <kbd class="prc-btn-kbd">Space</kbd></button>' +
-        '<button type="button" class="prc-btn prc-btn-outline prc-study-btn-show" id="prc-study-show-btn" aria-controls="prc-study-exp-box" aria-expanded="false" title="Xem đáp án và giải thích (Phím tắt: Shift hoặc S)" aria-keyshortcuts="Shift S">Show answer <kbd class="prc-btn-kbd">Shift</kbd></button>' +
+        '<button type="button" class="prc-btn prc-btn-primary prc-study-btn-check" id="prc-study-check-btn"' + (isCheckDisabled ? ' disabled' : '') + ' title="Check answer (Shortcut: Space or C)" aria-keyshortcuts="Space C">Check <kbd class="prc-btn-kbd">Space</kbd></button>' +
+        '<button type="button" class="prc-btn prc-btn-outline prc-study-btn-show" id="prc-study-show-btn" aria-controls="prc-study-exp-box" aria-expanded="false" title="Show answer and explanation (Shortcut: Shift or S)" aria-keyshortcuts="Shift S">Show answer <kbd class="prc-btn-kbd">Shift</kbd></button>' +
       '</div>';
 
     /* Dòng phản hồi trạng thái Check/Show answer */
@@ -415,7 +457,7 @@
     if (studyState.checked[index]) {
       isExpOpen = true;
       if (!hasValidKey) {
-        fbText = 'Không xác định được đáp án cho câu này.';
+        fbText = 'Unable to determine the correct answer for this question.';
         fbClass += ' prc-study-feedback-wrong';
       } else if (studyState.correct[index] === true) {
         fbText = 'Correct!';
@@ -433,7 +475,7 @@
     } else if (studyState.revealed[index]) {
       isExpOpen = true;
       if (!hasValidKey) {
-        fbText = 'Không xác định được đáp án cho câu này.';
+        fbText = 'Unable to determine the correct answer for this question.';
         fbClass += ' prc-study-feedback-wrong';
       } else {
         fbText = 'Answer revealed.';
@@ -446,11 +488,11 @@
     /* Khung giải thích chi tiết */
     var expContent = q.explanation
       ? formatMath(q.explanation, true)
-      : '<em>Chưa có lời giải chi tiết cho câu hỏi này.</em>';
+      : '<em>No detailed explanation is available for this question yet.</em>';
 
     html +=
       '<div id="prc-study-exp-box" class="prc-review-explanation"' + (isExpOpen ? '' : ' hidden') + '>' +
-        '<strong>Giải thích:</strong>' +
+        '<strong>Explanation:</strong>' +
         '<div style="margin-top:6px;">' + expContent + '</div>' +
       '</div>';
 
@@ -460,6 +502,33 @@
     var typeset = (window.Lib95 && window.Lib95.practice && window.Lib95.practice.typesetMath);
     if (typeset) {
       typeset(card);
+    }
+
+    /* Gắn sự kiện nút chỉnh sửa câu hỏi (Staff / Admin / Owner) */
+    var editBtn = card.querySelector('.prc-q-edit-btn');
+    if (editBtn && editorNS && typeof editorNS.open === 'function') {
+      editBtn.addEventListener('click', function () {
+        var onAfterEdit = function (updatedQ, meta) {
+          if (meta && (meta.optionsChanged || meta.typeChanged || meta.correctChanged)) {
+            if (meta.optionsChanged || meta.typeChanged) {
+              studyState.answers[index] = null;
+            }
+            studyState.checked[index] = false;
+            studyState.correct[index] = null;
+            studyState.revealed[index] = false;
+            saveStudyState();
+          }
+          renderStudyQuestion(index);
+          renderStudyNavigator(index);
+          updateStudyProgressBar();
+        };
+        editorNS.open(q, {
+          quizTitle: currentQuiz ? currentQuiz.title : '',
+          questionNumber: index + 1,
+          onSaved: onAfterEdit,
+          onReset: onAfterEdit
+        });
+      });
     }
 
     /* Gắn sự kiện chọn đáp án */
@@ -485,6 +554,27 @@
       }
       showBtn.addEventListener('click', function () {
         handleShowAnswer(index);
+      });
+    }
+
+    /* Tải khu vực Discussion & Feedback gắn với ngữ cảnh câu hỏi hiện tại */
+    if (window.Lib95 && window.Lib95.studyComments && typeof window.Lib95.studyComments.loadForQuestion === 'function') {
+      var subjectObj = core && typeof core.getSubjectById === 'function' ? core.getSubjectById(currentQuiz.subjectId) : null;
+      var subjectLabel = subjectObj ? (subjectObj.title || subjectObj.name) : ('Subject #' + currentQuiz.subjectId);
+      var cleanExcerpt = String(q.text || '').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 450);
+
+      window.Lib95.studyComments.loadForQuestion({
+        subjectId: currentQuiz.subjectId || null,
+        subjectName: subjectLabel,
+        lectureId: currentQuiz.lectureId || null,
+        chapterId: currentQuiz.order !== undefined ? String(currentQuiz.order) : null,
+        chapterName: currentQuiz.title || '',
+        quizId: currentQuiz.id,
+        quizTitle: currentQuiz.title || ('Quiz ' + currentQuiz.order),
+        questionId: String(q.id),
+        questionNumber: index + 1,
+        questionExcerpt: cleanExcerpt,
+        contextMode: 'study'
       });
     }
   }
@@ -830,6 +920,10 @@
     document.addEventListener('keydown', function onStudyKeydown(e) {
       if (core.getUrlParam('mode') !== 'study') return;
 
+      /* Tạm dừng toàn bộ phím tắt làm bài khi modal Inline Question Editor đang mở */
+      var editorNS = window.Lib95 && window.Lib95.practice && window.Lib95.practice.editor;
+      if (editorNS && typeof editorNS.isOpen === 'function' && editorNS.isOpen()) return;
+
       /* Bỏ qua khi đang gõ text hoặc phím tổ hợp */
       var tag = e.target.tagName;
       var isTextInput = tag === 'TEXTAREA' || tag === 'SELECT' || e.target.isContentEditable ||
@@ -957,7 +1051,6 @@
     document.addEventListener('DOMContentLoaded', function () {
       if (core && core.getUrlParam('mode') === 'study') {
         initStudyRun();
-        initStudyTimer();
       }
     });
   }

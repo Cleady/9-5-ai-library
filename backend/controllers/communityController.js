@@ -206,8 +206,8 @@ exports.getPosts = async (req, res) => {
     });
 
   } catch (error) {
-    console.error('Lỗi getPosts:', error);
-    res.status(500).json({ error: 'Lỗi máy chủ khi lấy danh sách bài viết' });
+    console.error('Error in getPosts:', error);
+    res.status(500).json({ error: 'Server error while loading posts' });
   }
 };
 
@@ -219,11 +219,11 @@ exports.createPost = async (req, res) => {
 
     // Validate content
     if (!content || typeof content !== 'string' || !content.trim()) {
-      return res.status(400).json({ error: 'Nội dung bài viết không được để trống' });
+      return res.status(400).json({ error: 'Post content cannot be empty' });
     }
     const cleanContent = content.trim();
     if (cleanContent.length > 2000) {
-      return res.status(400).json({ error: 'Nội dung bài viết tối đa 2000 ký tự' });
+      return res.status(400).json({ error: 'Post content cannot exceed 2000 characters' });
     }
 
     // Validate kind
@@ -235,10 +235,10 @@ exports.createPost = async (req, res) => {
     if (link_url && typeof link_url === 'string' && link_url.trim()) {
       const trimmed = link_url.trim();
       if (!/^https?:\/\//i.test(trimmed)) {
-        return res.status(400).json({ error: 'Đường dẫn liên kết phải bắt đầu bằng http:// hoặc https://' });
+        return res.status(400).json({ error: 'Link URL must start with http:// or https://' });
       }
       if (trimmed.length > 500) {
-        return res.status(400).json({ error: 'Đường dẫn liên kết tối đa 500 ký tự' });
+        return res.status(400).json({ error: 'Link URL cannot exceed 500 characters' });
       }
       validLinkUrl = trimmed;
     }
@@ -252,11 +252,11 @@ exports.createPost = async (req, res) => {
     // Validate poll_options nếu kind = poll
     if (postKind === 'poll') {
       if (!Array.isArray(poll_options) || poll_options.length < 2 || poll_options.length > 6) {
-        return res.status(400).json({ error: 'Bài viết bình chọn cần có từ 2 đến 6 lựa chọn' });
+        return res.status(400).json({ error: 'Poll posts must have between 2 and 6 options' });
       }
       for (const opt of poll_options) {
         if (!opt || typeof opt !== 'string' || !opt.trim()) {
-          return res.status(400).json({ error: 'Các lựa chọn bình chọn không được để trống' });
+          return res.status(400).json({ error: 'Poll options cannot be empty' });
         }
       }
     }
@@ -313,7 +313,7 @@ exports.createPost = async (req, res) => {
 
     res.status(201).json({
       success: true,
-      message: 'Đăng bài thành công!',
+      message: 'Post published successfully!',
       post: {
         id: post.id,
         user_id: post.user_id,
@@ -342,8 +342,8 @@ exports.createPost = async (req, res) => {
     });
 
   } catch (error) {
-    console.error('Lỗi createPost:', error);
-    res.status(500).json({ error: 'Lỗi máy chủ khi đăng bài' });
+    console.error('Error in createPost:', error);
+    res.status(500).json({ error: 'Server error while creating post' });
   }
 };
 
@@ -356,7 +356,7 @@ exports.pinPost = async (req, res) => {
     // 1. Kiểm tra bài viết tồn tại
     const [rows] = await db.query('SELECT * FROM community_posts WHERE id = ?', [postId]);
     if (rows.length === 0) {
-      return res.status(404).json({ error: 'Không tìm thấy bài viết' });
+      return res.status(404).json({ error: 'Post not found' });
     }
     const post = rows[0];
 
@@ -372,7 +372,7 @@ exports.pinPost = async (req, res) => {
       );
       if (countRows[0].count >= 3) {
         return res.status(400).json({
-          error: 'Tối đa chỉ được ghim 3 bài viết cùng lúc. Vui lòng bỏ ghim một bài khác trước khi ghim bài mới.'
+          error: 'You can pin up to 3 posts at a time. Please unpin another post first.'
         });
       }
 
@@ -422,12 +422,12 @@ exports.pinPost = async (req, res) => {
     res.json({
       success: true,
       is_pinned: shouldPin,
-      message: shouldPin ? 'Đã ghim bài viết lên đầu trang' : 'Đã bỏ ghim bài viết'
+      message: shouldPin ? 'Post pinned to top' : 'Post unpinned'
     });
 
   } catch (error) {
-    console.error('Lỗi pinPost:', error);
-    res.status(500).json({ error: 'Lỗi máy chủ khi ghim/bỏ ghim bài viết' });
+    console.error('Error in pinPost:', error);
+    res.status(500).json({ error: 'Server error while updating pin status' });
   }
 };
 
@@ -440,21 +440,21 @@ exports.updatePost = async (req, res) => {
 
     const [rows] = await db.query('SELECT * FROM community_posts WHERE id = ?', [postId]);
     if (rows.length === 0) {
-      return res.status(404).json({ error: 'Không tìm thấy bài viết' });
+      return res.status(404).json({ error: 'Post not found' });
     }
     const post = rows[0];
 
     // Chỉ tác giả mới có quyền sửa nội dung bài viết
     if (post.user_id !== userId) {
-      return res.status(403).json({ error: 'You chỉ có quyền chỉnh sửa bài viết của chính mình' });
+      return res.status(403).json({ error: 'You can only edit your own posts' });
     }
 
     if (!content || typeof content !== 'string' || !content.trim()) {
-      return res.status(400).json({ error: 'Nội dung bài viết không được để trống' });
+      return res.status(400).json({ error: 'Post content cannot be empty' });
     }
     const cleanContent = content.trim();
     if (cleanContent.length > 2000) {
-      return res.status(400).json({ error: 'Nội dung bài viết tối đa 2000 ký tự' });
+      return res.status(400).json({ error: 'Post content cannot exceed 2000 characters' });
     }
 
     let validLinkUrl = post.link_url;
@@ -462,7 +462,7 @@ exports.updatePost = async (req, res) => {
       if (link_url && typeof link_url === 'string' && link_url.trim()) {
         const trimmed = link_url.trim();
         if (!/^https?:\/\//i.test(trimmed)) {
-          return res.status(400).json({ error: 'Đường dẫn liên kết phải bắt đầu bằng http:// hoặc https://' });
+          return res.status(400).json({ error: 'Link URL must start with http:// or https://' });
         }
         validLinkUrl = trimmed.slice(0, 500);
       } else {
@@ -490,13 +490,13 @@ exports.updatePost = async (req, res) => {
 
     res.json({
       success: true,
-      message: 'Cập nhật bài viết thành công!',
+      message: 'Post updated successfully!',
       tags: normalizedTags
     });
 
   } catch (error) {
-    console.error('Lỗi updatePost:', error);
-    res.status(500).json({ error: 'Lỗi máy chủ khi cập nhật bài viết' });
+    console.error('Error in updatePost:', error);
+    res.status(500).json({ error: 'Server error while updating post' });
   }
 };
 
@@ -508,7 +508,7 @@ exports.deletePost = async (req, res) => {
 
     const [rows] = await db.query('SELECT * FROM community_posts WHERE id = ?', [postId]);
     if (rows.length === 0) {
-      return res.status(404).json({ error: 'Không tìm thấy bài viết' });
+      return res.status(404).json({ error: 'Post not found' });
     }
     const post = rows[0];
 
@@ -517,15 +517,15 @@ exports.deletePost = async (req, res) => {
     const isAdmin = user.role === 'admin' || user.role === 'owner';
 
     if (!isAuthor && !isAdmin) {
-      return res.status(403).json({ error: 'You không có quyền xóa bài viết này' });
+      return res.status(403).json({ error: 'You do not have permission to delete this post' });
     }
 
     await db.query('DELETE FROM community_posts WHERE id = ?', [postId]);
-    res.json({ success: true, message: 'Đã xóa bài viết thành công' });
+    res.json({ success: true, message: 'Post deleted successfully' });
 
   } catch (error) {
-    console.error('Lỗi deletePost:', error);
-    res.status(500).json({ error: 'Lỗi máy chủ khi xóa bài viết' });
+    console.error('Error in deletePost:', error);
+    res.status(500).json({ error: 'Server error while deleting post' });
   }
 };
 
@@ -541,7 +541,7 @@ exports.toggleLike = async (req, res) => {
 
     const [postRows] = await db.query('SELECT id, user_id FROM community_posts WHERE id = ?', [postId]);
     if (postRows.length === 0) {
-      return res.status(404).json({ error: 'Không tìm thấy bài viết' });
+      return res.status(404).json({ error: 'Post not found' });
     }
     const post = postRows[0];
 
@@ -575,8 +575,8 @@ exports.toggleLike = async (req, res) => {
     });
 
   } catch (error) {
-    console.error('Lỗi toggleLike:', error);
-    res.status(500).json({ error: 'Lỗi máy chủ khi thực hiện like bài viết' });
+    console.error('Error in toggleLike:', error);
+    res.status(500).json({ error: 'Server error while updating like' });
   }
 };
 
@@ -615,8 +615,8 @@ exports.getComments = async (req, res) => {
     res.json({ success: true, comments: formatted });
 
   } catch (error) {
-    console.error('Lỗi getComments:', error);
-    res.status(500).json({ error: 'Lỗi máy chủ khi lấy danh sách bình luận' });
+    console.error('Error in getComments:', error);
+    res.status(500).json({ error: 'Server error while loading comments' });
   }
 };
 
@@ -628,16 +628,16 @@ exports.createComment = async (req, res) => {
     const { content } = req.body;
 
     if (!content || typeof content !== 'string' || !content.trim()) {
-      return res.status(400).json({ error: 'Nội dung bình luận không được để trống' });
+      return res.status(400).json({ error: 'Comment content cannot be empty' });
     }
     const cleanContent = content.trim();
     if (cleanContent.length > 1000) {
-      return res.status(400).json({ error: 'Nội dung bình luận tối đa 1000 ký tự' });
+      return res.status(400).json({ error: 'Comment cannot exceed 1000 characters' });
     }
 
     const [postRows] = await db.query('SELECT id, user_id FROM community_posts WHERE id = ?', [postId]);
     if (postRows.length === 0) {
-      return res.status(404).json({ error: 'Không tìm thấy bài viết' });
+      return res.status(404).json({ error: 'Post not found' });
     }
     const post = postRows[0];
 
@@ -662,7 +662,7 @@ exports.createComment = async (req, res) => {
     const c = cRows[0];
     res.status(201).json({
       success: true,
-      message: 'Bình luận thành công!',
+      message: 'Comment posted successfully!',
       comment: {
         id: c.id,
         post_id: c.post_id,
@@ -680,8 +680,8 @@ exports.createComment = async (req, res) => {
     });
 
   } catch (error) {
-    console.error('Lỗi createComment:', error);
-    res.status(500).json({ error: 'Lỗi máy chủ khi gửi bình luận' });
+    console.error('Error in createComment:', error);
+    res.status(500).json({ error: 'Server error while posting comment' });
   }
 };
 
@@ -693,7 +693,7 @@ exports.deleteComment = async (req, res) => {
 
     const [rows] = await db.query('SELECT * FROM community_comments WHERE id = ?', [commentId]);
     if (rows.length === 0) {
-      return res.status(404).json({ error: 'Không tìm thấy bình luận' });
+      return res.status(404).json({ error: 'Comment not found' });
     }
     const comment = rows[0];
 
@@ -701,15 +701,15 @@ exports.deleteComment = async (req, res) => {
     const isAdmin = user.role === 'admin' || user.role === 'owner';
 
     if (!isAuthor && !isAdmin) {
-      return res.status(403).json({ error: 'You không có quyền xóa bình luận này' });
+      return res.status(403).json({ error: 'You do not have permission to delete this comment' });
     }
 
     await db.query('DELETE FROM community_comments WHERE id = ?', [commentId]);
-    res.json({ success: true, message: 'Đã xóa bình luận thành công' });
+    res.json({ success: true, message: 'Comment deleted successfully' });
 
   } catch (error) {
-    console.error('Lỗi deleteComment:', error);
-    res.status(500).json({ error: 'Lỗi máy chủ khi xóa bình luận' });
+    console.error('Error in deleteComment:', error);
+    res.status(500).json({ error: 'Server error while deleting comment' });
   }
 };
 
@@ -725,16 +725,16 @@ exports.votePoll = async (req, res) => {
     const { option_id } = req.body;
 
     if (!option_id) {
-      return res.status(400).json({ error: 'Vui lòng chọn một phương án bình chọn' });
+      return res.status(400).json({ error: 'Please select a poll option' });
     }
 
     const [postRows] = await db.query('SELECT * FROM community_posts WHERE id = ?', [postId]);
     if (postRows.length === 0) {
-      return res.status(404).json({ error: 'Không tìm thấy bài viết' });
+      return res.status(404).json({ error: 'Post not found' });
     }
     const post = postRows[0];
     if (post.kind !== 'poll') {
-      return res.status(400).json({ error: 'Bài viết này không phải loại bình chọn' });
+      return res.status(400).json({ error: 'This post is not a poll' });
     }
 
     // Kiểm tra option_id có thuộc về post_id này không
@@ -743,7 +743,7 @@ exports.votePoll = async (req, res) => {
       [option_id, postId]
     );
     if (optRows.length === 0) {
-      return res.status(400).json({ error: 'Lựa chọn bình chọn không hợp lệ' });
+      return res.status(400).json({ error: 'Invalid poll option' });
     }
 
     // Kiểm tra xem user đã vote chưa (mỗi user 1 phiếu/poll)
@@ -753,7 +753,7 @@ exports.votePoll = async (req, res) => {
     );
 
     if (existingVote.length > 0) {
-      return res.status(400).json({ error: 'You đã tham gia bình chọn cho bài viết này rồi' });
+      return res.status(400).json({ error: 'You have already voted in this poll' });
     }
 
     // Ghi nhận phiếu bầu
@@ -780,7 +780,7 @@ exports.votePoll = async (req, res) => {
 
     res.json({
       success: true,
-      message: 'Bình chọn thành công!',
+      message: 'Vote recorded successfully!',
       poll: {
         totalVotes,
         myVoteOptionId: option_id,
@@ -792,8 +792,8 @@ exports.votePoll = async (req, res) => {
     });
 
   } catch (error) {
-    console.error('Lỗi votePoll:', error);
-    res.status(500).json({ error: 'Lỗi máy chủ khi bỏ phiếu bình chọn' });
+    console.error('Error in votePoll:', error);
+    res.status(500).json({ error: 'Server error while recording vote' });
   }
 };
 
@@ -832,8 +832,8 @@ exports.getTrending = async (req, res) => {
     res.json({ success: true, trending: allTimeTags });
 
   } catch (error) {
-    console.error('Lỗi getTrending:', error);
-    res.status(500).json({ error: 'Lỗi máy chủ khi lấy trending topics' });
+    console.error('Error in getTrending:', error);
+    res.status(500).json({ error: 'Server error while loading trending topics' });
   }
 };
 
@@ -881,8 +881,8 @@ exports.getTopContributors = async (req, res) => {
     res.json({ success: true, contributors: formatted });
 
   } catch (error) {
-    console.error('Lỗi getTopContributors:', error);
-    res.status(500).json({ error: 'Lỗi máy chủ khi lấy danh sách top contributors' });
+    console.error('Error in getTopContributors:', error);
+    res.status(500).json({ error: 'Server error while loading top contributors' });
   }
 };
 
@@ -962,8 +962,8 @@ exports.getDiscussions = async (req, res) => {
     });
 
   } catch (error) {
-    console.error('Lỗi getDiscussions:', error);
-    res.status(500).json({ error: 'Lỗi máy chủ khi lấy danh sách thảo luận' });
+    console.error('Error in getDiscussions:', error);
+    res.status(500).json({ error: 'Server error while loading discussions' });
   }
 };
 
@@ -983,13 +983,13 @@ exports.getDiscussionDetail = async (req, res) => {
     );
 
     if (dRows.length === 0) {
-      return res.status(404).json({ error: 'Không tìm thấy cuộc thảo luận' });
+      return res.status(404).json({ error: 'Discussion not found' });
     }
     const d = dRows[0];
 
     // Chặn người dùng thường xem thảo luận đã bị ẩn
     if (d.is_hidden && !isStaffOrAdmin) {
-      return res.status(404).json({ error: 'Cuộc thảo luận này đã bị ẩn do vi phạm tiêu chuẩn cộng đồng.' });
+      return res.status(404).json({ error: 'This discussion has been hidden for violating community guidelines.' });
     }
 
     const replyHiddenFilter = !isStaffOrAdmin ? 'AND (r.is_hidden = 0 OR r.is_hidden IS NULL)' : '';
@@ -1036,8 +1036,8 @@ exports.getDiscussionDetail = async (req, res) => {
     });
 
   } catch (error) {
-    console.error('Lỗi getDiscussionDetail:', error);
-    res.status(500).json({ error: 'Lỗi máy chủ khi lấy chi tiết thảo luận' });
+    console.error('Error in getDiscussionDetail:', error);
+    res.status(500).json({ error: 'Server error while loading discussion details' });
   }
 };
 
@@ -1048,19 +1048,19 @@ exports.createDiscussion = async (req, res) => {
     const { title, body, tag = 'general' } = req.body;
 
     if (!title || typeof title !== 'string' || !title.trim()) {
-      return res.status(400).json({ error: 'Tiêu đề thảo luận không được để trống' });
+      return res.status(400).json({ error: 'Discussion title cannot be empty' });
     }
     const cleanTitle = title.trim();
     if (cleanTitle.length > 255) {
-      return res.status(400).json({ error: 'Tiêu đề tối đa 255 ký tự' });
+      return res.status(400).json({ error: 'Title cannot exceed 255 characters' });
     }
 
     if (!body || typeof body !== 'string' || !body.trim()) {
-      return res.status(400).json({ error: 'Nội dung thảo luận không được để trống' });
+      return res.status(400).json({ error: 'Discussion body cannot be empty' });
     }
     const cleanBody = body.trim();
     if (cleanBody.length > 5000) {
-      return res.status(400).json({ error: 'Nội dung thảo luận tối đa 5000 ký tự' });
+      return res.status(400).json({ error: 'Discussion body cannot exceed 5000 characters' });
     }
 
     const cleanTag = tag ? String(tag).trim().toLowerCase().slice(0, 50) : 'general';
@@ -1072,13 +1072,13 @@ exports.createDiscussion = async (req, res) => {
 
     res.status(201).json({
       success: true,
-      message: 'Tạo cuộc thảo luận thành công!',
+      message: 'Discussion created successfully!',
       discussionId: result.insertId
     });
 
   } catch (error) {
-    console.error('Lỗi createDiscussion:', error);
-    res.status(500).json({ error: 'Lỗi máy chủ khi tạo thảo luận' });
+    console.error('Error in createDiscussion:', error);
+    res.status(500).json({ error: 'Server error while creating discussion' });
   }
 };
 
@@ -1090,16 +1090,16 @@ exports.createDiscussionReply = async (req, res) => {
     const { content } = req.body;
 
     if (!content || typeof content !== 'string' || !content.trim()) {
-      return res.status(400).json({ error: 'Nội dung phản hồi không được để trống' });
+      return res.status(400).json({ error: 'Reply content cannot be empty' });
     }
     const cleanContent = content.trim();
     if (cleanContent.length > 1000) {
-      return res.status(400).json({ error: 'Nội dung phản hồi tối đa 1000 ký tự' });
+      return res.status(400).json({ error: 'Reply cannot exceed 1000 characters' });
     }
 
     const [dRows] = await db.query('SELECT id, user_id FROM community_discussions WHERE id = ?', [discussionId]);
     if (dRows.length === 0) {
-      return res.status(404).json({ error: 'Không tìm thấy cuộc thảo luận' });
+      return res.status(404).json({ error: 'Discussion not found' });
     }
     const discussion = dRows[0];
 
@@ -1123,7 +1123,7 @@ exports.createDiscussionReply = async (req, res) => {
     const reply = rRows[0];
     res.status(201).json({
       success: true,
-      message: 'Gửi phản hồi thành công!',
+      message: 'Reply posted successfully!',
       reply: {
         id: reply.id,
         discussion_id: reply.discussion_id,
@@ -1141,8 +1141,8 @@ exports.createDiscussionReply = async (req, res) => {
     });
 
   } catch (error) {
-    console.error('Lỗi createDiscussionReply:', error);
-    res.status(500).json({ error: 'Lỗi máy chủ khi gửi phản hồi thảo luận' });
+    console.error('Error in createDiscussionReply:', error);
+    res.status(500).json({ error: 'Server error while posting reply' });
   }
 };
 
@@ -1154,7 +1154,7 @@ exports.deleteDiscussion = async (req, res) => {
 
     const [rows] = await db.query('SELECT * FROM community_discussions WHERE id = ?', [discussionId]);
     if (rows.length === 0) {
-      return res.status(404).json({ error: 'Không tìm thấy cuộc thảo luận' });
+      return res.status(404).json({ error: 'Discussion not found' });
     }
     const discussion = rows[0];
 
@@ -1162,15 +1162,15 @@ exports.deleteDiscussion = async (req, res) => {
     const isAdmin = user.role === 'admin' || user.role === 'owner';
 
     if (!isAuthor && !isAdmin) {
-      return res.status(403).json({ error: 'You không có quyền xóa cuộc thảo luận này' });
+      return res.status(403).json({ error: 'You do not have permission to delete this discussion' });
     }
 
     await db.query('DELETE FROM community_discussions WHERE id = ?', [discussionId]);
-    res.json({ success: true, message: 'Đã xóa cuộc thảo luận thành công' });
+    res.json({ success: true, message: 'Discussion deleted successfully' });
 
   } catch (error) {
-    console.error('Lỗi deleteDiscussion:', error);
-    res.status(500).json({ error: 'Lỗi máy chủ khi xóa thảo luận' });
+    console.error('Error in deleteDiscussion:', error);
+    res.status(500).json({ error: 'Server error while deleting discussion' });
   }
 };
 
@@ -1182,7 +1182,7 @@ exports.deleteDiscussionReply = async (req, res) => {
 
     const [rows] = await db.query('SELECT * FROM community_discussion_replies WHERE id = ?', [replyId]);
     if (rows.length === 0) {
-      return res.status(404).json({ error: 'Không tìm thấy câu trả lời thảo luận' });
+      return res.status(404).json({ error: 'Discussion reply not found' });
     }
     const reply = rows[0];
 
@@ -1190,15 +1190,15 @@ exports.deleteDiscussionReply = async (req, res) => {
     const isAdmin = user.role === 'admin' || user.role === 'owner';
 
     if (!isAuthor && !isAdmin) {
-      return res.status(403).json({ error: 'You không có quyền xóa phản hồi này' });
+      return res.status(403).json({ error: 'You do not have permission to delete this reply' });
     }
 
     await db.query('DELETE FROM community_discussion_replies WHERE id = ?', [replyId]);
-    res.json({ success: true, message: 'Đã xóa phản hồi thảo luận thành công' });
+    res.json({ success: true, message: 'Discussion reply deleted successfully' });
 
   } catch (error) {
-    console.error('Lỗi deleteDiscussionReply:', error);
-    res.status(500).json({ error: 'Lỗi máy chủ khi xóa phản hồi thảo luận' });
+    console.error('Error in deleteDiscussionReply:', error);
+    res.status(500).json({ error: 'Server error while deleting reply' });
   }
 };
 
@@ -1234,8 +1234,8 @@ exports.getGroups = async (req, res) => {
     });
 
   } catch (error) {
-    console.error('Lỗi getGroups:', error);
-    res.status(500).json({ error: 'Lỗi máy chủ khi lấy danh sách nhóm' });
+    console.error('Error in getGroups:', error);
+    res.status(500).json({ error: 'Server error while loading groups' });
   }
 };
 
@@ -1246,11 +1246,11 @@ exports.createGroup = async (req, res) => {
     const { name, description } = req.body;
 
     if (!name || typeof name !== 'string' || !name.trim()) {
-      return res.status(400).json({ error: 'Tên nhóm không được để trống' });
+      return res.status(400).json({ error: 'Group name cannot be empty' });
     }
     const cleanName = name.trim();
     if (cleanName.length > 100) {
-      return res.status(400).json({ error: 'Tên nhóm tối đa 100 ký tự' });
+      return res.status(400).json({ error: 'Group name cannot exceed 100 characters' });
     }
 
     const cleanDesc = description ? String(description).trim().slice(0, 1000) : '';
@@ -1269,13 +1269,13 @@ exports.createGroup = async (req, res) => {
 
     res.status(201).json({
       success: true,
-      message: 'Tạo nhóm thành công!',
+      message: 'Group created successfully!',
       groupId: groupId
     });
 
   } catch (error) {
-    console.error('Lỗi createGroup:', error);
-    res.status(500).json({ error: 'Lỗi máy chủ khi tạo nhóm' });
+    console.error('Error in createGroup:', error);
+    res.status(500).json({ error: 'Server error while creating group' });
   }
 };
 
@@ -1287,7 +1287,7 @@ exports.getGroupDetail = async (req, res) => {
 
     const [gRows] = await db.query('SELECT * FROM community_groups WHERE id = ?', [groupId]);
     if (gRows.length === 0) {
-      return res.status(404).json({ error: 'Không tìm thấy nhóm' });
+      return res.status(404).json({ error: 'Group not found' });
     }
     const group = gRows[0];
 
@@ -1324,8 +1324,8 @@ exports.getGroupDetail = async (req, res) => {
     });
 
   } catch (error) {
-    console.error('Lỗi getGroupDetail:', error);
-    res.status(500).json({ error: 'Lỗi máy chủ khi lấy chi tiết nhóm' });
+    console.error('Error in getGroupDetail:', error);
+    res.status(500).json({ error: 'Server error while loading group details' });
   }
 };
 
@@ -1337,7 +1337,7 @@ exports.joinGroup = async (req, res) => {
 
     const [gRows] = await db.query('SELECT id FROM community_groups WHERE id = ?', [groupId]);
     if (gRows.length === 0) {
-      return res.status(404).json({ error: 'Không tìm thấy nhóm' });
+      return res.status(404).json({ error: 'Group not found' });
     }
 
     await db.query(
@@ -1345,11 +1345,11 @@ exports.joinGroup = async (req, res) => {
       [groupId, userId]
     );
 
-    res.json({ success: true, message: 'Tham gia nhóm thành công!' });
+    res.json({ success: true, message: 'Joined group successfully!' });
 
   } catch (error) {
-    console.error('Lỗi joinGroup:', error);
-    res.status(500).json({ error: 'Lỗi máy chủ khi tham gia nhóm' });
+    console.error('Error in joinGroup:', error);
+    res.status(500).json({ error: 'Server error while joining group' });
   }
 };
 
@@ -1364,11 +1364,11 @@ exports.leaveGroup = async (req, res) => {
       [groupId, userId]
     );
 
-    res.json({ success: true, message: 'Đã rời khỏi nhóm' });
+    res.json({ success: true, message: 'Left group successfully' });
 
   } catch (error) {
-    console.error('Lỗi leaveGroup:', error);
-    res.status(500).json({ error: 'Lỗi máy chủ khi rời nhóm' });
+    console.error('Error in leaveGroup:', error);
+    res.status(500).json({ error: 'Server error while leaving group' });
   }
 };
 
@@ -1442,8 +1442,8 @@ exports.getLeaderboard = async (req, res) => {
     });
 
   } catch (error) {
-    console.error('Lỗi getLeaderboard:', error);
-    res.status(500).json({ error: 'Lỗi máy chủ khi lấy bảng xếp hạng' });
+    console.error('Error in getLeaderboard:', error);
+    res.status(500).json({ error: 'Server error while loading leaderboard' });
   }
 };
 
@@ -1456,8 +1456,8 @@ function buildNotificationFilter(userId, filter = 'all', mute = '') {
   const whereConditions = ['n.user_id = ?'];
   const whereParams = [userId];
 
-  // Chỉ lấy thông báo mà bài viết liên quan còn hiển thị (chưa bị ẩn bởi kiểm duyệt)
-  whereConditions.push('(p.id IS NULL OR p.is_hidden = 0 OR p.is_hidden IS NULL)');
+  // Chỉ lọc thông báo tương tác trên bài viết đã ẩn; LUÔN giữ lại thông báo kiểm duyệt (type = 'moderation') để người dùng nhận được phản hồi/lý do gỡ bài
+  whereConditions.push("(n.type = 'moderation' OR p.id IS NULL OR p.is_hidden = 0 OR p.is_hidden IS NULL)");
 
   // Bộ lọc trạng thái tab
   if (filter === 'unread') {
@@ -1504,8 +1504,8 @@ exports.getUnreadCount = async (req, res) => {
       unread_count: count
     });
   } catch (error) {
-    console.error('Lỗi getUnreadCount:', error);
-    res.status(500).json({ error: 'Lỗi máy chủ khi lấy số thông báo chưa đọc' });
+    console.error('Error in getUnreadCount:', error);
+    res.status(500).json({ error: 'Server error while loading unread count' });
   }
 };
 
@@ -1536,17 +1536,23 @@ exports.getNotifications = async (req, res) => {
     // 2. Lấy danh sách thông báo: Ưu tiên bài ghim (is_pinned DESC, pinned_at DESC), sau đó đến created_at DESC
     const queryParams = [...whereParams, limit, offset];
     const [notifications] = await db.query(
-      `SELECT n.id, n.user_id, n.actor_id, n.type, n.post_id, n.lecture_id, n.resource_id, n.meta, n.is_read, n.created_at,
+      `SELECT n.id, n.user_id, n.actor_id, n.type, n.post_id, n.lecture_id, n.resource_id, n.issue_id, n.link_url, n.meta, n.is_read, n.created_at,
               u.full_name AS actor_name, u.username AS actor_username, u.avatar_url AS actor_avatar, u.role AS actor_role,
               p.content AS post_preview, p.kind AS post_kind,
               COALESCE(p.is_pinned, 0) AS is_pinned, p.pinned_at,
               l.title AS lecture_title,
-              r.title AS resource_title
+              r.title AS resource_title,
+              fi.issue_type AS issue_type, fi.status AS issue_status, fi.subject_name AS issue_subject,
+              fi.chapter_name AS issue_chapter, fi.quiz_title AS issue_quiz_title, fi.question_number AS issue_question_number,
+              fi.question_id AS issue_question_id, fi.resolver_name AS issue_resolver_name,
+              fi.resolver_role AS issue_resolver_role, fi.resolved_at AS issue_resolved_at,
+              fi.resolution_note AS issue_resolution_note, fi.created_at AS issue_created_at
        FROM community_notifications n
        JOIN users u ON n.actor_id = u.id
        LEFT JOIN community_posts p ON n.post_id = p.id
        LEFT JOIN lectures l ON n.lecture_id = l.id
        LEFT JOIN resources r ON n.resource_id = r.id
+       LEFT JOIN feedback_issues fi ON n.issue_id = fi.id
        ${whereSql}
        ORDER BY COALESCE(p.is_pinned, 0) DESC, p.pinned_at DESC, n.created_at DESC
        LIMIT ? OFFSET ?`,
@@ -1588,6 +1594,24 @@ exports.getNotifications = async (req, res) => {
         post_id: n.post_id,
         lecture_id: n.lecture_id,
         resource_id: n.resource_id,
+        issue_id: n.issue_id || null,
+        link_url: n.link_url || null,
+        issue_summary: n.issue_id
+          ? {
+              id: n.issue_id,
+              issue_type: n.issue_type || null,
+              status: n.issue_status || null,
+              subject_name: n.issue_subject || null,
+              chapter_name: n.issue_chapter || n.issue_quiz_title || null,
+              question_number: n.issue_question_number || null,
+              question_id: n.issue_question_id || null,
+              resolver_name: n.issue_resolver_name || null,
+              resolver_role: n.issue_resolver_role || null,
+              resolved_at: n.issue_resolved_at || null,
+              resolution_note: n.issue_resolution_note || null,
+              created_at: n.issue_created_at || n.created_at
+            }
+          : null,
         meta: n.meta,
         title: title,
         lecture_title: n.lecture_title || null,
@@ -1623,8 +1647,8 @@ exports.getNotifications = async (req, res) => {
     });
 
   } catch (error) {
-    console.error('Lỗi getNotifications:', error);
-    res.status(500).json({ error: 'Lỗi máy chủ khi lấy danh sách thông báo' });
+    console.error('Error in getNotifications:', error);
+    res.status(500).json({ error: 'Server error while loading notifications' });
   }
 };
 
@@ -1633,10 +1657,10 @@ exports.markAllNotificationsRead = async (req, res) => {
   try {
     const userId = req.user.id;
     await db.query('UPDATE community_notifications SET is_read = 1 WHERE user_id = ?', [userId]);
-    res.json({ success: true, message: 'Đã đánh dấu tất cả thông báo là đã đọc' });
+    res.json({ success: true, message: 'All notifications marked as read' });
   } catch (error) {
-    console.error('Lỗi markAllNotificationsRead:', error);
-    res.status(500).json({ error: 'Lỗi máy chủ' });
+    console.error('Error in markAllNotificationsRead:', error);
+    res.status(500).json({ error: 'Server error' });
   }
 };
 
@@ -1647,12 +1671,12 @@ exports.markNotificationRead = async (req, res) => {
     const userId = req.user.id;
     const [result] = await db.query('UPDATE community_notifications SET is_read = 1 WHERE id = ? AND user_id = ?', [notifId, userId]);
     if (result.affectedRows === 0) {
-      return res.status(404).json({ error: 'Không tìm thấy thông báo hoặc bạn không có quyền' });
+      return res.status(404).json({ error: 'Notification not found or access denied' });
     }
-    res.json({ success: true, message: 'Đã đánh dấu thông báo là đã đọc' });
+    res.json({ success: true, message: 'Notification marked as read' });
   } catch (error) {
-    console.error('Lỗi markNotificationRead:', error);
-    res.status(500).json({ error: 'Lỗi máy chủ' });
+    console.error('Error in markNotificationRead:', error);
+    res.status(500).json({ error: 'Server error' });
   }
 };
 
@@ -1753,7 +1777,7 @@ exports.searchCommunity = async (req, res) => {
     });
 
   } catch (error) {
-    console.error('Lỗi searchCommunity:', error);
-    res.status(500).json({ error: 'Lỗi máy chủ khi tìm kiếm' });
+    console.error('Error in searchCommunity:', error);
+    res.status(500).json({ error: 'Server error while searching' });
   }
 };

@@ -77,9 +77,9 @@
         <div class="com-report-modal-header">
           <div style="display: flex; align-items: center; gap: 10px;">
             <span style="font-size: 20px;">🚩</span>
-            <h3 id="com-report-modal-title" style="margin: 0; font-size: 17px; font-weight: 700;">Báo cáo vi phạm</h3>
+            <h3 id="com-report-modal-title" style="margin: 0; font-size: 17px; font-weight: 700;">Report Content</h3>
           </div>
-          <button type="button" class="com-report-modal-close" aria-label="Đóng">&times;</button>
+          <button type="button" class="com-report-modal-close" aria-label="Close">&times;</button>
         </div>
 
         <form id="com-report-form" class="com-report-modal-body">
@@ -87,50 +87,50 @@
           <input type="hidden" id="report-target-id" name="targetId" value="">
 
           <div id="report-target-preview-box" class="com-report-preview" style="display: none;">
-            <span style="font-size: 11px; text-transform: uppercase; font-weight: 700; color: #64748b;" id="report-preview-label">Nội dung</span>
+            <span style="font-size: 11px; text-transform: uppercase; font-weight: 700; color: #64748b;" id="report-preview-label">Content</span>
             <p id="report-target-preview-text" style="margin: 4px 0 0; font-size: 13px; font-style: italic;"></p>
           </div>
 
           <div style="margin-bottom: 16px;">
             <label style="display: block; font-size: 13px; font-weight: 600; margin-bottom: 8px;">
-              Lý do báo cáo vi phạm <span style="color: #ef4444;">*</span>
+              Reason for reporting <span style="color: #ef4444;">*</span>
             </label>
             <div class="com-report-reasons-grid">
               <label class="com-report-radio-label">
                 <input type="radio" name="reason" value="spam" checked>
-                <span><strong>Spam / Quảng cáo</strong><small>Tin rác, quảng cáo bán hàng không phù hợp</small></span>
+                <span><strong>Spam / Advertising</strong><small>Junk messages, unsolicited promotions, or repetitive content</small></span>
               </label>
               <label class="com-report-radio-label">
                 <input type="radio" name="reason" value="harassment">
-                <span><strong>Quấy rối / Công kích</strong><small>Xúc phạm, lăng mạ hoặc đe dọa thành viên khác</small></span>
+                <span><strong>Harassment / Abuse</strong><small>Insults, personal attacks, or threats against other members</small></span>
               </label>
               <label class="com-report-radio-label">
                 <input type="radio" name="reason" value="inappropriate">
-                <span><strong>Nội dung không lành mạnh</strong><small>Bạo lực, khiêu dâm, kích động thù địch</small></span>
+                <span><strong>Inappropriate Content</strong><small>Violence, explicit material, or hate speech</small></span>
               </label>
               <label class="com-report-radio-label">
                 <input type="radio" name="reason" value="misinformation">
-                <span><strong>Thông tin sai lệch</strong><small>Lừa đảo, tin giả mạo gây hiểu lầm nghiêm trọng</small></span>
+                <span><strong>Misinformation</strong><small>Scams, misleading claims, or fabricated information</small></span>
               </label>
               <label class="com-report-radio-label">
                 <input type="radio" name="reason" value="other">
-                <span><strong>Lý do khác</strong><small>Các vấn đề vi phạm tiêu chuẩn cộng đồng khác</small></span>
+                <span><strong>Other</strong><small>Other violations of community guidelines</small></span>
               </label>
             </div>
           </div>
 
           <div style="margin-bottom: 20px;">
             <label for="report-note" style="display: block; font-size: 13px; font-weight: 600; margin-bottom: 6px;">
-              Mô tả chi tiết (Tùy chọn)
+              Additional details (Optional)
             </label>
             <textarea id="report-note" name="note" rows="3" maxlength="500"
-              placeholder="Cung cấp thêm ngữ cảnh để Ban quản trị xử lý nhanh hơn (tối đa 500 ký tự)..."
+              placeholder="Provide extra context to help moderators review faster (max 500 characters)..."
               class="com-report-textarea"></textarea>
           </div>
 
           <div class="com-report-modal-footer">
-            <button type="button" class="com-report-btn com-report-btn-cancel">Hủy bỏ</button>
-            <button type="submit" class="com-report-btn com-report-btn-submit" id="report-submit-btn">Gửi báo cáo</button>
+            <button type="button" class="com-report-btn com-report-btn-cancel">Cancel</button>
+            <button type="submit" class="com-report-btn com-report-btn-submit" id="report-submit-btn">Submit Report</button>
           </div>
         </form>
       </div>
@@ -166,7 +166,7 @@
 
         var token = getAuthToken();
         if (!token) {
-          showToast('Vui lòng đăng nhập để gửi báo cáo vi phạm.', 'error');
+          showToast('Please sign in to submit a report.', 'error');
           return;
         }
 
@@ -176,13 +176,13 @@
         var note = form.elements.note.value.trim();
 
         if (!targetType || !targetId) {
-          showToast('Thông tin đối tượng báo cáo không hợp lệ.', 'error');
+          showToast('Invalid report target information.', 'error');
           return;
         }
 
         var submitBtn = modal.querySelector('#report-submit-btn');
         submitBtn.disabled = true;
-        submitBtn.textContent = 'Đang gửi...';
+        submitBtn.textContent = 'Submitting...';
 
         try {
           var response = await fetch('/api/community/report', {
@@ -202,20 +202,20 @@
           var result = await response.json();
 
           if (!response.ok) {
-            showToast(result.error || 'Có lỗi xảy ra khi gửi báo cáo.', 'error');
+            showToast(result.error || 'An error occurred while submitting the report.', 'error');
             return;
           }
 
-          showToast(result.message || 'Báo cáo vi phạm đã được gửi tới Ban quản trị.', 'success');
+          showToast(result.message || 'Report submitted to the moderation team.', 'success');
           closeModal();
           form.reset();
 
         } catch (err) {
-          console.error('Lỗi gửi báo cáo:', err);
-          showToast('Lỗi mạng khi kết nối tới máy chủ.', 'error');
+          console.error('Failed to submit report:', err);
+          showToast('Network error while connecting to server.', 'error');
         } finally {
           submitBtn.disabled = false;
-          submitBtn.textContent = 'Gửi báo cáo';
+          submitBtn.textContent = 'Submit Report';
         }
       });
     }
@@ -233,7 +233,7 @@
 
     var currentUser = getCurrentUser();
     if (currentUser && authorId && Number(currentUser.id) === Number(authorId)) {
-      showToast('Bạn không thể tự báo cáo nội dung của chính mình.', 'error');
+      showToast('You cannot report your own content.', 'error');
       return;
     }
 
@@ -249,15 +249,15 @@
     var previewText = modal.querySelector('#report-target-preview-text');
 
     var typeNames = {
-      post: 'Bài viết',
-      comment: 'Bình luận',
-      discussion: 'Thảo luận',
-      reply: 'Câu trả lời'
+      post: 'Post',
+      comment: 'Comment',
+      discussion: 'Discussion',
+      reply: 'Reply'
     };
 
     if (preview) {
       previewBox.style.display = 'block';
-      previewLabel.textContent = typeNames[targetType] || 'Nội dung';
+      previewLabel.textContent = typeNames[targetType] || 'Content';
       previewText.textContent = preview.length > 120 ? preview.slice(0, 120) + '...' : preview;
     } else {
       previewBox.style.display = 'none';

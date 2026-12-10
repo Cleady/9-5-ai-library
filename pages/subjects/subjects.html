@@ -1,0 +1,520 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="description" content="Subject Center – explore all subjects, video lectures, practice quizzes, and learning resources on 9.5 AI CLUB." />
+    <title>Subject Center – 9.5 AI CLUB</title>
+    <!-- Initialize Theme & Sidebar State before paint (anti-FOUC) -->
+    <script src="/js/theme-init.js"></script>
+    <link rel="stylesheet" href="/css/style.css" />
+    <link rel="stylesheet" href="/css/notifications.css" />
+    <link rel="stylesheet" href="/css/subjects.css" />
+    <link rel="icon" type="image/png" href="/assets/icon/favicon-32.png" />
+</head>
+
+<body>
+    <div class="app sub-app">
+
+        <!-- ======================== A. EXISTING MAIN SIDEBAR ======================== -->
+        <aside class="sidebar" id="main-sidebar">
+
+            <!-- Logo + slogan -->
+            <a href="../../home_page/home_page.html" class="sidebar-brand">
+                <span class="brand-logo"></span>
+                <div class="brand-text">
+                    <strong>9.5 AI CLUB</strong>
+                    <small>Learn · Build · Grow</small>
+                </div>
+            </a>
+
+            <!-- Main Navigation (matches reference screenshot: Home, Subject active, Practice, History) -->
+            <nav class="sidebar-nav" aria-label="Main Navigation">
+                <ul>
+                    <li>
+                        <a href="../../home_page/home_page.html" class="nav-link">
+                            <span class="nav-icon home-icon"></span>
+                            <span class="nav-label">Home</span>
+                        </a>
+                    </li>
+                    <li>
+                        <a href="subjects.html" class="nav-link is-active" aria-current="page">
+                            <span class="nav-icon subjects-icon"></span>
+                            <span class="nav-label">Subject</span>
+                        </a>
+                    </li>
+                    <li>
+                        <a href="../practice/practice.html" class="nav-link">
+                            <span class="nav-icon practice-icon"></span>
+                            <span class="nav-label">Practice</span>
+                        </a>
+                    </li>
+                    <li>
+                        <a href="../history.html" class="nav-link">
+                            <span class="nav-icon history-icon"></span>
+                            <span class="nav-label">History</span>
+                        </a>
+                    </li>
+                </ul>
+            </nav>
+
+            <!-- Secondary Navigation -->
+            <nav class="sidebar-nav sidebar-nav-secondary" aria-label="Secondary Navigation">
+                <ul>
+                    <li>
+                        <a href="../favorites.html" class="nav-link">
+                            <span class="nav-icon favorites-icon"></span>
+                            <span class="nav-label">Favorites</span>
+                        </a>
+                    </li>
+                    <li>
+                        <a href="../lectures/resources.html" class="nav-link">
+                            <span class="nav-icon resources-icon"></span>
+                            <span class="nav-label">Resources</span>
+                        </a>
+                    </li>
+                    <li>
+                        <a href="../community/community-feed.html" class="nav-link">
+                            <span class="nav-icon community-icon"></span>
+                            <span class="nav-label">Community</span>
+                        </a>
+                    </li>
+                    <li>
+                        <a href="../settings/settings.html" class="nav-link">
+                            <span class="nav-icon settings-icon"></span>
+                            <span class="nav-label">Settings</span>
+                        </a>
+                    </li>
+                </ul>
+            </nav>
+
+            <!-- Promo card -->
+            <a href="#" class="sidebar-promo">
+                <p>Knowledge for a better tomorrow</p>
+                <span class="promo-arrow" aria-hidden="true"></span>
+            </a>
+
+        </aside>
+
+        <!-- ======================== B + C. SPLIT SUBJECT WORKSPACE ======================== -->
+        <div class="sub-shell" id="sub-split-shell">
+
+            <!-- B. SECONDARY SUBJECT SELECTION SIDEBAR -->
+            <aside class="sub-picker-sidebar" aria-label="All Subjects">
+                <div class="sub-picker-header">
+                    <div class="sub-picker-title-row">
+                        <span class="sub-picker-book-icon" aria-hidden="true">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                                <path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"></path>
+                                <path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"></path>
+                            </svg>
+                        </span>
+                        <h1 class="sub-picker-heading">All Subjects</h1>
+                    </div>
+                    <span class="sub-picker-count" id="sub-picker-count" aria-live="polite">0</span>
+                </div>
+
+                <div class="sub-picker-search">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <circle cx="11" cy="11" r="8"></circle>
+                        <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+                    </svg>
+                    <label for="sub-picker-search-input" class="visually-hidden">Search subjects by name or code</label>
+                    <input type="search" id="sub-picker-search-input" class="sub-picker-search-input"
+                        placeholder="Search subjects..." autocomplete="off" />
+                    <button type="button" id="sub-picker-search-clear" class="sub-search-clear" aria-label="Clear search" hidden>×</button>
+                </div>
+
+                <div class="sub-picker-list-wrap">
+                    <ul class="sub-picker-list" id="sub-picker-list" role="listbox" aria-label="Subject list">
+                        <li class="sub-skeleton" style="height:58px;" aria-hidden="true"></li>
+                        <li class="sub-skeleton" style="height:58px;" aria-hidden="true"></li>
+                        <li class="sub-skeleton" style="height:58px;" aria-hidden="true"></li>
+                        <li class="sub-skeleton" style="height:58px;" aria-hidden="true"></li>
+                        <li class="sub-skeleton" style="height:58px;" aria-hidden="true"></li>
+                    </ul>
+                    <div class="sub-picker-empty" id="sub-picker-empty" hidden>
+                        <span id="sub-picker-empty-text">No matching subjects found.</span>
+                        <button type="button" id="sub-picker-clear-btn" class="sub-btn-soft">Reset Search</button>
+                    </div>
+                </div>
+            </aside>
+
+            <!-- C. MAIN SUBJECT CONTENT AREA -->
+            <main class="main sub-content-main">
+
+                <!-- Existing Global Topbar -->
+                <header class="topbar">
+                    <form class="search" role="search" action="#" method="get">
+                        <span class="search-icon" aria-hidden="true"></span>
+
+                        <label for="site-search" class="visually-hidden">Search lectures, topics, documents</label>
+                        <input type="search" id="site-search" name="q" class="search-input"
+                            placeholder="Search lectures, topics, or resources..." autocomplete="off" />
+
+                        <span class="search-shortcut" aria-hidden="true">
+                            <kbd>Ctrl</kbd>
+                            <kbd>K</kbd>
+                        </span>
+                    </form>
+
+                    <div class="topbar-actions">
+                        <!-- Notifications -->
+                        <div class="notification">
+                            <button type="button" class="icon-button" aria-label="Notifications"
+                                aria-expanded="false" aria-controls="notification-panel">
+                                <span class="bell-icon" aria-hidden="true"></span>
+                                <span class="notification-dot" aria-hidden="true" hidden></span>
+                            </button>
+
+                            <section class="notification-panel" id="notification-panel" aria-label="Notifications" hidden>
+                                <header class="notification-header">
+                                    <p class="notification-title">Notifications</p>
+                                    <button type="button" class="notification-clear">Mark all as read</button>
+                                </header>
+
+                                <ul class="notification-list"></ul>
+
+                                <a href="/pages/community/community-notifications.html" class="notification-footer">View all notifications</a>
+                            </section>
+                        </div>
+
+                        <!-- User menu -->
+                        <div class="user-menu">
+                            <button type="button" class="user-menu-toggle" aria-haspopup="menu" aria-expanded="false"
+                                aria-controls="user-menu-list">
+                                <span class="user-avatar" aria-hidden="true">A</span>
+                                <span class="user-name">Student</span>
+                                <span class="user-chevron" aria-hidden="true"></span>
+                                <span class="role-badge">Member</span>
+                            </button>
+
+                            <ul class="user-menu-list" id="user-menu-list" role="menu" hidden>
+                                <li role="none">
+                                    <a href="/pages/settings/settings.html#profile" role="menuitem"><span class="menu-icon profile-icon"
+                                            aria-hidden="true"></span>Profile</a>
+                                </li>
+                                <li role="none">
+                                    <a href="/pages/settings/settings.html#password" id="user-menu-change-pwd" role="menuitem"><span class="menu-icon password-icon"
+                                            aria-hidden="true"></span>Change Password</a>
+                                </li>
+                                <li role="none">
+                                    <a href="/pages/auth/login.html" id="user-logout-link" role="menuitem" data-com-logout><span class="menu-icon logout-icon"
+                                            aria-hidden="true"></span>Log Out</a>
+                                </li>
+                            </ul>
+                        </div>
+                    </div>
+                </header>
+
+                <!-- Mobile Quick Navigation (visible <= 768px) -->
+                <nav class="sub-mobile-nav" aria-label="Quick Navigation">
+                    <a href="../../home_page/home_page.html">Home</a>
+                    <a href="subjects.html" class="is-active" aria-current="page">Subject</a>
+                    <a href="../lectures/lectures.html">Lectures</a>
+                    <a href="../practice/practice.html">Practice</a>
+                    <a href="../lectures/resources.html">Resources</a>
+                </nav>
+
+                <!-- Status / Empty / Error Banner (differentiates empty DB vs network/auth/server errors) -->
+                <div id="sub-status-banner" class="sub-status-banner" hidden>
+                    <h2 id="sub-status-title">Loading subjects…</h2>
+                    <p id="sub-status-desc"></p>
+                    <button type="button" id="sub-status-retry-btn" class="sub-btn-primary">Retry</button>
+                </div>
+
+                <!-- Selected Subject Workspace -->
+                <div id="sub-active-workspace" class="sub-active-workspace">
+
+                    <!-- 1. WIDE SUBJECT HERO CARD -->
+                    <section class="sub-hero-card" id="sub-hero-card" aria-labelledby="sub-hero-title">
+                        <!-- Subtle Academic Technology Illustration (Right) -->
+                        <div class="sub-hero-illustration" aria-hidden="true">
+                            <svg viewBox="0 0 420 220" fill="none" xmlns="http://www.w3.org/2000/svg">
+                                <defs>
+                                    <linearGradient id="subHeroScreen" x1="0" y1="0" x2="1" y2="1">
+                                        <stop offset="0%" stop-color="#3B82F6" stop-opacity="0.88" />
+                                        <stop offset="100%" stop-color="#1D4ED8" stop-opacity="0.92" />
+                                    </linearGradient>
+                                    <linearGradient id="subHeroGlass" x1="0" y1="0" x2="1" y2="1">
+                                        <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.58" />
+                                        <stop offset="100%" stop-color="#DBEAFE" stop-opacity="0.18" />
+                                    </linearGradient>
+                                    <radialGradient id="subHeroGlow" cx="55%" cy="48%" r="55%">
+                                        <stop offset="0%" stop-color="#60A5FA" stop-opacity="0.45" />
+                                        <stop offset="100%" stop-color="#60A5FA" stop-opacity="0" />
+                                    </radialGradient>
+                                </defs>
+                                <circle cx="255" cy="112" r="108" fill="url(#subHeroGlow)" />
+                                <!-- Floating circuit lines & nodes -->
+                                <path d="M55 155 L112 155 L138 128 L175 128" stroke="#60A5FA" stroke-opacity="0.45" stroke-width="1.6" />
+                                <path d="M88 76 L142 76 L166 96" stroke="#3B82F6" stroke-opacity="0.35" stroke-width="1.4" />
+                                <circle cx="55" cy="155" r="3.5" fill="#3B82F6" fill-opacity="0.55" />
+                                <circle cx="88" cy="76" r="3" fill="#60A5FA" fill-opacity="0.6" />
+                                <circle cx="385" cy="86" r="4" fill="#FFFFFF" fill-opacity="0.7" />
+                                <!-- Floating translucent card left -->
+                                <rect x="108" y="84" width="66" height="52" rx="10" transform="rotate(-8 108 84)" fill="url(#subHeroGlass)" stroke="#FFFFFF" stroke-opacity="0.6" />
+                                <line x1="120" y1="101" x2="152" y2="96" stroke="#FFFFFF" stroke-opacity="0.85" stroke-width="3" stroke-linecap="round" />
+                                <line x1="122" y1="112" x2="160" y2="106" stroke="#FFFFFF" stroke-opacity="0.6" stroke-width="2.5" stroke-linecap="round" />
+                                <line x1="124" y1="122" x2="146" y2="119" stroke="#FFFFFF" stroke-opacity="0.55" stroke-width="2.5" stroke-linecap="round" />
+                                <!-- Isometric modern laptop -->
+                                <g transform="translate(178, 52)">
+                                    <!-- Laptop screen frame -->
+                                    <path d="M32 10 L176 26 C182 26.8 186 31.6 185 37.5 L172 126 C171.2 131.5 166.4 135 161 134.2 L20 116 C14.5 115.2 10.8 110.2 11.8 104.8 L22 18 C22.8 12.8 27 9.4 32 10Z" fill="#E0F2FE" fill-opacity="0.85" stroke="#FFFFFF" stroke-width="2" />
+                                    <path d="M35 17 L171 32 L160 125 L23 108 Z" fill="url(#subHeroScreen)" />
+                                    <!-- Code emblem </> inside screen -->
+                                    <path d="M78 58 L62 71 L76 84" stroke="#93C5FD" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" />
+                                    <path d="M114 62 L127 77 L111 89" stroke="#93C5FD" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" />
+                                    <line x1="102" y1="54" x2="88" y2="92" stroke="#DBEAFE" stroke-width="4.5" stroke-linecap="round" />
+                                    <!-- Laptop keyboard base -->
+                                    <path d="M16 116 L165 135 L125 166 C120 170 113 171 106 170 L-22 149 C-28 148 -30 141 -25 137 L16 116Z" fill="#EFF6FF" fill-opacity="0.95" stroke="#BFDBFE" stroke-width="1.8" />
+                                    <path d="M14 127 L126 142 L106 156 L-4 140 Z" fill="#93C5FD" fill-opacity="0.45" />
+                                </g>
+                            </svg>
+                        </div>
+
+                        <!-- Top-Right Add to Favorites button -->
+                        <button type="button" id="sub-hero-fav-btn" class="sub-hero-fav-btn" aria-pressed="false">
+                            <svg viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+                                <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon>
+                            </svg>
+                            <span id="sub-hero-fav-label">Add to Favorites</span>
+                        </button>
+
+                        <!-- Left Identity & 3 Compact Stats -->
+                        <div class="sub-hero-left">
+                            <div class="sub-hero-icon-tile" id="sub-hero-icon-tile" aria-hidden="true">
+                                <span class="subject-icon subject1-icon" id="sub-hero-icon"></span>
+                            </div>
+
+                            <div class="sub-hero-text">
+                                <div class="sub-hero-title-line">
+                                    <h2 class="sub-hero-title" id="sub-hero-title">Loading subject…</h2>
+                                    <span class="sub-hero-code-badge" id="sub-hero-code">—</span>
+                                </div>
+                                <p class="sub-hero-desc" id="sub-hero-desc"></p>
+
+                                <div class="sub-hero-stats" aria-label="Subject statistics">
+                                    <div class="sub-hero-stat-pill">
+                                        <span class="sub-hero-stat-icon" aria-hidden="true">
+                                            <svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>
+                                        </span>
+                                        <div class="sub-hero-stat-text">
+                                            <strong id="hero-stat-lectures">0</strong>
+                                            <span>Lectures</span>
+                                        </div>
+                                    </div>
+
+                                    <div class="sub-hero-stat-pill">
+                                        <span class="sub-hero-stat-icon" aria-hidden="true">
+                                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+                                                <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path>
+                                                <polyline points="22 4 12 14.01 9 11.01"></polyline>
+                                            </svg>
+                                        </span>
+                                        <div class="sub-hero-stat-text">
+                                            <strong id="hero-stat-questions">0</strong>
+                                            <span>Quiz Questions</span>
+                                        </div>
+                                    </div>
+
+                                    <div class="sub-hero-stat-pill">
+                                        <span class="sub-hero-stat-icon" aria-hidden="true">
+                                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                                                <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+                                                <polyline points="14 2 14 8 20 8"></polyline>
+                                            </svg>
+                                        </span>
+                                        <div class="sub-hero-stat-text">
+                                            <strong id="hero-stat-documents">0</strong>
+                                            <span>Documents</span>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </section>
+
+                    <!-- 2. THREE SUBJECT CONTENT TABS -->
+                    <nav class="sub-tabs" role="tablist" aria-label="Subject content sections">
+                        <button type="button" class="sub-tab-btn is-active" role="tab" aria-selected="true" data-sub-tab="lectures">
+                            <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                                <circle cx="12" cy="12" r="10" fill="currentColor" fill-opacity="0.18"></circle>
+                                <path d="M10 8l6 4-6 4V8z" fill="currentColor"></path>
+                            </svg>
+                            <span>Lectures</span>
+                        </button>
+
+                        <button type="button" class="sub-tab-btn" role="tab" aria-selected="false" data-sub-tab="practice">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path>
+                                <polyline points="22 4 12 14.01 9 11.01"></polyline>
+                            </svg>
+                            <span>Practice Quizzes</span>
+                        </button>
+
+                        <button type="button" class="sub-tab-btn" role="tab" aria-selected="false" data-sub-tab="resources">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                <path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"></path>
+                            </svg>
+                            <span>Resources</span>
+                        </button>
+                    </nav>
+
+                    <!-- 3. LECTURES SECTION -->
+                    <section id="sub-panel-lectures" class="sub-panel" aria-labelledby="sub-lectures-heading">
+                        <div class="sub-panel-head">
+                            <div class="sub-panel-title-wrap">
+                                <span class="sub-panel-icon" aria-hidden="true">
+                                    <svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>
+                                </span>
+                                <div>
+                                    <h3 class="sub-panel-title" id="sub-lectures-heading">Lectures</h3>
+                                    <p class="sub-panel-subtitle">Watch high-quality lectures to learn at your own pace.</p>
+                                </div>
+                            </div>
+                            <div class="sub-panel-right">
+                                <span class="sub-count-pill" id="sub-lectures-count-pill">0 lectures</span>
+                                <a href="../lectures/lectures.html" id="sub-lectures-viewall" class="sub-view-all-btn">View all →</a>
+                            </div>
+                        </div>
+
+                        <div id="sub-lectures-body"></div>
+                    </section>
+
+                    <!-- 4. PRACTICE QUIZZES SECTION -->
+                    <section id="sub-panel-practice" class="sub-panel" aria-labelledby="sub-practice-heading">
+                        <div class="sub-panel-head">
+                            <div class="sub-panel-title-wrap">
+                                <span class="sub-panel-icon" aria-hidden="true">
+                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
+                                        <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path>
+                                        <polyline points="22 4 12 14.01 9 11.01"></polyline>
+                                    </svg>
+                                </span>
+                                <div>
+                                    <h3 class="sub-panel-title" id="sub-practice-heading">Practice Quizzes</h3>
+                                    <p class="sub-panel-subtitle">Test your knowledge with quizzes and exercises.</p>
+                                </div>
+                            </div>
+                            <div class="sub-panel-right">
+                                <span class="sub-count-pill" id="sub-practice-count-pill">0 chapters · 0 questions</span>
+                                <button type="button" id="sub-practice-viewall" class="sub-view-all-btn">View all →</button>
+                            </div>
+                        </div>
+
+                        <div id="sub-practice-toolbar" class="sub-practice-toolbar" hidden>
+                            <div class="sub-inline-search">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                    <circle cx="11" cy="11" r="8"></circle>
+                                    <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+                                </svg>
+                                <label for="sub-practice-search" class="visually-hidden">Filter practice chapters</label>
+                                <input type="search" id="sub-practice-search" placeholder="Filter chapters by title..." autocomplete="off" />
+                            </div>
+                            <a href="../practice/practice.html" id="sub-practice-hub-link" class="sub-btn-soft">Open Practice Hub →</a>
+                        </div>
+
+                        <div id="sub-practice-body"></div>
+                    </section>
+
+                    <!-- 5. RELATED RESOURCES SECTION -->
+                    <section id="sub-panel-resources" class="sub-panel" aria-labelledby="sub-resources-heading">
+                        <div class="sub-panel-head">
+                            <div class="sub-panel-title-wrap">
+                                <span class="sub-panel-icon" aria-hidden="true">
+                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+                                        <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+                                        <polyline points="14 2 14 8 20 8"></polyline>
+                                        <line x1="16" y1="13" x2="8" y2="13"></line>
+                                        <line x1="16" y1="17" x2="8" y2="17"></line>
+                                    </svg>
+                                </span>
+                                <div>
+                                    <h3 class="sub-panel-title" id="sub-resources-heading">Related Resources</h3>
+                                    <p class="sub-panel-subtitle">Additional materials to support your learning.</p>
+                                </div>
+                            </div>
+                            <div class="sub-panel-right">
+                                <span class="sub-count-pill" id="sub-resources-count-pill">0 resources</span>
+                                <button type="button" id="sub-resources-viewall" class="sub-view-all-btn">View all →</button>
+                            </div>
+                        </div>
+
+                        <div id="sub-resources-toolbar" class="sub-practice-toolbar" hidden>
+                            <div class="sub-inline-search">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                    <circle cx="11" cy="11" r="8"></circle>
+                                    <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+                                </svg>
+                                <label for="sub-res-search-input" class="visually-hidden">Search related resources</label>
+                                <input type="search" id="sub-res-search-input" placeholder="Search resources by title..." autocomplete="off" />
+                            </div>
+                            <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+                                <select id="sub-res-ext-filter" class="sub-select" aria-label="Filter by file type">
+                                    <option value="all">All File Types</option>
+                                </select>
+                                <a href="../lectures/resources.html" class="sub-btn-soft">Resource Library →</a>
+                            </div>
+                        </div>
+
+                        <div id="sub-resources-body"></div>
+                    </section>
+
+                </div>
+
+                <!-- Existing Footer -->
+                <footer class="footer">
+                    <div class="footer-left">
+                        <a href="../../index.html" class="footer-brand">
+                            <span class="footer-logo" aria-hidden="true"></span>
+                            9.5 AI CLUB
+                        </a>
+                        <span class="footer-divider" aria-hidden="true"></span>
+                        <p class="footer-tagline">9.5 AI Club · FPT University</p>
+                    </div>
+                    <div class="footer-right">
+                        <nav class="footer-nav" aria-label="Footer Links">
+                            <ul>
+                                <li><a href="#">Privacy</a></li>
+                                <li><a href="#">Terms</a></li>
+                                <li><a href="#">Contact</a></li>
+                            </ul>
+                        </nav>
+                        <span class="footer-divider" aria-hidden="true"></span>
+                        <p class="footer-note">Members only</p>
+                    </div>
+                </footer>
+
+            </main>
+        </div>
+
+    </div>
+
+    <!-- Secure Resource Preview Dialog -->
+    <dialog id="sub-preview-dialog" class="sub-preview-dialog" aria-labelledby="sub-dialog-title">
+        <header class="sub-dialog-head">
+            <div class="sub-dialog-title-wrap">
+                <h3 class="sub-dialog-title" id="sub-dialog-title">Resource Preview</h3>
+                <p class="sub-dialog-meta" id="sub-dialog-meta"></p>
+            </div>
+            <div class="sub-dialog-head-actions">
+                <button type="button" id="sub-dialog-download-btn" class="sub-btn-primary">Download</button>
+                <button type="button" id="sub-dialog-close-btn" class="sub-dialog-close" aria-label="Close preview">×</button>
+            </div>
+        </header>
+        <div class="sub-dialog-body" id="sub-dialog-body"></div>
+    </dialog>
+
+    <div id="sub-toast" class="sub-toast" role="status" aria-live="polite"></div>
+
+    <script src="/js/subject-theme.js"></script>
+    <script src="/js/main.js"></script>
+    <script src="/js/sidebar-toggle.js?v=20261121v2" defer></script>
+    <script src="/js/notifications-bell.js"></script>
+    <script src="/js/syncProfile.js"></script>
+    <script src="/js/subjects.js"></script>
+</body>
+
+</html>

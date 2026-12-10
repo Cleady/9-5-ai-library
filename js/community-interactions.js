@@ -28,7 +28,7 @@
     var leftWrap = make('div');
     leftWrap.style.flex = '1';
 
-    var authorName = (comment.author && (comment.author.full_name || comment.author.username)) || 'Thành viên';
+    var authorName = (comment.author && (comment.author.full_name || comment.author.username)) || 'Member';
     var authorBold = make('strong', '', authorName + ': ');
     authorBold.style.color = '#1e293b';
 
@@ -45,15 +45,15 @@
     // Quyền xóa bình luận: Tác giả bình luận HOẶC Admin/Owner
     var canDelete = user && (user.id === comment.user_id || user.role === 'admin' || user.role === 'owner');
     if (canDelete) {
-      var delBtn = make('button', 'com-comment-delete-btn', 'Xóa');
+      var delBtn = make('button', 'com-comment-delete-btn', 'Delete');
       delBtn.type = 'button';
       delBtn.dataset.comDeleteComment = comment.id;
       delBtn.dataset.comPostParent = comment.post_id;
       item.appendChild(delBtn);
     } else if (user && user.id !== comment.user_id) {
-      var repCommentBtn = make('button', 'com-comment-report-btn', '🚩 Báo cáo');
+      var repCommentBtn = make('button', 'com-comment-report-btn', '🚩 Report');
       repCommentBtn.type = 'button';
-      repCommentBtn.title = 'Báo cáo bình luận';
+      repCommentBtn.title = 'Report comment';
       repCommentBtn.style.background = 'transparent';
       repCommentBtn.style.border = 'none';
       repCommentBtn.style.cursor = 'pointer';
@@ -78,7 +78,7 @@
 
     try {
       container.replaceChildren();
-      var loading = make('div', '', 'Đang tải bình luận...');
+      var loading = make('div', '', 'Loading comments...');
       loading.style.fontSize = '12px';
       loading.style.color = '#94a3b8';
       loading.style.padding = '8px 0';
@@ -89,7 +89,7 @@
 
       var comments = res.comments || [];
       if (comments.length === 0) {
-        var empty = make('div', '', 'Chưa có bình luận nào. Hãy là người đầu tiên bình luận!');
+        var empty = make('div', '', 'No comments yet. Be the first to comment!');
         empty.style.fontSize = '12px';
         empty.style.color = '#94a3b8';
         empty.style.padding = '8px 0';
@@ -101,7 +101,7 @@
         container.appendChild(renderCommentItem(c));
       });
     } catch (err) {
-      console.error('Lỗi loadComments:', err);
+      console.error('Failed to load comments:', err);
     }
   }
 
@@ -139,17 +139,17 @@
       var isAdmin = user && (user.role === 'admin' || user.role === 'owner');
 
       if (isAuthor) {
-        var editBtn = make('button', '', '✏️ Chỉnh sửa bài viết');
+        var editBtn = make('button', '', '✏️ Edit Post');
         editBtn.type = 'button';
         editBtn.dataset.comEditPost = postId;
         dropdown.appendChild(editBtn);
 
-        var delBtn = make('button', 'com-dropdown-danger', '🗑️ Xóa bài viết');
+        var delBtn = make('button', 'com-dropdown-danger', '🗑️ Delete Post');
         delBtn.type = 'button';
         delBtn.dataset.comDeletePost = postId;
         dropdown.appendChild(delBtn);
       } else if (isAdmin) {
-        var adminDelBtn = make('button', 'com-dropdown-danger', '🗑️ Xóa bài viết (Quản trị)');
+        var adminDelBtn = make('button', 'com-dropdown-danger', '🗑️ Delete Post (Admin)');
         adminDelBtn.type = 'button';
         adminDelBtn.dataset.comDeletePost = postId;
         dropdown.appendChild(adminDelBtn);
@@ -165,13 +165,13 @@
         dropdown.appendChild(pinBtn);
       }
 
-      var copyLinkBtn = make('button', '', '↗️ Sao chép liên kết');
+      var copyLinkBtn = make('button', '', '↗️ Copy Link');
       copyLinkBtn.type = 'button';
       copyLinkBtn.dataset.comShare = postId;
       dropdown.appendChild(copyLinkBtn);
 
       if (!isAuthor) {
-        var reportBtn = make('button', '', '🚩 Báo cáo vi phạm');
+        var reportBtn = make('button', '', '🚩 Report Content');
         reportBtn.type = 'button';
         reportBtn.dataset.comReport = 'true';
         reportBtn.dataset.comReportType = 'post';
@@ -213,24 +213,24 @@
 
       var actionsRow = make('div', 'com-post-edit-actions');
 
-      var cancelBtn = make('button', 'com-button com-button--soft', 'Hủy');
+      var cancelBtn = make('button', 'com-button com-button--soft', 'Cancel');
       cancelBtn.type = 'button';
       cancelBtn.addEventListener('click', function () {
         editBox.hidden = true;
         contentEl.hidden = false;
       });
 
-      var saveBtn = make('button', 'com-button com-button--primary', 'Lưu thay đổi');
+      var saveBtn = make('button', 'com-button com-button--primary', 'Save Changes');
       saveBtn.type = 'button';
       saveBtn.addEventListener('click', async function () {
         var newBody = textarea.value.trim();
         if (!newBody) {
-          app.showToast('Nội dung bài viết không được để trống');
+          app.showToast('Post content cannot be empty.');
           return;
         }
 
         saveBtn.disabled = true;
-        saveBtn.textContent = 'Đang lưu...';
+        saveBtn.textContent = 'Saving...';
 
         try {
           var updateRes = await app.apiFetch('/api/community/posts/' + ePostId, {
@@ -247,7 +247,7 @@
             }
             editBox.hidden = true;
             contentEl.hidden = false;
-            app.showToast('Cập nhật bài viết thành công!');
+            app.showToast('Post updated successfully!');
 
             // Cập nhật lại post trong state
             var pObj = app.state.posts.find(function (p) { return String(p.id) === String(ePostId); });
@@ -260,7 +260,7 @@
           // Đã có toast
         } finally {
           saveBtn.disabled = false;
-          saveBtn.textContent = 'Lưu thay đổi';
+          saveBtn.textContent = 'Save Changes';
         }
       });
 
@@ -276,7 +276,7 @@
       var dPostId = delBtnClick.dataset.comDeletePost;
       closeAllDropdowns();
 
-      if (!window.confirm('Bạn có chắc chắn muốn xóa bài viết này không? Hành động này không thể hoàn tác.')) {
+      if (!window.confirm('Are you sure you want to delete this post? This action cannot be undone.')) {
         return;
       }
 
@@ -291,7 +291,7 @@
             cardToRemove.remove();
           }
           app.state.posts = app.state.posts.filter(function (p) { return String(p.id) !== String(dPostId); });
-          app.showToast('Đã xóa bài viết thành công!');
+          app.showToast('Post deleted successfully!');
         }
       } catch (err) {
         // Đã có toast
@@ -313,7 +313,7 @@
         });
 
         if (pinRes.success) {
-          app.showToast(isPinAction ? 'Đã ghim bài viết lên đầu trang' : 'Đã bỏ ghim bài viết');
+          app.showToast(isPinAction ? 'Post pinned to top' : 'Post unpinned');
 
           // Cập nhật lại danh sách bài viết từ server để bài ghim lập tức nhảy lên đầu
           if (typeof app.loadPosts === 'function') {
@@ -341,7 +341,7 @@
           }
         }
       } catch (err) {
-        app.showToast(err.message || 'Lỗi khi ghim/bỏ ghim bài viết');
+        app.showToast(err.message || 'Failed to update pin status');
       }
       return;
     }
@@ -352,7 +352,7 @@
       var commId = delCommentBtn.dataset.comDeleteComment;
       var parentPostId = delCommentBtn.dataset.comPostParent;
 
-      if (!window.confirm('Bạn có muốn xóa bình luận này không?')) {
+      if (!window.confirm('Are you sure you want to delete this comment?')) {
         return;
       }
 
@@ -373,7 +373,7 @@
             var curr = parseInt(countEl.textContent, 10) || 1;
             countEl.textContent = Math.max(0, curr - 1) + ' comments';
           }
-          app.showToast('Đã xóa bình luận!');
+          app.showToast('Comment deleted!');
         }
       } catch (err) {
         // Đã có toast
@@ -437,12 +437,12 @@
 
       if (navigator.clipboard && navigator.clipboard.writeText) {
         navigator.clipboard.writeText(url).then(function () {
-          app.showToast('Đã sao chép liên kết bài viết!');
+          app.showToast('Post link copied to clipboard!');
         }).catch(function () {
-          app.showToast('Liên kết bài viết: ' + url);
+          app.showToast('Post link: ' + url);
         });
       } else {
-        app.showToast('Liên kết bài viết: ' + url);
+        app.showToast('Post link: ' + url);
       }
       return;
     }
@@ -460,7 +460,7 @@
         });
 
         if (vRes.success) {
-          app.showToast('Bình chọn thành công!');
+          app.showToast('Vote recorded!');
           app.loadFeed(1, false);
         }
       } catch (err) {
@@ -473,7 +473,7 @@
     var loadMoreBtn = event.target.closest('[data-com-load-more]');
     if (loadMoreBtn) {
       loadMoreBtn.disabled = true;
-      loadMoreBtn.textContent = 'Đang tải...';
+      loadMoreBtn.textContent = 'Loading...';
       app.state.page += 1;
       await app.loadFeed(app.state.page, true);
       return;
@@ -525,7 +525,7 @@
 
       if (res.success && res.comment) {
         input.value = '';
-        app.showToast('Bình luận đã được gửi!');
+        app.showToast('Comment posted!');
 
         // Cập nhật số lượng comment trên bài
         var countEl = document.querySelector('[data-com-comment-count="' + postId + '"]');
@@ -538,7 +538,7 @@
         var container = document.querySelector('[data-com-comment-list="' + postId + '"]');
         if (container) {
           // Xóa thông báo rỗng nếu có
-          if (container.children.length === 1 && container.firstElementChild.textContent.includes('Chưa có bình luận')) {
+          if (container.children.length === 1 && container.firstElementChild.textContent.includes('No comments yet')) {
             container.replaceChildren();
           }
           container.appendChild(renderCommentItem(res.comment));
@@ -549,7 +549,7 @@
     } finally {
       if (submitBtn) {
         submitBtn.disabled = false;
-        submitBtn.textContent = 'Gửi';
+        submitBtn.textContent = 'Send';
       }
     }
   });

@@ -37,7 +37,7 @@ async function recordLogin(userId) {
     throttleMap.set(Number(userId), Date.now());
   } catch (error) {
     // Không bao giờ để lỗi tracking làm gián đoạn luồng chính
-    console.error('Lỗi recordLogin (non-fatal):', error.message);
+    console.error('Error in recordLogin (non-fatal):', error.message);
   }
 }
 
@@ -72,7 +72,7 @@ function recordApiActivity(user) {
           hits = hits + 1
       `, [userId]);
     } catch (err) {
-      console.error('Lỗi recordApiActivity (non-fatal):', err.message);
+      console.error('Error in recordApiActivity (non-fatal):', err.message);
     }
   });
 }

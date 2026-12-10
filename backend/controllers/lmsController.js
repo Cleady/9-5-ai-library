@@ -3,6 +3,48 @@ const fs = require('fs');
 const path = require('path');
 const { execFile } = require('child_process');
 const { extractYouTubeId, canonicalWatchUrl, thumbnailUrl } = require('../utils/youtube');
+const {
+  normalizeSubjectCode,
+  normalizeIconKey,
+  resolveDefaultVisual,
+  readQuizzesIndexFresh
+} = require('../config/subjectPresets');
+const { syncCoursesFromQuizzesAndPresets } = require('../config/initDb');
+
+const ALLOWED_COURSE_STATUSES = new Set(['active', 'draft', 'hidden']);
+
+function escapeRegExp(str) {
+  return String(str).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+}
+
+function buildQuizStatsByCode() {
+  const idx = readQuizzesIndexFresh();
+  const subById = new Map();
+  const map = new Map();
+
+  for (const s of idx.subjects || []) {
+    if (!s) continue;
+    if (s.id !== undefined && s.id !== null) subById.set(Number(s.id), s);
+    const ck = normalizeSubjectCode(s.code || s.title);
+    if (ck && !map.has(ck)) {
+      map.set(ck, { practiceSubjectId: Number(s.id) || null, quizCount: 0, questionCount: 0 });
+    }
+  }
+
+  for (const q of idx.quizzes || []) {
+    if (!q) continue;
+    const sub = q.subjectId !== undefined && q.subjectId !== null ? subById.get(Number(q.subjectId)) : null;
+    const ck = normalizeSubjectCode(q.subjectCode || (sub && (sub.code || sub.title)));
+    if (!ck) continue;
+    if (!map.has(ck)) {
+      map.set(ck, { practiceSubjectId: Number(q.subjectId || (sub && sub.id)) || null, quizCount: 0, questionCount: 0 });
+    }
+    const entry = map.get(ck);
+    entry.quizCount += 1;
+    entry.questionCount += Math.max(0, Number(q.questionCount) || 0);
+  }
+  return map;
+}
 
 function getVideoDurationSeconds(filePath) {
   return new Promise((resolve) => {
@@ -24,25 +66,84 @@ function formatDuration(sec) {
   const totalSec = Math.round(sec);
   const m = Math.floor(totalSec / 60);
   const s = totalSec % 60;
-  if (m > 0 && s > 0) return `${m} phút ${s < 10 ? '0' + s : s} giây`;
-  if (m > 0) return `${m} phút`;
-  return `${s} giây`;
+  if (m > 0 && s > 0) return `${m} min ${s < 10 ? '0' + s : s} sec`;
+  if (m > 0) return `${m} min`;
+  return `${s} sec`;
 }
 
-// 1. LẤY TẤT CẢ MÔN HỌC (COURSES / SUBJECTS)
+// 1. LẤY TẤT CẢ MÔN HỌC (COURSES / SUBJECTS) — Single Source of Truth từ MySQL kèm thống kê liên kết
 exports.getAllCourses = async (req, res) => {
   try {
-    const [courses] = await db.query(`
-      SELECT c.*, COUNT(l.id) AS lecture_count
-      FROM courses c
-      LEFT JOIN lectures l ON c.id = l.course_id
-      GROUP BY c.id
-      ORDER BY c.id ASC
-    `);
-    res.json({ success: true, courses });
+    const isPrivileged = Boolean(req.user && ['owner', 'admin', 'staff'].includes(String(req.user.role || '').toLowerCase()));
+    const includeAll = isPrivileged && (req.query.includeAll === '1' || req.query.includeAll === 'true');
+
+    const whereClause = includeAll ? '' : "WHERE LOWER(COALESCE(c.status, 'active')) = 'active'";
+    const lectureJoinCond = includeAll
+      ? 'c.id = l.course_id'
+      : "c.id = l.course_id AND LOWER(COALESCE(l.status, 'active')) NOT IN ('draft', 'hidden', 'unpublished', 'deleted', 'archived')";
+
+    const [[courses], [resourcesRows]] = await Promise.all([
+      db.query(`
+        SELECT c.*, COUNT(DISTINCT l.id) AS lecture_count
+        FROM courses c
+        LEFT JOIN lectures l ON ${lectureJoinCond}
+        ${whereClause}
+        GROUP BY c.id
+        ORDER BY c.id ASC
+      `),
+      db.query('SELECT id, subject, title, original_name FROM resources')
+    ]);
+
+    const quizStatsByCode = buildQuizStatsByCode();
+
+    const enriched = courses.map((c) => {
+      const ck = normalizeSubjectCode(c.code || c.name);
+      const qStat = quizStatsByCode.get(ck) || { practiceSubjectId: null, quizCount: 0, questionCount: 0 };
+      const visual = resolveDefaultVisual(c.code, c.icon, c.gradient_from, c.gradient_to);
+
+      // Đếm tài nguyên khớp theo mã môn chuẩn hóa
+      let resourceCount = 0;
+      const tokenRe = ck.length >= 3 ? new RegExp(`(^|[^A-Z0-9])${escapeRegExp(ck)}([^A-Z0-9]|$)`, 'i') : null;
+      for (const r of resourcesRows) {
+        if (normalizeSubjectCode(r.subject) === ck) {
+          resourceCount++;
+        } else if (tokenRe && (tokenRe.test(String(r.title || '')) || tokenRe.test(String(r.original_name || '')))) {
+          resourceCount++;
+        }
+      }
+
+      return {
+        ...c,
+        icon: visual.icon,
+        gradient_from: visual.gradient_from,
+        gradient_to: visual.gradient_to,
+        lecture_count: Number(c.lecture_count) || 0,
+        quiz_count: qStat.quizCount,
+        question_count: qStat.questionCount,
+        resource_count: resourceCount,
+        practice_subject_id: qStat.practiceSubjectId
+      };
+    });
+
+    res.json({ success: true, courses: enriched });
   } catch (error) {
     console.error('Error getAllCourses:', error);
-    res.status(500).json({ error: 'Lỗi máy chủ khi lấy danh sách môn học' });
+    res.status(500).json({ error: 'Server error while loading courses' });
+  }
+};
+
+// 1b. ĐỒNG BỘ MÔN HỌC TỪ QUIZZES & PRESETS VÀO BẢNG COURSES (Admin / Owner / Staff)
+exports.syncCourses = async (req, res) => {
+  try {
+    const result = await syncCoursesFromQuizzesAndPresets();
+    res.json({
+      success: true,
+      ...result,
+      message: `Subjects synced: ${result.inserted} added, ${result.updated} normalized (${result.total} total).`
+    });
+  } catch (error) {
+    console.error('Error syncCourses:', error);
+    res.status(500).json({ error: 'Failed to sync courses: ' + error.message });
   }
 };
 
@@ -52,12 +153,17 @@ exports.getCourseById = async (req, res) => {
     const { id } = req.params;
     const [rows] = await db.query('SELECT * FROM courses WHERE id = ?', [id]);
     if (rows.length === 0) {
-      return res.status(404).json({ error: 'Không tìm thấy môn học' });
+      return res.status(404).json({ error: 'Course not found' });
     }
-    res.json({ success: true, course: rows[0] });
+    const c = rows[0];
+    const visual = resolveDefaultVisual(c.code, c.icon, c.gradient_from, c.gradient_to);
+    res.json({
+      success: true,
+      course: { ...c, icon: visual.icon, gradient_from: visual.gradient_from, gradient_to: visual.gradient_to }
+    });
   } catch (error) {
     console.error('Error getCourseById:', error);
-    res.status(500).json({ error: 'Lỗi máy chủ' });
+    res.status(500).json({ error: 'Server error' });
   }
 };
 
@@ -68,40 +174,59 @@ exports.createCourse = async (req, res) => {
       code,
       name,
       title,
-      term = 'Kỳ II',
+      term = 'Term 2',
       description = '',
-      icon = 'subject1-icon',
-      gradient_from = '#38bdf8',
-      gradient_to = '#0284c7',
+      icon,
+      gradient_from,
+      gradient_to,
       status = 'active'
     } = req.body;
 
-    if (!code || !name || !title) {
-      return res.status(400).json({ error: 'Mã môn, tên và tiêu đề môn học là bắt buộc' });
+    const cleanCode = String(code || '').trim();
+    const cleanTitle = String(title || '').trim();
+    const cleanName = String(name || cleanCode).trim();
+    const cleanStatus = ALLOWED_COURSE_STATUSES.has(String(status || '').trim().toLowerCase())
+      ? String(status).trim().toLowerCase()
+      : 'active';
+
+    if (!cleanCode || !cleanTitle) {
+      return res.status(400).json({ error: 'Subject code and course title are required' });
     }
 
-    // Kiểm tra trùng code
-    const [existing] = await db.query('SELECT id FROM courses WHERE code = ?', [code]);
+    // Kiểm tra trùng code không phân biệt hoa/thường
+    const [existing] = await db.query('SELECT id FROM courses WHERE UPPER(TRIM(code)) = ?', [normalizeSubjectCode(cleanCode)]);
     if (existing.length > 0) {
-      return res.status(400).json({ error: `Mã môn ${code} đã tồn tại trong hệ thống` });
+      return res.status(400).json({ error: `Subject code ${cleanCode} already exists` });
     }
+
+    const visual = resolveDefaultVisual(cleanCode, icon, gradient_from, gradient_to);
 
     const [result] = await db.query(`
       INSERT INTO courses (code, name, title, term, description, icon, gradient_from, gradient_to, status)
       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
-    `, [code.toUpperCase().trim(), name.trim(), title.trim(), term.trim(), description, icon, gradient_from, gradient_to, status]);
+    `, [
+      cleanCode,
+      cleanName,
+      cleanTitle,
+      String(term || 'Term 2').trim(),
+      String(description || '').trim(),
+      visual.icon,
+      visual.gradient_from,
+      visual.gradient_to,
+      cleanStatus
+    ]);
 
     const newId = result.insertId;
     const [created] = await db.query('SELECT * FROM courses WHERE id = ?', [newId]);
 
     res.status(201).json({
       success: true,
-      message: 'Tạo môn học thành công!',
+      message: 'Course created successfully!',
       course: created[0]
     });
   } catch (error) {
     console.error('Error createCourse:', error);
-    res.status(500).json({ error: 'Lỗi khi tạo môn học: ' + error.message });
+    res.status(500).json({ error: 'Failed to create course: ' + error.message });
   }
 };
 
@@ -111,36 +236,61 @@ exports.updateCourse = async (req, res) => {
     const { id } = req.params;
     const { code, name, title, term, description, icon, gradient_from, gradient_to, status } = req.body;
 
-    const [existing] = await db.query('SELECT id FROM courses WHERE id = ?', [id]);
+    const [existing] = await db.query('SELECT * FROM courses WHERE id = ?', [id]);
     if (existing.length === 0) {
-      return res.status(404).json({ error: 'Không tìm thấy môn học' });
+      return res.status(404).json({ error: 'Course not found' });
     }
 
+    const cur = existing[0];
     const updates = [];
     const values = [];
 
-    if (code) { updates.push('code = ?'); values.push(code.toUpperCase().trim()); }
-    if (name) { updates.push('name = ?'); values.push(name.trim()); }
-    if (title) { updates.push('title = ?'); values.push(title.trim()); }
-    if (term) { updates.push('term = ?'); values.push(term.trim()); }
-    if (description !== undefined) { updates.push('description = ?'); values.push(description); }
-    if (icon) { updates.push('icon = ?'); values.push(icon); }
-    if (gradient_from) { updates.push('gradient_from = ?'); values.push(gradient_from); }
-    if (gradient_to) { updates.push('gradient_to = ?'); values.push(gradient_to); }
-    if (status) { updates.push('status = ?'); values.push(status); }
+    if (code !== undefined && String(code).trim()) {
+      const nextCode = String(code).trim();
+      const [dup] = await db.query('SELECT id FROM courses WHERE UPPER(TRIM(code)) = ? AND id <> ?', [normalizeSubjectCode(nextCode), id]);
+      if (dup.length > 0) {
+        return res.status(400).json({ error: `Subject code ${nextCode} already exists` });
+      }
+      updates.push('code = ?');
+      values.push(nextCode);
+    }
+    if (name !== undefined && String(name).trim()) { updates.push('name = ?'); values.push(String(name).trim()); }
+    if (title !== undefined && String(title).trim()) { updates.push('title = ?'); values.push(String(title).trim()); }
+    if (term !== undefined && String(term).trim()) { updates.push('term = ?'); values.push(String(term).trim()); }
+    if (description !== undefined) { updates.push('description = ?'); values.push(String(description)); }
+    if (icon !== undefined && String(icon).trim()) {
+      updates.push('icon = ?');
+      values.push(normalizeIconKey(icon, code || cur.code));
+    }
+    if (gradient_from !== undefined && String(gradient_from).trim()) {
+      updates.push('gradient_from = ?');
+      values.push(String(gradient_from).trim());
+    }
+    if (gradient_to !== undefined && String(gradient_to).trim()) {
+      updates.push('gradient_to = ?');
+      values.push(String(gradient_to).trim());
+    }
+    if (status !== undefined && String(status).trim()) {
+      const st = String(status).trim().toLowerCase();
+      if (!ALLOWED_COURSE_STATUSES.has(st)) {
+        return res.status(400).json({ error: 'Invalid status (allowed: active, draft, hidden)' });
+      }
+      updates.push('status = ?');
+      values.push(st);
+    }
 
     if (updates.length === 0) {
-      return res.status(400).json({ error: 'Không có dữ liệu để cập nhật' });
+      return res.status(400).json({ error: 'No fields provided to update' });
     }
 
     values.push(id);
     await db.query(`UPDATE courses SET ${updates.join(', ')} WHERE id = ?`, values);
 
     const [updated] = await db.query('SELECT * FROM courses WHERE id = ?', [id]);
-    res.json({ success: true, message: 'Cập nhật môn học thành công', course: updated[0] });
+    res.json({ success: true, message: 'Course updated successfully', course: updated[0] });
   } catch (error) {
     console.error('Error updateCourse:', error);
-    res.status(500).json({ error: 'Lỗi khi cập nhật môn học' });
+    res.status(500).json({ error: 'Failed to update course' });
   }
 };
 
@@ -150,12 +300,12 @@ exports.deleteCourse = async (req, res) => {
     const { id } = req.params;
     const [result] = await db.query('DELETE FROM courses WHERE id = ?', [id]);
     if (result.affectedRows === 0) {
-      return res.status(404).json({ error: 'Không tìm thấy môn học để xóa' });
+      return res.status(404).json({ error: 'Course not found for deletion' });
     }
-    res.json({ success: true, message: 'Đã xóa môn học thành công' });
+    res.json({ success: true, message: 'Course deleted successfully' });
   } catch (error) {
     console.error('Error deleteCourse:', error);
-    res.status(500).json({ error: 'Lỗi khi xóa môn học' });
+    res.status(500).json({ error: 'Failed to delete course' });
   }
 };
 
@@ -175,7 +325,7 @@ exports.getCourseLectures = async (req, res) => {
     res.json({ success: true, lectures });
   } catch (error) {
     console.error('Error getCourseLectures:', error);
-    res.status(500).json({ error: 'Lỗi khi lấy danh sách bài giảng' });
+    res.status(500).json({ error: 'Failed to load lectures' });
   }
 };
 
@@ -192,7 +342,7 @@ exports.getLectureDetail = async (req, res) => {
     `, [id]);
 
     if (rows.length === 0) {
-      return res.status(404).json({ error: 'Không tìm thấy bài giảng' });
+      return res.status(404).json({ error: 'Lecture not found' });
     }
 
     const lecture = rows[0];
@@ -216,7 +366,7 @@ exports.getLectureDetail = async (req, res) => {
     res.json({ success: true, lecture });
   } catch (error) {
     console.error('Error getLectureDetail:', error);
-    res.status(500).json({ error: 'Lỗi khi lấy chi tiết bài giảng' });
+    res.status(500).json({ error: 'Failed to load lecture details' });
   }
 };
 
@@ -240,11 +390,11 @@ exports.createLecture = async (req, res) => {
     } = req.body;
 
     if (!course_id || !title) {
-      return res.status(400).json({ error: 'ID khóa học và tiêu đề bài giảng là bắt buộc' });
+      return res.status(400).json({ error: 'Course ID and lecture title are required' });
     }
 
     if (video_source !== 'file' && video_source !== 'youtube') {
-      return res.status(400).json({ error: 'Nguồn video không hợp lệ (chỉ chấp nhận "file" hoặc "youtube")' });
+      return res.status(400).json({ error: 'Invalid video source (allowed: "file" or "youtube")' });
     }
 
     let finalVideoUrl = typeof video_url === 'string' ? video_url.trim() : '';
@@ -256,7 +406,7 @@ exports.createLecture = async (req, res) => {
       const rawInput = req.body.youtube_id || finalVideoUrl;
       const extractedId = extractYouTubeId(rawInput);
       if (!extractedId) {
-        return res.status(400).json({ error: 'Link YouTube không hợp lệ' });
+        return res.status(400).json({ error: 'Invalid YouTube URL' });
       }
       finalYoutubeId = extractedId;
       finalVideoUrl = canonicalWatchUrl(extractedId);
@@ -264,7 +414,7 @@ exports.createLecture = async (req, res) => {
 
       const parsedDur = parseInt(duration_min, 10);
       if (isNaN(parsedDur) || parsedDur < 1) {
-        return res.status(400).json({ error: 'Vui lòng nhập thời lượng bài giảng (số phút >= 1)' });
+        return res.status(400).json({ error: 'Please enter a valid lecture duration (minutes >= 1)' });
       }
       finalDurationMin = parsedDur;
     } else {
@@ -318,18 +468,18 @@ exports.createLecture = async (req, res) => {
         });
       }
     } catch (notifErr) {
-      console.error('Lỗi khi phát thông báo bài giảng mới:', notifErr);
+      console.error('Error sending new lecture notification:', notifErr);
     }
 
     res.status(201).json({
       success: true,
-      message: 'Tạo bài giảng mới thành công!',
+      message: 'Lecture created successfully!',
       lectureId: newLectureId
     });
   } catch (error) {
     if (conn) await conn.rollback();
     console.error('Error createLecture:', error);
-    res.status(500).json({ error: 'Lỗi khi tạo bài giảng: ' + error.message });
+    res.status(500).json({ error: 'Failed to create lecture: ' + error.message });
   } finally {
     if (conn) conn.release();
   }
@@ -362,14 +512,14 @@ exports.updateLecture = async (req, res) => {
     const [existing] = await conn.query('SELECT id, video_source, youtube_id, video_url FROM lectures WHERE id = ?', [id]);
     if (existing.length === 0) {
       await conn.rollback();
-      return res.status(404).json({ error: 'Không tìm thấy bài giảng để cập nhật' });
+      return res.status(404).json({ error: 'Lecture not found for update' });
     }
 
     const currentLecture = existing[0];
 
     if (video_source !== undefined && video_source !== 'file' && video_source !== 'youtube') {
       await conn.rollback();
-      return res.status(400).json({ error: 'Nguồn video không hợp lệ (chỉ chấp nhận "file" hoặc "youtube")' });
+      return res.status(400).json({ error: 'Invalid video source (allowed: "file" or "youtube")' });
     }
 
     const targetSource = video_source !== undefined ? video_source : (currentLecture.video_source || 'file');
@@ -386,7 +536,7 @@ exports.updateLecture = async (req, res) => {
       const parsedDur = parseInt(duration_min, 10);
       if (isNaN(parsedDur) || parsedDur < 1) {
         await conn.rollback();
-        return res.status(400).json({ error: 'Thời lượng bài giảng phải là số nguyên lớn hơn hoặc bằng 1 phút' });
+        return res.status(400).json({ error: 'Lecture duration must be an integer >= 1 minute' });
       }
       updates.push('duration_min = ?');
       values.push(parsedDur);
@@ -398,7 +548,7 @@ exports.updateLecture = async (req, res) => {
         const extractedId = extractYouTubeId(rawInput);
         if (!extractedId) {
           await conn.rollback();
-          return res.status(400).json({ error: 'Link YouTube không hợp lệ' });
+          return res.status(400).json({ error: 'Invalid YouTube URL' });
         }
         updates.push('video_source = ?', 'youtube_id = ?', 'thumbnail_url = ?', 'video_url = ?');
         values.push('youtube', extractedId, thumbnailUrl(extractedId), canonicalWatchUrl(extractedId));
@@ -443,11 +593,11 @@ exports.updateLecture = async (req, res) => {
 
     await conn.commit();
 
-    res.json({ success: true, message: 'Cập nhật bài giảng thành công' });
+    res.json({ success: true, message: 'Lecture updated successfully' });
   } catch (error) {
     if (conn) await conn.rollback();
     console.error('Error updateLecture:', error);
-    res.status(500).json({ error: 'Lỗi khi cập nhật bài giảng: ' + error.message });
+    res.status(500).json({ error: 'Failed to update lecture: ' + error.message });
   } finally {
     if (conn) conn.release();
   }
@@ -459,12 +609,12 @@ exports.deleteLecture = async (req, res) => {
     const { id } = req.params;
     const [result] = await db.query('DELETE FROM lectures WHERE id = ?', [id]);
     if (result.affectedRows === 0) {
-      return res.status(404).json({ error: 'Không tìm thấy bài giảng để xóa' });
+      return res.status(404).json({ error: 'Lecture not found for deletion' });
     }
-    res.json({ success: true, message: 'Đã xóa bài giảng thành công' });
+    res.json({ success: true, message: 'Lecture deleted successfully' });
   } catch (error) {
     console.error('Error deleteLecture:', error);
-    res.status(500).json({ error: 'Lỗi khi xóa bài giảng' });
+    res.status(500).json({ error: 'Failed to delete lecture' });
   }
 };
 
@@ -510,7 +660,7 @@ exports.browseLocalVideos = async (req, res) => {
     res.json({ success: true, videos: videoFiles });
   } catch (error) {
     console.error('Error browseLocalVideos:', error);
-    res.status(500).json({ error: 'Lỗi khi duyệt video' });
+    res.status(500).json({ error: 'Failed to browse local videos' });
   }
 };
 
@@ -527,7 +677,7 @@ exports.getComments = async (req, res) => {
     res.json({ success: true, comments });
   } catch (error) {
     console.error('Error getComments:', error);
-    res.status(500).json({ error: 'Lỗi khi lấy bình luận' });
+    res.status(500).json({ error: 'Failed to load comments' });
   }
 };
 
@@ -538,29 +688,29 @@ exports.addComment = async (req, res) => {
 
     const parsedLecId = parseInt(lectureId, 10);
     if (isNaN(parsedLecId) || parsedLecId <= 0) {
-      return res.status(400).json({ error: 'Mã bài giảng không hợp lệ' });
+      return res.status(400).json({ error: 'Invalid lecture ID' });
     }
 
     const [lectureRows] = await db.query('SELECT id FROM lectures WHERE id = ?', [parsedLecId]);
     if (lectureRows.length === 0) {
-      return res.status(404).json({ error: 'Bài giảng không tồn tại' });
+      return res.status(404).json({ error: 'Lecture not found' });
     }
 
     if (typeof content !== 'string' || !content.trim()) {
-      return res.status(400).json({ error: 'Nội dung bình luận không được để trống' });
+      return res.status(400).json({ error: 'Comment content cannot be empty' });
     }
 
     const trimmedContent = content.trim();
     if (trimmedContent.length > 1000) {
-      return res.status(400).json({ error: 'Nội dung bình luận tối đa 1000 ký tự' });
+      return res.status(400).json({ error: 'Comment cannot exceed 1000 characters' });
     }
 
     if (!req.user || !req.user.id) {
-      return res.status(401).json({ error: 'Bạn cần đăng nhập để bình luận' });
+      return res.status(401).json({ error: 'You must sign in to post a comment' });
     }
 
     const userId = req.user.id;
-    const userName = req.user.username || 'Thành viên';
+    const userName = req.user.username || 'Member';
     const userRole = req.user.role || 'member';
     const userAvatar = req.user.avatar_url || (userName ? userName.substring(0, 1).toUpperCase() : 'U');
 
@@ -578,7 +728,7 @@ exports.addComment = async (req, res) => {
     res.status(201).json({ success: true, comment: created[0] });
   } catch (error) {
     console.error('Error addComment:', error);
-    res.status(500).json({ error: 'Lỗi khi thêm bình luận' });
+    res.status(500).json({ error: 'Failed to post comment' });
   }
 };
 
@@ -588,20 +738,20 @@ exports.deleteComment = async (req, res) => {
     // Chỉ tác giả comment hoặc Staff/Admin/Owner được xóa
     const [comment] = await db.query('SELECT * FROM lecture_comments WHERE id = ?', [commentId]);
     if (comment.length === 0) {
-      return res.status(404).json({ error: 'Không tìm thấy bình luận' });
+      return res.status(404).json({ error: 'Comment not found' });
     }
 
     const isAuthor = req.user && req.user.id && req.user.id === comment[0].user_id;
     const isPrivileged = req.user && ['owner', 'admin', 'staff'].includes(req.user.role);
 
     if (!isAuthor && !isPrivileged) {
-      return res.status(403).json({ error: 'Bạn không có quyền xóa bình luận này' });
+      return res.status(403).json({ error: 'You do not have permission to delete this comment' });
     }
 
     await db.query('DELETE FROM lecture_comments WHERE id = ?', [commentId]);
-    res.json({ success: true, message: 'Đã xóa bình luận' });
+    res.json({ success: true, message: 'Comment deleted' });
   } catch (error) {
     console.error('Error deleteComment:', error);
-    res.status(500).json({ error: 'Lỗi khi xóa bình luận' });
+    res.status(500).json({ error: 'Failed to delete comment' });
   }
 };

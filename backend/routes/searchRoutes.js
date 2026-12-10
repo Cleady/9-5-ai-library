@@ -7,11 +7,9 @@ const express = require('express');
 const router = express.Router();
 const searchController = require('../controllers/searchController');
 const { searchRateLimiter } = require('../middlewares/rateLimiter');
-const { verifyOptionalToken } = require('../middlewares/authMiddleware');
+const { verifyToken } = require('../middlewares/authMiddleware');
 
-// Endpoint tìm kiếm toàn cục:
-// - searchRateLimiter: Giới hạn tối đa 120 yêu cầu / phút
-// - verifyOptionalToken: Tự động trích xuất user nếu có JWT token nhưng không bắt buộc đăng nhập
-router.get('/', searchRateLimiter, verifyOptionalToken, searchController.globalSearch);
+// Endpoint tìm kiếm toàn cục: bắt buộc xác thực (chặn hoàn toàn tài khoản bị banned)
+router.get('/', searchRateLimiter, verifyToken, searchController.globalSearch);
 
 module.exports = router;

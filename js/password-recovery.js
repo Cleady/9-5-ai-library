@@ -1,8 +1,8 @@
 /**
  * File: js/password-recovery.js
- * Xử lý luồng Quên mật khẩu bằng mã OTP qua Email:
+ * Password recovery via 6-digit email OTP:
  * 1. forgot_pass.html -> POST /api/auth/forgot-password
- * 2. send_email.html  -> POST /api/auth/verify-otp & Resend (đếm ngược 60s)
+ * 2. send_email.html  -> POST /api/auth/verify-otp & Resend (60s cooldown)
  * 3. reset_pass.html  -> POST /api/auth/reset-password
  */
 
@@ -36,7 +36,7 @@
         btn.dataset.origHtml = btn.innerHTML;
       }
       btn.disabled = true;
-      btn.textContent = loadingText || 'Đang xử lý...';
+      btn.textContent = loadingText || 'Processing...';
     } else {
       btn.disabled = false;
       if (btn.dataset.origHtml) {
@@ -51,7 +51,7 @@
     sessionStorage.removeItem(SENT_AT_KEY);
   }
 
-  // ===== BƯỚC 1: TRANG NHẬP EMAIL (forgot_pass.html) =====
+  // ===== STEP 1: ENTER EMAIL (forgot_pass.html) =====
   function initForgotPage() {
     var form = document.getElementById('forgot-pass-form');
     if (!form) return;
@@ -60,7 +60,6 @@
     var submitBtn = form.querySelector('button[type="submit"]');
     var msgBox = document.getElementById('auth-message');
 
-    // Điền sẵn email nếu user quay lại từ bước nhập OTP
     var savedEmail = sessionStorage.getItem(EMAIL_KEY);
     if (savedEmail && emailInput && !emailInput.value) {
       emailInput.value = savedEmail;
@@ -73,13 +72,13 @@
       var email = emailInput ? emailInput.value.trim().toLowerCase() : '';
       var emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
       if (!email || !emailRegex.test(email)) {
-        showStatus(msgBox, 'Vui lòng nhập địa chỉ email hợp lệ.', 'error');
+        showStatus(msgBox, 'Please enter a valid email address.', 'error');
         if (emailInput) emailInput.focus();
         return;
       }
 
-      setButtonLoading(submitBtn, true, 'Đang gửi mã OTP...');
-      showStatus(msgBox, 'Đang gửi mã OTP tới email của bạn...', 'loading');
+      setButtonLoading(submitBtn, true, 'Sending OTP...');
+      showStatus(msgBox, 'Sending a 6-digit OTP code to your email...', 'loading');
 
       try {
         var res = await fetch('/api/auth/forgot-password', {
@@ -90,7 +89,20 @@
         var data = await res.json().catch(function () { return {}; });
 
         if (!res.ok) {
-          showStatus(msgBox, data.error || 'Không thể gửi mã OTP. Vui lòng thử lại.', 'error');
+          if (res.status === 403 && data && (data.code === 'ACCOUNT_BANNED' || data.banned === true)) {
+            clearStatus(msgBox);
+            setButtonLoading(submitBtn, false);
+            if (window.Lib95 && window.Lib95.banModal) {
+              window.Lib95.banModal.show(
+                { ban_reason: data.ban_reason || null, banned_at: data.banned_at || null, email: data.email || email },
+                { isLoginPage: false }
+              );
+            } else {
+              showStatus(msgBox, data.error || 'Your account has been banned.', 'error');
+            }
+            return;
+          }
+          showStatus(msgBox, data.error || 'Unable to send OTP code. Please try again.', 'error');
           setButtonLoading(submitBtn, false);
           return;
         }
@@ -99,18 +111,18 @@
         sessionStorage.setItem(SENT_AT_KEY, String(Date.now()));
         sessionStorage.removeItem(TOKEN_KEY);
 
-        showStatus(msgBox, data.message || 'Đã gửi mã OTP! Đang chuyển trang...', 'success');
+        showStatus(msgBox, data.message || 'OTP code sent! Redirecting...', 'success');
         setTimeout(function () {
           window.location.href = 'send_email.html';
         }, 700);
       } catch (err) {
-        showStatus(msgBox, 'Không thể kết nối máy chủ. Vui lòng thử lại.', 'error');
+        showStatus(msgBox, 'Unable to connect to the server. Please try again.', 'error');
         setButtonLoading(submitBtn, false);
       }
     });
   }
 
-  // ===== BƯỚC 2: TRANG NHẬP MÃ OTP & GỬI LẠI (send_email.html) =====
+  // ===== STEP 2: VERIFY OTP & RESEND (send_email.html) =====
   function initVerifyOtpPage() {
     var form = document.getElementById('verify-otp-form');
     if (!form) return;
@@ -131,7 +143,6 @@
 
     if (emailDisplay) emailDisplay.textContent = email;
 
-    // Chỉ cho nhập số ở ô OTP
     if (otpInput) {
       otpInput.addEventListener('input', function () {
         this.value = this.value.replace(/\D/g, '').slice(0, 6);
@@ -139,7 +150,6 @@
       otpInput.focus();
     }
 
-    // Đếm ngược 60s cho nút Gửi lại mã OTP
     var countdownInterval = null;
 
     function startCountdown(seconds) {
@@ -176,14 +186,13 @@
     var initialRemaining = sentAt ? Math.max(0, RESEND_COOLDOWN_SEC - elapsedSec) : RESEND_COOLDOWN_SEC;
     startCountdown(initialRemaining);
 
-    // Xử lý bấm Gửi lại mã OTP
     if (resendBtn) {
       resendBtn.addEventListener('click', async function (e) {
         e.preventDefault();
         if (resendBtn.getAttribute('aria-disabled') === 'true') return;
 
         resendBtn.setAttribute('aria-disabled', 'true');
-        showStatus(msgBox, 'Đang gửi lại mã OTP mới...', 'loading');
+        showStatus(msgBox, 'Sending a new OTP code...', 'loading');
 
         try {
           var res = await fetch('/api/auth/forgot-password', {
@@ -194,39 +203,48 @@
           var data = await res.json().catch(function () { return {}; });
 
           if (!res.ok) {
-            showStatus(msgBox, data.error || 'Không thể gửi lại mã OTP.', 'error');
+            if (res.status === 403 && data && (data.code === 'ACCOUNT_BANNED' || data.banned === true)) {
+              clearStatus(msgBox);
+              if (window.Lib95 && window.Lib95.banModal) {
+                window.Lib95.banModal.show(
+                  { ban_reason: data.ban_reason || null, banned_at: data.banned_at || null, email: data.email || email },
+                  { isLoginPage: false }
+                );
+              }
+              return;
+            }
+            showStatus(msgBox, data.error || 'Unable to resend OTP code. Please try again.', 'error');
             resendBtn.setAttribute('aria-disabled', 'false');
             return;
           }
 
           sessionStorage.setItem(SENT_AT_KEY, String(Date.now()));
           startCountdown(RESEND_COOLDOWN_SEC);
-          showStatus(msgBox, 'Đã gửi lại mã OTP mới tới email của bạn.', 'success');
+          showStatus(msgBox, 'A new 6-digit OTP code has been sent to your email.', 'success');
           if (otpInput) {
             otpInput.value = '';
             otpInput.focus();
           }
         } catch (err) {
-          showStatus(msgBox, 'Lỗi kết nối máy chủ khi gửi lại OTP.', 'error');
+          showStatus(msgBox, 'Server connection error while resending OTP.', 'error');
           resendBtn.setAttribute('aria-disabled', 'false');
         }
       });
     }
 
-    // Xử lý xác thực OTP
     form.addEventListener('submit', async function (e) {
       e.preventDefault();
       clearStatus(msgBox);
 
       var otp = otpInput ? otpInput.value.trim() : '';
       if (!/^\d{6}$/.test(otp)) {
-        showStatus(msgBox, 'Vui lòng nhập đủ 6 chữ số của mã OTP.', 'error');
+        showStatus(msgBox, 'Please enter all 6 digits of the OTP code.', 'error');
         if (otpInput) otpInput.focus();
         return;
       }
 
-      setButtonLoading(submitBtn, true, 'Đang xác thực...');
-      showStatus(msgBox, 'Đang kiểm tra mã OTP...', 'loading');
+      setButtonLoading(submitBtn, true, 'Verifying...');
+      showStatus(msgBox, 'Verifying your OTP code...', 'loading');
 
       try {
         var res = await fetch('/api/auth/verify-otp', {
@@ -237,24 +255,35 @@
         var data = await res.json().catch(function () { return {}; });
 
         if (!res.ok || !data.resetToken) {
-          showStatus(msgBox, data.error || 'Mã OTP không chính xác hoặc đã hết hạn.', 'error');
+          if (res.status === 403 && data && (data.code === 'ACCOUNT_BANNED' || data.banned === true)) {
+            clearStatus(msgBox);
+            setButtonLoading(submitBtn, false);
+            if (window.Lib95 && window.Lib95.banModal) {
+              window.Lib95.banModal.show(
+                { ban_reason: data.ban_reason || null, banned_at: data.banned_at || null, email: data.email || email },
+                { isLoginPage: false }
+              );
+            }
+            return;
+          }
+          showStatus(msgBox, data.error || 'Invalid or expired OTP code.', 'error');
           setButtonLoading(submitBtn, false);
           return;
         }
 
         sessionStorage.setItem(TOKEN_KEY, data.resetToken);
-        showStatus(msgBox, 'Xác thực thành công! Đang chuyển sang bước đặt mật khẩu mới...', 'success');
+        showStatus(msgBox, 'OTP verified! Redirecting to set your new password...', 'success');
         setTimeout(function () {
           window.location.href = 'reset_pass.html';
         }, 600);
       } catch (err) {
-        showStatus(msgBox, 'Không thể kết nối máy chủ. Vui lòng thử lại.', 'error');
+        showStatus(msgBox, 'Unable to connect to the server. Please try again.', 'error');
         setButtonLoading(submitBtn, false);
       }
     });
   }
 
-  // ===== BƯỚC 3: TRANG ĐẶT MẬT KHẨU MỚI (reset_pass.html) =====
+  // ===== STEP 3: CREATE NEW PASSWORD (reset_pass.html) =====
   function initResetPassPage() {
     var form = document.getElementById('reset-pass-form');
     if (!form) return;
@@ -278,23 +307,23 @@
       var confirmPassword = confirmInput ? confirmInput.value : '';
 
       if (!newPassword) {
-        showStatus(msgBox, 'Vui lòng nhập mật khẩu mới.', 'error');
+        showStatus(msgBox, 'Please enter a new password.', 'error');
         if (passInput) passInput.focus();
         return;
       }
       if (newPassword.length < 6) {
-        showStatus(msgBox, 'Mật khẩu mới phải có tối thiểu 6 ký tự.', 'error');
+        showStatus(msgBox, 'New password must be at least 6 characters long.', 'error');
         if (passInput) passInput.focus();
         return;
       }
       if (newPassword !== confirmPassword) {
-        showStatus(msgBox, 'Mật khẩu xác nhận không khớp.', 'error');
+        showStatus(msgBox, 'Passwords do not match.', 'error');
         if (confirmInput) confirmInput.focus();
         return;
       }
 
-      setButtonLoading(submitBtn, true, 'Đang cập nhật...');
-      showStatus(msgBox, 'Đang lưu mật khẩu mới...', 'loading');
+      setButtonLoading(submitBtn, true, 'Updating...');
+      showStatus(msgBox, 'Saving your new password...', 'loading');
 
       try {
         var res = await fetch('/api/auth/reset-password', {
@@ -308,21 +337,31 @@
         var data = await res.json().catch(function () { return {}; });
 
         if (!res.ok) {
-          showStatus(msgBox, data.error || 'Không thể đặt lại mật khẩu. Vui lòng thử lại.', 'error');
+          if (res.status === 403 && data && (data.code === 'ACCOUNT_BANNED' || data.banned === true)) {
+            clearStatus(msgBox);
+            setButtonLoading(submitBtn, false);
+            if (window.Lib95 && window.Lib95.banModal) {
+              window.Lib95.banModal.show(
+                { ban_reason: data.ban_reason || null, banned_at: data.banned_at || null, email: data.email || null },
+                { isLoginPage: false }
+              );
+            }
+            return;
+          }
+          showStatus(msgBox, data.error || 'Unable to reset password. Please try again.', 'error');
           setButtonLoading(submitBtn, false);
           return;
         }
 
-        // Xóa sạch dữ liệu tạm sau khi đổi mật khẩu thành công
         clearRecoverySession();
         form.reset();
 
-        showStatus(msgBox, data.message || 'Đặt lại mật khẩu thành công! Đang chuyển về trang đăng nhập...', 'success');
+        showStatus(msgBox, data.message || 'Password updated successfully! Redirecting to login...', 'success');
         setTimeout(function () {
           window.location.href = 'login.html';
         }, 1200);
       } catch (err) {
-        showStatus(msgBox, 'Không thể kết nối máy chủ. Vui lòng thử lại.', 'error');
+        showStatus(msgBox, 'Unable to connect to the server. Please try again.', 'error');
         setButtonLoading(submitBtn, false);
       }
     });

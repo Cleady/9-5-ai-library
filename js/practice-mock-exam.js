@@ -95,10 +95,10 @@
               '<path d="M36 34h18M36 42h18M36 50h12" stroke="#3b82f6" stroke-width="1.8" stroke-linecap="round"/>' +
             '</svg>' +
           '</div>' +
-          '<h2 class="prc-quiz-intro-title" style="font-size:22px;">Thi thử năng lực – ' + subject.name + '</h2>' +
+          '<h2 class="prc-quiz-intro-title" style="font-size:22px;">Mock Exam – ' + subject.name + '</h2>' +
           '<p class="prc-quiz-intro-desc" style="max-width:540px;">' +
-            'Đề thi thử bao gồm ' + actualQuestionCount + ' câu hỏi trắc nghiệm được trích xuất ngẫu nhiên từ toàn bộ các chương của môn học ' + subject.title + '. ' +
-            'Đồng hồ đếm ngược 60 phút, hệ thống tự động chấm điểm và ghi nhận vào lịch sử học tập của bạn.' +
+            'This mock exam includes ' + actualQuestionCount + ' multiple-choice questions randomly sampled across all chapters of ' + subject.title + '. ' +
+            'Timed at 60 minutes with automatic grading and progress saved to your learning history.' +
           '</p>' +
 
           '<div class="prc-quiz-meta-row" style="margin-bottom:24px;">' +
@@ -106,19 +106,19 @@
               '<span class="prc-quiz-meta-icon" aria-hidden="true">' +
                 '<svg width="20" height="20" viewBox="0 0 20 20" fill="none"><rect x="3" y="3" width="14" height="14" rx="3" stroke="#3b82f6" stroke-width="1.5"/><path d="M7 7h6M7 10h6M7 13h4" stroke="#3b82f6" stroke-width="1.2" stroke-linecap="round"/></svg>' +
               '</span>' +
-              '<span><span class="prc-quiz-meta-value">' + actualQuestionCount + '</span> câu hỏi</span>' +
+              '<span><span class="prc-quiz-meta-value">' + actualQuestionCount + '</span> questions</span>' +
             '</div>' +
             '<div class="prc-quiz-meta-item">' +
               '<span class="prc-quiz-meta-icon" aria-hidden="true">' +
                 '<svg width="20" height="20" viewBox="0 0 20 20" fill="none"><circle cx="10" cy="10" r="7" stroke="#3b82f6" stroke-width="1.5"/><path d="M10 6v4l3 2" stroke="#3b82f6" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>' +
               '</span>' +
-              '<span><span class="prc-quiz-meta-value">' + EXAM_DURATION_MIN + '</span> phút</span>' +
+              '<span><span class="prc-quiz-meta-value">' + EXAM_DURATION_MIN + '</span> min</span>' +
             '</div>' +
             '<div class="prc-quiz-meta-item">' +
               '<span class="prc-quiz-meta-icon" aria-hidden="true">' +
                 '<svg width="20" height="20" viewBox="0 0 20 20" fill="none"><polygon points="10 2 12.5 7.5 18 8.3 14 12.2 15 17.7 10 15 5 17.7 6 12.2 2 8.3 7.5 7.5 10 2" stroke="#3b82f6" stroke-width="1.4" stroke-linejoin="round"/></svg>' +
               '</span>' +
-              '<span><span class="prc-quiz-meta-value">Tổng hợp</span></span>' +
+              '<span><span class="prc-quiz-meta-value">Comprehensive</span></span>' +
             '</div>' +
           '</div>' +
 
@@ -126,15 +126,15 @@
 
     if (totalAvailable === 0) {
       html +=
-        '<button type="button" class="prc-btn prc-btn-primary" disabled style="opacity:0.6;cursor:not-allowed;">Bắt đầu thi thử</button>' +
-        '<p style="width:100%;font-size:13px;color:#dc2626;margin-top:8px;">Môn học này hiện chưa có câu hỏi trong ngân hàng đề thi.</p>';
+        '<button type="button" class="prc-btn prc-btn-primary" disabled style="opacity:0.6;cursor:not-allowed;">Start Mock Exam</button>' +
+        '<p style="width:100%;font-size:13px;color:#dc2626;margin-top:8px;">This subject does not have any questions in the question bank yet.</p>';
     } else if (hasInProgress) {
       html +=
-        '<a href="practice-mock-exam.html?subject=' + subject.id + '" class="prc-btn prc-btn-primary" id="prc-btn-continue-mock">Tiếp tục thi</a>' +
-        '<button type="button" class="prc-btn prc-btn-outline" id="prc-btn-restart-mock">Hủy bài cũ & Thi mới</button>';
+        '<a href="practice-mock-exam.html?subject=' + subject.id + '" class="prc-btn prc-btn-primary" id="prc-btn-continue-mock">Resume Exam</a>' +
+        '<button type="button" class="prc-btn prc-btn-outline" id="prc-btn-restart-mock">Discard & Start New</button>';
     } else {
       html +=
-        '<button type="button" class="prc-btn prc-btn-primary" id="prc-btn-start-mock">Bắt đầu thi thử</button>';
+        '<button type="button" class="prc-btn prc-btn-primary" id="prc-btn-start-mock">Start Mock Exam</button>';
     }
 
     html +=
@@ -145,20 +145,20 @@
     /* 2. Thống kê kết quả thi thử */
     html +=
       '<div class="prc-section" style="margin-bottom:24px;">' +
-        '<h3 class="prc-section-title">Thống kê thi thử môn ' + subject.name + '</h3>' +
+        '<h3 class="prc-section-title">Mock Exam Statistics – ' + subject.name + '</h3>' +
         '<div style="display:grid;grid-template-columns:repeat(auto-fit, minmax(200px, 1fr));gap:16px;">' +
           '<div class="prc-card" style="text-align:center;padding:16px;">' +
-            '<p style="margin:0 0 6px;font-size:13px;color:var(--color-text-muted);">Số lần đã thi</p>' +
+            '<p style="margin:0 0 6px;font-size:13px;color:var(--color-text-muted);">Attempts</p>' +
             '<p style="margin:0;font-size:24px;font-weight:700;color:var(--color-primary);">' + attemptsCount + '</p>' +
           '</div>' +
           '<div class="prc-card" style="text-align:center;padding:16px;">' +
-            '<p style="margin:0 0 6px;font-size:13px;color:var(--color-text-muted);">Điểm cao nhất</p>' +
+            '<p style="margin:0 0 6px;font-size:13px;color:var(--color-text-muted);">Best Score</p>' +
             '<p style="margin:0;font-size:24px;font-weight:700;color:var(--color-text);">' +
               (bestScore !== null ? bestScore + '% <span style="font-size:14px;color:var(--color-text-muted);">(' + (bestScore / 10).toFixed(1) + '/10)</span>' : '—') +
             '</p>' +
           '</div>' +
           '<div class="prc-card" style="text-align:center;padding:16px;">' +
-            '<p style="margin:0 0 6px;font-size:13px;color:var(--color-text-muted);">Điểm trung bình</p>' +
+            '<p style="margin:0 0 6px;font-size:13px;color:var(--color-text-muted);">Average Score</p>' +
             '<p style="margin:0;font-size:24px;font-weight:700;color:var(--color-text);">' +
               (attemptsCount > 0 ? avgScore + '% <span style="font-size:14px;color:var(--color-text-muted);">(' + (avgScore / 10).toFixed(1) + '/10)</span>' : '—') +
             '</p>' +
@@ -169,13 +169,13 @@
     /* 3. Lịch sử các lần thi thử */
     html +=
       '<div class="prc-section">' +
-        '<h3 class="prc-section-title">Lịch sử thi thử môn này</h3>';
+        '<h3 class="prc-section-title">Mock Exam History</h3>';
 
     if (attemptsCount === 0) {
       html +=
         '<div class="prc-card" style="text-align:center;padding:36px 20px;">' +
-          '<p class="prc-empty-state" style="padding:0;margin:0 0 8px;">Chưa có lần thi thử nào.</p>' +
-          '<p style="margin:0;font-size:13px;color:var(--color-text-muted);">Hãy nhấn "Bắt đầu thi thử" ở trên để làm bài kiểm tra đánh giá năng lực đầu tiên của bạn!</p>' +
+          '<p class="prc-empty-state" style="padding:0;margin:0 0 8px;">No mock exam attempts yet.</p>' +
+          '<p style="margin:0;font-size:13px;color:var(--color-text-muted);">Click "Start Mock Exam" above to take your first timed assessment!</p>' +
         '</div>';
     } else {
       html += '<div style="display:flex;flex-direction:column;gap:12px;">';
@@ -191,20 +191,20 @@
             '<div style="display:flex;align-items:center;gap:16px;">' +
               '<div class="prc-quiz-row-icon" style="width:40px;height:40px;border-radius:10px;background:#fef3c7;display:flex;align-items:center;justify-content:center;color:#b45309;font-size:18px;" aria-hidden="true">📝</div>' +
               '<div>' +
-                '<h4 style="margin:0 0 4px;font-size:15px;font-weight:600;color:var(--color-text);">' + (att.examTitle || 'Thi thử') + ' #' + num + '</h4>' +
+                '<h4 style="margin:0 0 4px;font-size:15px;font-weight:600;color:var(--color-text);">' + (att.examTitle || 'Mock Exam') + ' #' + num + '</h4>' +
                 '<p style="margin:0;font-size:13px;color:var(--color-text-muted);">' +
-                  dateFormatted + ' · ' + att.correct + '/' + (att.totalQuestions || (att.correct + att.incorrect)) + ' câu đúng · Làm trong ' + timeSpent +
+                  dateFormatted + ' · ' + att.correct + '/' + (att.totalQuestions || (att.correct + att.incorrect)) + ' correct · Time: ' + timeSpent +
                 '</p>' +
               '</div>' +
             '</div>' +
             '<div style="display:flex;align-items:center;gap:16px;">' +
               '<div style="text-align:right;">' +
                 '<span class="prc-status-pill ' + (att.score >= 80 ? 'prc-status-completed' : (att.score >= 50 ? 'prc-status-inprogress' : 'prc-status-notstarted')) + '" style="font-weight:700;font-size:14px;padding:6px 14px;">' +
-                  att.score + '% (' + score10 + 'đ)' +
+                  att.score + '% (' + score10 + '/10)' +
                 '</span>' +
               '</div>' +
               '<a href="practice-result.html?attempt=' + att.id + '" class="prc-btn prc-btn-outline" style="padding:6px 14px;font-size:13px;">' +
-                'Xem lại' +
+                'Review' +
               '</a>' +
             '</div>' +
           '</div>';
@@ -224,7 +224,7 @@
         if (p) {
           window.location.href = 'practice-mock-exam.html?subject=' + subject.id;
         } else {
-          core.showToast('Không thể tạo đề thi thử: Môn học chưa có câu hỏi.');
+          core.showToast('Unable to create mock exam: no questions available for this subject.');
         }
       });
     }
@@ -233,17 +233,17 @@
     if (restartBtn) {
       restartBtn.addEventListener('click', function () {
         core.showModal({
-          title: 'Hủy bài thi đang làm dở?',
-          message: 'Bạn có bài thi thử đang làm dở cho môn này. Bạn có chắc chắn muốn hủy bài thi đó và bắt đầu một đề thi mới hoàn toàn không?',
-          confirmText: 'Bắt đầu đề mới',
-          cancelText: 'Quay lại',
+          title: 'Discard in-progress exam?',
+          message: 'You have an in-progress mock exam for this subject. Are you sure you want to discard it and start a new exam?',
+          confirmText: 'Start New Exam',
+          cancelText: 'Go Back',
           onConfirm: function () {
             core.storageRemove('mock-progress-' + subject.id);
             var p = generateExam(subject.id);
             if (p) {
               window.location.href = 'practice-mock-exam.html?subject=' + subject.id;
             } else {
-              core.showToast('Không thể tạo đề thi mới.');
+              core.showToast('Unable to generate a new exam.');
             }
           }
         });
@@ -277,7 +277,7 @@
       /* Nếu chưa có đề, sinh đề mới */
       progress = generateExam(subject.id);
       if (!progress) {
-        core.showToast('Môn học này chưa có câu hỏi để thi thử.');
+        core.showToast('This subject has no questions available for a mock exam.');
         window.location.href = 'practice-subject.html?subject=' + subject.id + '#mock-exam';
         return;
       }
@@ -297,33 +297,50 @@
     }).filter(Boolean);
 
     if (questions.length === 0) {
-      core.showToast('Không tìm thấy dữ liệu câu hỏi cho đề thi thử này.');
+      core.showToast('Question data for this mock exam could not be found.');
       window.location.href = 'practice-subject.html?subject=' + subject.id + '#mock-exam';
       return;
     }
 
-    /* Đảm bảo mảng answers có đủ độ dài */
-    if (!Array.isArray(progress.answers) || progress.answers.length !== questions.length) {
-      progress.answers = new Array(questions.length).fill(null);
-      core.storageSet('mock-progress-' + subject.id, progress);
+    function startMockExam() {
+      /* Đảm bảo mảng answers có đủ độ dài */
+      if (!Array.isArray(progress.answers) || progress.answers.length !== questions.length) {
+        progress.answers = new Array(questions.length).fill(null);
+        core.storageSet('mock-progress-' + subject.id, progress);
+      }
+
+      /* Đảm bảo endTime hợp lệ */
+      if (!progress.endTime || typeof progress.endTime !== 'number' || isNaN(progress.endTime) || progress.endTime <= 0) {
+        progress.endTime = Date.now() + EXAM_DURATION_MIN * 60 * 1000;
+        core.storageSet('mock-progress-' + subject.id, progress);
+      }
+
+      /* Kiểm tra hết giờ */
+      if (Date.now() >= progress.endTime) {
+        core.showToast('Time is up for this exam.');
+        submitMockExam(subject, questions, progress);
+        return;
+      }
+
+      document.title = 'Mock Exam: ' + subject.name + ' – 9.5 AI CLUB';
+
+      renderMockExamUI(subject, questions, progress);
     }
 
-    /* Đảm bảo endTime hợp lệ */
-    if (!progress.endTime || typeof progress.endTime !== 'number' || isNaN(progress.endTime) || progress.endTime <= 0) {
-      progress.endTime = Date.now() + EXAM_DURATION_MIN * 60 * 1000;
-      core.storageSet('mock-progress-' + subject.id, progress);
+    var mockQuizKeys = [];
+    if (typeof core.getQuizKey === 'function') {
+      questions.forEach(function (item) {
+        if (item && item.quizId !== undefined && item.quizId !== null) {
+          mockQuizKeys.push(core.getQuizKey(item.quizId));
+        }
+      });
     }
 
-    /* Kiểm tra hết giờ */
-    if (Date.now() >= progress.endTime) {
-      core.showToast('Thời gian làm bài thi đã hết.');
-      submitMockExam(subject, questions, progress);
-      return;
+    if (typeof core.loadQuestionOverrides === 'function' && mockQuizKeys.length > 0) {
+      core.loadQuestionOverrides(mockQuizKeys).then(startMockExam);
+    } else {
+      startMockExam();
     }
-
-    document.title = 'Thi thử: ' + subject.name + ' – 9.5 AI CLUB';
-
-    renderMockExamUI(subject, questions, progress);
   }
 
   /* Render giao diện thi thử */
@@ -337,10 +354,10 @@
     container.innerHTML =
       '<div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px;margin-bottom:16px;">' +
         '<div>' +
-          '<h1 class="prc-subject-header-title" style="margin:0 0 4px;font-size:22px;">Thi thử – ' + subject.name + ' (' + subject.title + ')</h1>' +
-          '<p style="margin:0;font-size:13px;color:var(--color-text-muted);">Đề thi ngẫu nhiên ' + totalQ + ' câu · Thời gian: ' + EXAM_DURATION_MIN + ' phút</p>' +
+          '<h1 class="prc-subject-header-title" style="margin:0 0 4px;font-size:22px;">Mock Exam – ' + subject.name + ' (' + subject.title + ')</h1>' +
+          '<p style="margin:0;font-size:13px;color:var(--color-text-muted);">Random ' + totalQ + '-question exam · Duration: ' + EXAM_DURATION_MIN + ' min</p>' +
         '</div>' +
-        '<button type="button" class="prc-btn prc-btn-outline" id="prc-early-submit-btn" style="border-color:#dc2626;color:#dc2626;padding:8px 18px;">Nộp bài sớm</button>' +
+        '<button type="button" class="prc-btn prc-btn-outline" id="prc-early-submit-btn" style="border-color:#dc2626;color:#dc2626;padding:8px 18px;">Submit Early</button>' +
       '</div>' +
 
       /* Thanh trạng thái: progress bar + timer */
@@ -366,8 +383,8 @@
         '<div>' +
           '<div class="prc-card prc-question-card" id="prc-mock-question-card"></div>' +
           '<div class="prc-quiz-actions">' +
-            '<button type="button" class="prc-btn prc-btn-ghost" id="prc-mock-prev-btn">← Câu trước</button>' +
-            '<button type="button" class="prc-btn prc-btn-primary" id="prc-mock-next-btn">Câu tiếp theo</button>' +
+            '<button type="button" class="prc-btn prc-btn-ghost" id="prc-mock-prev-btn">← Previous</button>' +
+            '<button type="button" class="prc-btn prc-btn-primary" id="prc-mock-next-btn">Next Question</button>' +
           '</div>' +
         '</div>' +
 
@@ -402,6 +419,8 @@
 
     /* Lắng nghe phím tắt */
     document.addEventListener('keydown', function onKeydown(e) {
+      var editorNS = window.Lib95 && window.Lib95.practice && window.Lib95.practice.editor;
+      if (editorNS && typeof editorNS.isOpen === 'function' && editorNS.isOpen()) return;
       if (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA') return;
       var key = e.key.toUpperCase();
       if (['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H'].indexOf(key) !== -1) {
@@ -436,13 +455,18 @@
     var typeset = window.Lib95.practice.typesetMath || function () {};
 
     var labelHtml = isMulti
-      ? '<p class="prc-question-label prc-label-multi"><span class="prc-badge-multi">Multiple select</span> (Chọn nhiều đáp án)</p>'
-      : '<p class="prc-question-label">Câu hỏi ' + (index + 1) + ' / ' + questions.length + '</p>';
+      ? '<p class="prc-question-label prc-label-multi"><span class="prc-badge-multi">Multiple select</span> (Select all that apply)</p>'
+      : '<p class="prc-question-label">Question ' + (index + 1) + ' / ' + questions.length + '</p>';
+
+    var editorNS = window.Lib95 && window.Lib95.practice && window.Lib95.practice.editor;
+    var editBtnHtml = (editorNS && typeof editorNS.renderEditButtonHtml === 'function')
+      ? editorNS.renderEditButtonHtml(q)
+      : '';
 
     var html =
-      labelHtml +
+      '<div class="prc-question-card-header">' + labelHtml + editBtnHtml + '</div>' +
       (window.Lib95.practice.renderQuestionBody ? window.Lib95.practice.renderQuestionBody(q, formatMath) : ('<div class="prc-question-text">' + formatMath(getDisplayText(q)) + '</div>' + renderDiagrams(q))) +
-      '<ul class="prc-options-list' + (isMulti ? ' prc-options-list-multi' : '') + '" role="' + (isMulti ? 'group' : 'radiogroup') + '" aria-label="Đáp án">';
+      '<ul class="prc-options-list' + (isMulti ? ' prc-options-list-multi' : '') + '" role="' + (isMulti ? 'group' : 'radiogroup') + '" aria-label="Answer options">';
 
     var inputType = isMulti ? 'checkbox' : 'radio';
 
@@ -470,6 +494,28 @@
     html += '</ul>';
     card.innerHTML = html;
     typeset(card);
+
+    /* Gắn sự kiện nút chỉnh sửa câu hỏi (Staff / Admin / Owner) */
+    var editBtn = card.querySelector('.prc-q-edit-btn');
+    if (editBtn && editorNS && typeof editorNS.open === 'function') {
+      editBtn.addEventListener('click', function () {
+        var onAfterEdit = function (updatedQ, meta) {
+          if (meta && (meta.optionsChanged || meta.typeChanged)) {
+            progress.answers[index] = null;
+            core.storageSet('mock-progress-' + subject.id, progress);
+          }
+          renderQuestion(subject, questions, progress, index);
+          renderNavigator(subject, questions, progress, index);
+          updateProgressBar(progress, questions.length);
+        };
+        editorNS.open(q, {
+          quizTitle: subject ? (subject.name + ' Mock Exam') : 'Mock Exam',
+          questionNumber: index + 1,
+          onSaved: onAfterEdit,
+          onReset: onAfterEdit
+        });
+      });
+    }
 
     /* Bắt sự kiện chọn đáp án */
     var inputs = card.querySelectorAll('.prc-option-input');
@@ -537,7 +583,7 @@
 
     var nextBtn = document.getElementById('prc-mock-next-btn');
     if (nextBtn) {
-      nextBtn.textContent = newIdx >= questions.length - 1 ? 'Nộp bài thi' : 'Câu tiếp theo';
+      nextBtn.textContent = newIdx >= questions.length - 1 ? 'Submit Exam' : 'Next Question';
     }
   }
 
@@ -550,7 +596,7 @@
       return a !== null && a !== undefined && (!Array.isArray(a) || a.length > 0);
     };
 
-    var html = '<p class="prc-question-nav-title">Danh sách câu hỏi (' + questions.length + ')</p><div class="prc-question-nav-grid" style="max-height:360px;overflow-y:auto;">';
+    var html = '<p class="prc-question-nav-title">Question Navigator (' + questions.length + ')</p><div class="prc-question-nav-grid" style="max-height:360px;overflow-y:auto;">';
 
     questions.forEach(function (q, i) {
       var cls = 'prc-question-nav-btn';
@@ -578,7 +624,7 @@
 
         var nextBtn = document.getElementById('prc-mock-next-btn');
         if (nextBtn) {
-          nextBtn.textContent = idx >= questions.length - 1 ? 'Nộp bài thi' : 'Câu tiếp theo';
+          nextBtn.textContent = idx >= questions.length - 1 ? 'Submit Exam' : 'Next Question';
         }
       });
     });
@@ -593,7 +639,7 @@
     var bar = document.getElementById('prc-mock-progressbar');
     var text = document.getElementById('prc-mock-progress-text');
     if (bar) bar.value = answered;
-    if (text) text.textContent = answered + ' / ' + total + ' câu đã làm';
+    if (text) text.textContent = answered + ' / ' + total + ' answered';
   }
 
   /* Đồng hồ đếm ngược */
@@ -610,7 +656,7 @@
 
       if (remaining <= 0) {
         clearInterval(timerInterval);
-        core.showToast('Hết giờ làm bài! Bài thi thử đang được nộp tự động.');
+        core.showToast('Time is up! Submitting your mock exam automatically.');
         submitMockExam(subject, questions, progress);
         return;
       }
@@ -640,20 +686,20 @@
 
     if (unanswered > 0) {
       core.showModal({
-        title: 'Nộp bài thi thử?',
-        message: 'Bạn còn ' + unanswered + ' câu chưa trả lời. Bạn có chắc chắn muốn nộp bài thi ngay bây giờ không?',
-        confirmText: 'Nộp bài ngay',
-        cancelText: 'Tiếp tục làm bài',
+        title: 'Submit mock exam?',
+        message: 'You still have ' + unanswered + ' unanswered question(s). Are you sure you want to submit now?',
+        confirmText: 'Submit Now',
+        cancelText: 'Continue Exam',
         onConfirm: function () {
           submitMockExam(subject, questions, progress);
         }
       });
     } else {
       core.showModal({
-        title: 'Xác nhận nộp bài thi',
-        message: 'Bạn đã hoàn thành tất cả ' + questions.length + ' câu hỏi. Xác nhận nộp bài và xem kết quả?',
-        confirmText: 'Nộp bài',
-        cancelText: 'Xem lại bài làm',
+        title: 'Confirm Exam Submission',
+        message: 'You have answered all ' + questions.length + ' questions. Submit and view your results?',
+        confirmText: 'Submit Exam',
+        cancelText: 'Review Answers',
         onConfirm: function () {
           submitMockExam(subject, questions, progress);
         }
@@ -702,7 +748,7 @@
       type: 'mock_exam',
       refId: null,
       subjectId: Number(subject.id),
-      examTitle: 'Thi thử – ' + subject.name,
+      examTitle: 'Mock Exam – ' + subject.name,
       questionIds: progress.questionIds.slice(),
       answers: progress.answers.slice(),
       totalQuestions: total,

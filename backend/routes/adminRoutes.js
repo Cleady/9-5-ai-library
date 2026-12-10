@@ -18,8 +18,8 @@ router.get('/audit', verifyToken, isStaffAdminOwner, async (req, res) => {
     const result = await getAuditLogs({ page, limit, action, targetType, actorId });
     res.json({ success: true, ...result });
   } catch (err) {
-    console.error('Lỗi lấy audit logs:', err);
-    res.status(500).json({ error: 'Lỗi máy chủ khi lấy nhật ký quản trị' });
+    console.error('Error loading audit logs:', err);
+    res.status(500).json({ error: 'Server error while loading audit logs' });
   }
 });
 

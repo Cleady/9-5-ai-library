@@ -320,10 +320,10 @@
   /* Hiện modal xác nhận: title, message, onConfirm callback
      Trả về object {close} để có thể đóng bằng code nếu cần */
   function showModal(options) {
-    var title = options.title || 'Xác nhận';
+    var title = options.title || 'Confirm';
     var message = options.message || '';
     var confirmText = options.confirmText || 'OK';
-    var cancelText = options.cancelText || 'Hủy';
+    var cancelText = options.cancelText || 'Cancel';
     var onConfirm = options.onConfirm || function () {};
     var onCancel = options.onCancel || function () {};
 
@@ -448,7 +448,7 @@
       if (!isNaN(subId)) {
         var isFav = isSubjectFavorited(subId);
         btn.classList.toggle('is-favorited', isFav);
-        btn.title = isFav ? 'Bỏ yêu thích' : 'Yêu thích môn học';
+        btn.title = isFav ? 'Remove from favorites' : 'Add to favorites';
       }
     });
   }
@@ -485,7 +485,7 @@
         if (callback) callback(favoriteSubjectIds);
       })
       .catch(function (err) {
-        console.warn('Không thể tải danh sách yêu thích practice:', err);
+        console.warn('Failed to load practice favorites:', err);
         favoritesLoaded = true;
         if (callback) callback(favoriteSubjectIds);
       });
@@ -532,13 +532,13 @@
         }
         return res.json().then(function (data) {
           if (!res.ok || !data.success) {
-            throw new Error(data.error || 'Lỗi khi cập nhật yêu thích');
+            throw new Error(data.error || 'Failed to update favorites');
           }
           if (callback) callback(null, data.favorited);
         });
       })
       .catch(function (err) {
-        console.error('Lỗi khi lưu yêu thích môn thực hành:', err);
+        console.error('Failed to save favorite practice subject:', err);
         var curIdx = favoriteSubjectIds.indexOf(subjectId);
         if (nowFav && curIdx !== -1) {
           favoriteSubjectIds.splice(curIdx, 1);
@@ -546,7 +546,7 @@
           favoriteSubjectIds.push(subjectId);
         }
         updateFavButtonUI();
-        showToast('Không thể cập nhật yêu thích: ' + (err.message || 'Lỗi kết nối'), 3000);
+        showToast('Unable to update favorites: ' + (err.message || 'Connection error'), 3000);
         if (callback) callback(err, !nowFav);
       });
 
@@ -555,6 +555,196 @@
 
   // Nạp danh sách yêu thích từ máy chủ khi script tải
   loadFavoritesFromBackend();
+
+  /* ====== QUESTION OVERRIDES ENGINE (DATABASE OVERRIDE PATTERN) ====== */
+  /* Lưu bản gốc tĩnh của câu hỏi trước khi áp dụng override để hỗ trợ Reset to original không cần reload */
+  var originalQuestionSnapshots = {};
+
+  /* Định danh ổn định & không trùng lặp giữa các môn học: sub_<subjectId>_quiz_<quizId> */
+  function getQuizKey(quizId) {
+    var quiz = getQuizById(quizId);
+    if (quiz && quiz.subjectId !== undefined && quiz.subjectId !== null) {
+      return 'sub_' + quiz.subjectId + '_quiz_' + quiz.id;
+    }
+    return 'quiz_' + String(quizId);
+  }
+
+  /* Định danh ổn định của câu hỏi trong quiz (dùng question.id thay vì index để bất biến khi shuffle) */
+  function getQuestionKey(q) {
+    if (!q || q.id === undefined || q.id === null) return '';
+    return 'q_' + String(q.id);
+  }
+
+  function getQuestionOverrideKeys(q) {
+    if (!q) return { quizKey: '', questionKey: '' };
+    return {
+      quizKey: getQuizKey(q.quizId),
+      questionKey: getQuestionKey(q)
+    };
+  }
+
+  function makeCompositeKey(quizKey, questionKey) {
+    return String(quizKey) + '::' + String(questionKey);
+  }
+
+  function captureOriginalSnapshot(q, compositeKey) {
+    if (!q || !compositeKey || originalQuestionSnapshots[compositeKey]) return;
+    originalQuestionSnapshots[compositeKey] = {
+      text: q.text,
+      options: Array.isArray(q.options) ? q.options.slice() : [],
+      correctIndex: q.correctIndex,
+      hasCorrectIndices: Object.prototype.hasOwnProperty.call(q, 'correctIndices'),
+      correctIndices: Array.isArray(q.correctIndices) ? q.correctIndices.slice() : undefined,
+      hasMultiple: Object.prototype.hasOwnProperty.call(q, 'multiple'),
+      multiple: q.multiple,
+      explanation: q.explanation
+    };
+  }
+
+  /* Áp dụng 1 bản override lên object câu hỏi trong RAM (giữ nguyên id, quizId, diagrams, image...) */
+  function applyQuestionOverride(q, ov) {
+    if (!q || !ov) return q;
+    var keys = getQuestionOverrideKeys(q);
+    var quizKey = ov.quizKey || keys.quizKey;
+    var questionKey = ov.questionKey || keys.questionKey;
+    var compositeKey = makeCompositeKey(quizKey, questionKey);
+
+    captureOriginalSnapshot(q, compositeKey);
+
+    var opts = Array.isArray(ov.options) ? ov.options.slice() : (Array.isArray(q.options) ? q.options.slice() : []);
+    var correctArr = Array.isArray(ov.correctAnswers)
+      ? ov.correctAnswers.map(function (n) { return Number(n); }).filter(function (n) { return !isNaN(n) && n >= 0 && n < opts.length; })
+      : [];
+    if (correctArr.length === 0 && opts.length > 0) {
+      correctArr = [0];
+    }
+    correctArr.sort(function (a, b) { return a - b; });
+
+    q.text = typeof ov.questionText === 'string' ? ov.questionText : q.text;
+    q.options = opts;
+    if (ov.questionType === 'multiple') {
+      q.multiple = true;
+      q.correctIndices = correctArr.slice();
+      q.correctIndex = correctArr[0];
+    } else {
+      q.multiple = false;
+      delete q.correctIndices;
+      q.correctIndex = correctArr[0];
+    }
+    q.explanation = ov.explanation !== null && ov.explanation !== undefined ? ov.explanation : '';
+    q._override = {
+      id: ov.id || null,
+      quizKey: quizKey,
+      questionKey: questionKey,
+      updatedAt: ov.updatedAt || null,
+      updatedBy: ov.updatedBy || null,
+      updatedByName: ov.updatedByName || null,
+      updatedByRole: ov.updatedByRole || null
+    };
+    return q;
+  }
+
+  /* Khôi phục câu hỏi trong RAM về bản gốc tĩnh */
+  function revertQuestionOverride(q) {
+    if (!q) return q;
+    var keys = getQuestionOverrideKeys(q);
+    var compositeKey = makeCompositeKey(keys.quizKey, keys.questionKey);
+    var snap = originalQuestionSnapshots[compositeKey];
+    if (snap) {
+      q.text = snap.text;
+      q.options = snap.options.slice();
+      q.correctIndex = snap.correctIndex;
+      if (snap.hasCorrectIndices) {
+        q.correctIndices = snap.correctIndices ? snap.correctIndices.slice() : undefined;
+      } else {
+        delete q.correctIndices;
+      }
+      if (snap.hasMultiple) {
+        q.multiple = snap.multiple;
+      } else {
+        delete q.multiple;
+      }
+      q.explanation = snap.explanation;
+    }
+    delete q._override;
+    return q;
+  }
+
+  /* Tải các bản override từ Backend API và gộp trực tiếp lên dữ liệu tĩnh trong bộ nhớ */
+  function loadQuestionOverrides(quizKeysInput) {
+    var token = localStorage.getItem('token');
+    if (!token) {
+      return Promise.resolve([]);
+    }
+
+    var queryStr = '';
+    if (typeof quizKeysInput === 'string' && quizKeysInput.trim()) {
+      queryStr = '?quizKey=' + encodeURIComponent(quizKeysInput.trim());
+    } else if (Array.isArray(quizKeysInput)) {
+      var uniqueKeys = [];
+      var seen = {};
+      for (var k = 0; k < quizKeysInput.length; k++) {
+        var val = String(quizKeysInput[k] || '').trim();
+        if (val && !seen[val]) {
+          seen[val] = true;
+          uniqueKeys.push(val);
+        }
+      }
+      if (uniqueKeys.length === 0) {
+        return Promise.resolve([]);
+      }
+      if (uniqueKeys.length === 1) {
+        queryStr = '?quizKey=' + encodeURIComponent(uniqueKeys[0]);
+      } else {
+        queryStr = '?quizKeys=' + encodeURIComponent(uniqueKeys.join(','));
+      }
+    }
+
+    return fetch('/api/practice/overrides' + queryStr, {
+      headers: {
+        'Authorization': 'Bearer ' + token
+      }
+    })
+      .then(function (res) {
+        if (!res.ok) return null;
+        return res.json();
+      })
+      .then(function (data) {
+        if (!data || !data.success || !Array.isArray(data.overrides) || data.overrides.length === 0) {
+          return [];
+        }
+
+        /* Lập chỉ mục nhanh (Hash Map) cho câu hỏi liên quan để áp dụng override với O(1) */
+        var targetQuizSet = {};
+        for (var j = 0; j < data.overrides.length; j++) {
+          targetQuizSet[data.overrides[j].quizKey] = true;
+        }
+
+        var questionMap = {};
+        var allQuestions = (DATA && Array.isArray(DATA.questions)) ? DATA.questions : [];
+        for (var i = 0; i < allQuestions.length; i++) {
+          var q = allQuestions[i];
+          if (!q || q.id === undefined || q.id === null) continue;
+          var qk = getQuizKey(q.quizId);
+          if (!targetQuizSet[qk]) continue;
+          questionMap[makeCompositeKey(qk, getQuestionKey(q))] = q;
+        }
+
+        for (var m = 0; m < data.overrides.length; m++) {
+          var ov = data.overrides[m];
+          var matchedQ = questionMap[makeCompositeKey(ov.quizKey, ov.questionKey)];
+          if (matchedQ) {
+            applyQuestionOverride(matchedQ, ov);
+          }
+        }
+
+        return data.overrides;
+      })
+      .catch(function (err) {
+        console.warn('Could not load practice question overrides:', err);
+        return [];
+      });
+  }
 
   /* ====== EXPORT ====== */
   /* Gán tất cả hàm vào namespace để các file khác sử dụng */
@@ -595,7 +785,13 @@
     getFavoriteSubjectIds: getFavoriteSubjectIds,
     isSubjectFavorited: isSubjectFavorited,
     toggleSubjectFavorite: toggleSubjectFavorite,
-    loadFavoritesFromBackend: loadFavoritesFromBackend
+    loadFavoritesFromBackend: loadFavoritesFromBackend,
+    getQuizKey: getQuizKey,
+    getQuestionKey: getQuestionKey,
+    getQuestionOverrideKeys: getQuestionOverrideKeys,
+    applyQuestionOverride: applyQuestionOverride,
+    revertQuestionOverride: revertQuestionOverride,
+    loadQuestionOverrides: loadQuestionOverrides
   };
 
   window.Lib95.practice.core = core;

@@ -118,8 +118,8 @@ exports.getPublicSettings = async (req, res) => {
     res.setHeader('Cache-Control', 'public, max-age=60');
     res.json(publicData);
   } catch (error) {
-    console.error('Lỗi lấy public settings:', error);
-    res.status(500).json({ error: 'Lỗi máy chủ khi lấy cấu hình công khai' });
+    console.error('Error loading public settings:', error);
+    res.status(500).json({ error: 'Server error while loading public settings' });
   }
 };
 
@@ -170,8 +170,8 @@ exports.getAdminSettings = async (req, res) => {
 
     res.json(response);
   } catch (error) {
-    console.error('Lỗi lấy admin settings:', error);
-    res.status(500).json({ error: 'Lỗi máy chủ khi lấy cấu hình quản trị' });
+    console.error('Error loading admin settings:', error);
+    res.status(500).json({ error: 'Server error while loading admin settings' });
   }
 };
 
@@ -184,15 +184,15 @@ exports.updateAdminSettings = async (req, res) => {
   // 1. website_name (1 - 60 ký tự, không rỗng)
   if (body.website_name !== undefined) {
     if (typeof body.website_name !== 'string') {
-      errors.website_name = 'Tên website phải là chuỗi ký tự.';
+      errors.website_name = 'Website name must be a string.';
     } else {
       const trimmed = body.website_name.trim();
       if (!trimmed) {
-        errors.website_name = 'Tên website không được để trống.';
+        errors.website_name = 'Website name cannot be empty.';
       } else if (trimmed.length > 60) {
-        errors.website_name = 'Tên website không được vượt quá 60 ký tự.';
+        errors.website_name = 'Website name cannot exceed 60 characters.';
       } else if (/[\x00-\x08\x0B\x0C\x0E-\x1F]/.test(trimmed)) {
-        errors.website_name = 'Tên website chứa ký tự điều khiển không hợp lệ.';
+        errors.website_name = 'Website name contains invalid control characters.';
       } else {
         updates.push(['website_name', trimmed]);
       }
@@ -202,13 +202,13 @@ exports.updateAdminSettings = async (req, res) => {
   // 2. short_description (tối đa 160 ký tự)
   if (body.short_description !== undefined) {
     if (typeof body.short_description !== 'string') {
-      errors.short_description = 'Mô tả ngắn phải là chuỗi ký tự.';
+      errors.short_description = 'Short description must be a string.';
     } else {
       const trimmed = body.short_description.trim();
       if (trimmed.length > 160) {
-        errors.short_description = 'Mô tả ngắn không được vượt quá 160 ký tự.';
+        errors.short_description = 'Short description cannot exceed 160 characters.';
       } else if (/[\x00-\x08\x0B\x0C\x0E-\x1F]/.test(trimmed)) {
-        errors.short_description = 'Mô tả chứa ký tự điều khiển không hợp lệ.';
+        errors.short_description = 'Description contains invalid control characters.';
       } else {
         updates.push(['short_description', trimmed]);
       }
@@ -218,7 +218,7 @@ exports.updateAdminSettings = async (req, res) => {
   // 3. social_links
   if (body.social_links !== undefined) {
     if (typeof body.social_links !== 'object' || body.social_links === null || Array.isArray(body.social_links)) {
-      errors.social_links = 'Liên kết mạng xã hội phải là một đối tượng.';
+      errors.social_links = 'Social links must be an object.';
     } else {
       const allowedKeys = ['facebook', 'discord', 'youtube', 'x', 'github'];
       const cleanLinks = {};
@@ -229,7 +229,7 @@ exports.updateAdminSettings = async (req, res) => {
           continue;
         }
         if (typeof urlVal !== 'string') {
-          errors[`social_links.${k}`] = `Liên kết ${k} phải là chuỗi URL.`;
+          errors[`social_links.${k}`] = `Social link ${k} must be a URL string.`;
           continue;
         }
         const trimmedUrl = urlVal.trim();
@@ -238,23 +238,23 @@ exports.updateAdminSettings = async (req, res) => {
           continue;
         }
         if (trimmedUrl.length > 255) {
-          errors[`social_links.${k}`] = `Liên kết ${k} không được vượt quá 255 ký tự.`;
+          errors[`social_links.${k}`] = `Social link ${k} cannot exceed 255 characters.`;
           continue;
         }
         // Kiểm tra Scheme nguy hiểm
         if (/^(javascript|data|vbscript):/i.test(trimmedUrl)) {
-          errors[`social_links.${k}`] = `Liên kết ${k} không được dùng giao thức nguy hiểm.`;
+          errors[`social_links.${k}`] = `Social link ${k} uses a disallowed protocol.`;
           continue;
         }
         try {
           const parsed = new URL(trimmedUrl);
           if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') {
-            errors[`social_links.${k}`] = `Liên kết ${k} phải bắt đầu bằng http:// hoặc https://`;
+            errors[`social_links.${k}`] = `Social link ${k} must start with http:// or https://`;
             continue;
           }
           cleanLinks[k] = trimmedUrl;
         } catch (e) {
-          errors[`social_links.${k}`] = `Định dạng URL của ${k} không hợp lệ.`;
+          errors[`social_links.${k}`] = `Invalid URL format for ${k}.`;
         }
       }
       if (Object.keys(errors).length === 0) {
@@ -266,7 +266,7 @@ exports.updateAdminSettings = async (req, res) => {
   // 4. default_theme ('system' | 'light' | 'dark')
   if (body.default_theme !== undefined) {
     if (!['system', 'light', 'dark'].includes(body.default_theme)) {
-      errors.default_theme = 'Giao diện mặc định phải là: system, light hoặc dark.';
+      errors.default_theme = 'Default theme must be: system, light, or dark.';
     } else {
       updates.push(['default_theme', body.default_theme]);
     }
@@ -275,7 +275,7 @@ exports.updateAdminSettings = async (req, res) => {
   // 5. default_accent ('blue' | 'purple' | 'green' | 'orange' | 'pink')
   if (body.default_accent !== undefined) {
     if (!['blue', 'purple', 'green', 'orange', 'pink'].includes(body.default_accent)) {
-      errors.default_accent = 'Màu nhấn mặc định phải là: blue, purple, green, orange hoặc pink.';
+      errors.default_accent = 'Default accent must be: blue, purple, green, orange, or pink.';
     } else {
       updates.push(['default_accent', body.default_accent]);
     }
@@ -284,7 +284,7 @@ exports.updateAdminSettings = async (req, res) => {
   // 6. allow_registration (boolean)
   if (body.allow_registration !== undefined) {
     if (typeof body.allow_registration !== 'boolean') {
-      errors.allow_registration = 'Giá trị cho phép đăng ký phải là true hoặc false.';
+      errors.allow_registration = 'Allow registration must be true or false.';
     } else {
       updates.push(['allow_registration', String(body.allow_registration)]);
     }
@@ -293,7 +293,7 @@ exports.updateAdminSettings = async (req, res) => {
   // 7. require_approval (boolean)
   if (body.require_approval !== undefined) {
     if (typeof body.require_approval !== 'boolean') {
-      errors.require_approval = 'Giá trị yêu cầu duyệt tài khoản phải là true hoặc false.';
+      errors.require_approval = 'Require approval must be true or false.';
     } else {
       updates.push(['require_approval', String(body.require_approval)]);
     }
@@ -303,7 +303,7 @@ exports.updateAdminSettings = async (req, res) => {
   if (body.min_password_length !== undefined) {
     const val = parseInt(body.min_password_length, 10);
     if (![6, 8, 10, 12].includes(val)) {
-      errors.min_password_length = 'Độ dài mật khẩu tối thiểu phải là: 6, 8, 10 hoặc 12.';
+      errors.min_password_length = 'Minimum password length must be: 6, 8, 10, or 12.';
     } else {
       updates.push(['min_password_length', String(val)]);
     }
@@ -313,7 +313,7 @@ exports.updateAdminSettings = async (req, res) => {
   if (body.session_days !== undefined) {
     const val = parseInt(body.session_days, 10);
     if (![1, 7, 30].includes(val)) {
-      errors.session_days = 'Thời hạn phiên đăng nhập phải là: 1, 7 hoặc 30 ngày.';
+      errors.session_days = 'Session duration must be: 1, 7, or 30 days.';
     } else {
       updates.push(['session_days', String(val)]);
     }
@@ -321,13 +321,13 @@ exports.updateAdminSettings = async (req, res) => {
 
   if (Object.keys(errors).length > 0) {
     return res.status(400).json({
-      error: 'Dữ liệu cấu hình không hợp lệ',
+      error: 'Invalid configuration data',
       details: errors
     });
   }
 
   if (updates.length === 0) {
-    return res.status(400).json({ error: 'Không có trường dữ liệu hợp lệ nào để cập nhật' });
+    return res.status(400).json({ error: 'No valid fields provided to update' });
   }
 
   const conn = await db.getConnection();
@@ -361,13 +361,13 @@ exports.updateAdminSettings = async (req, res) => {
 
     res.json({
       success: true,
-      message: 'Lưu cài đặt hệ thống thành công!',
+      message: 'System settings saved successfully!',
       updatedKeys: changedKeys
     });
   } catch (error) {
     await conn.rollback();
-    console.error('Lỗi lưu admin settings:', error);
-    res.status(500).json({ error: 'Lỗi máy chủ khi lưu cài đặt' });
+    console.error('Error saving admin settings:', error);
+    res.status(500).json({ error: 'Server error while saving settings' });
   } finally {
     conn.release();
   }
@@ -378,11 +378,11 @@ exports.uploadBranding = async (req, res) => {
   const kind = req.params.kind;
   if (kind !== 'logo' && kind !== 'favicon') {
     if (req.file && req.file.path) try { fs.unlinkSync(req.file.path); } catch (e) {}
-    return res.status(400).json({ error: 'Loại ảnh không hợp lệ (chỉ hỗ trợ logo hoặc favicon).' });
+    return res.status(400).json({ error: 'Invalid image type (only logo or favicon supported).' });
   }
 
   if (!req.file) {
-    return res.status(400).json({ error: 'Vui lòng chọn tệp ảnh để tải lên.' });
+    return res.status(400).json({ error: 'Please select an image file to upload.' });
   }
 
   const filePath = req.file.path;
@@ -394,17 +394,17 @@ exports.uploadBranding = async (req, res) => {
     const dims = parseImageDimensions(buf);
     if (!dims) {
       try { fs.unlinkSync(filePath); } catch (e) {}
-      return res.status(400).json({ error: 'Tệp tải lên không phải định dạng ảnh hợp lệ (PNG, JPG, WEBP).' });
+      return res.status(400).json({ error: 'Uploaded file is not a valid image format (PNG, JPG, WEBP).' });
     }
 
     // Kiểm tra kích thước điểm ảnh
     if (dims.width < 16 || dims.height < 16) {
       try { fs.unlinkSync(filePath); } catch (e) {}
-      return res.status(400).json({ error: 'Kích thước ảnh quá nhỏ (tối thiểu 16x16px).' });
+      return res.status(400).json({ error: 'Image dimensions are too small (minimum 16x16px).' });
     }
     if (dims.width > 1024 || dims.height > 1024) {
       try { fs.unlinkSync(filePath); } catch (e) {}
-      return res.status(400).json({ error: 'Kích thước ảnh quá lớn (tối đa 1024x1024px).' });
+      return res.status(400).json({ error: 'Image dimensions are too large (maximum 1024x1024px).' });
     }
 
     const settingKey = kind === 'logo' ? 'logo_url' : 'favicon_url';
@@ -440,15 +440,15 @@ exports.uploadBranding = async (req, res) => {
 
     res.json({
       success: true,
-      message: `Tải lên ${kind === 'logo' ? 'Logo' : 'Favicon'} thành công!`,
+      message: `${kind === 'logo' ? 'Logo' : 'Favicon'} uploaded successfully!`,
       url: relativeUrl,
       width: dims.width,
       height: dims.height
     });
   } catch (error) {
     try { fs.unlinkSync(filePath); } catch (e) {}
-    console.error(`Lỗi xử lý upload ${kind}:`, error);
-    res.status(500).json({ error: 'Lỗi máy chủ khi xử lý tệp ảnh' });
+    console.error(`Error uploading ${kind}:`, error);
+    res.status(500).json({ error: 'Server error while processing image' });
   }
 };
 
@@ -456,7 +456,7 @@ exports.uploadBranding = async (req, res) => {
 exports.resetBranding = async (req, res) => {
   const kind = req.params.kind;
   if (kind !== 'logo' && kind !== 'favicon') {
-    return res.status(400).json({ error: 'Loại ảnh không hợp lệ (chỉ hỗ trợ logo hoặc favicon).' });
+    return res.status(400).json({ error: 'Invalid image type (only logo or favicon supported).' });
   }
 
   try {
@@ -489,12 +489,12 @@ exports.resetBranding = async (req, res) => {
 
     res.json({
       success: true,
-      message: `Đã khôi phục ${kind === 'logo' ? 'Logo' : 'Favicon'} về mặc định.`,
+      message: `${kind === 'logo' ? 'Logo' : 'Favicon'} reset to default.`,
       url: defaultUrl
     });
   } catch (error) {
-    console.error(`Lỗi khôi phục branding ${kind}:`, error);
-    res.status(500).json({ error: 'Lỗi máy chủ khi khôi phục ảnh mặc định' });
+    console.error(`Error resetting branding ${kind}:`, error);
+    res.status(500).json({ error: 'Server error while resetting default image' });
   }
 };
 
@@ -506,7 +506,7 @@ exports.getSettingValue = async (key, fallback) => {
       return row.setting_value;
     }
   } catch (e) {
-    console.warn(`Lỗi đọc setting ${key}:`, e.message);
+    console.warn(`Error reading setting ${key}:`, e.message);
   }
   return fallback;
 };

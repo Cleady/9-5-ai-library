@@ -148,11 +148,11 @@
 
       if (!file.type.startsWith("image/")) {
           e.target.value = "";
-          return showError("Lỗi: Chỉ chấp nhận ảnh JPG, PNG, GIF.");
+          return showError("Error: Only JPG, PNG, and GIF images are supported.");
       }
       if (file.size > 5 * 1024 * 1024) {
           e.target.value = "";
-          return showError("Lỗi: Kích thước ảnh tối đa là 5MB.");
+          return showError("Error: Maximum image size is 5MB.");
       }
 
       const reader = new FileReader();
@@ -178,7 +178,7 @@
               if (cameraVideo) cameraVideo.srcObject = stream;
               if (cameraContainer) cameraContainer.style.display = "flex";
           } catch (err) {
-              showError("Không thể truy cập camera. Vui lòng cấp quyền.");
+              showError("Unable to access camera. Please grant permission.");
           }
       });
   }
@@ -250,7 +250,7 @@
       btnSave.addEventListener("click", async (e) => {
           e.preventDefault();
           const token = localStorage.getItem("token");
-          if(!token) return alert("Vui lòng đăng nhập lại!");
+          if(!token) return alert("Please sign in again.");
 
           const btnOrigText = btnSave.textContent;
           btnSave.textContent = "Saving...";
@@ -286,10 +286,10 @@
                       if (overlay) overlay.hidden = false;
                   }
               } else {
-                  alert(data.error || "Lỗi lưu cấu hình");
+                  alert(data.error || "Failed to save profile");
               }
           } catch(err) {
-              alert("Lỗi kết nối máy chủ");
+              alert("Server connection error");
           }
           btnSave.textContent = btnOrigText;
       });

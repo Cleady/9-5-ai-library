@@ -2,12 +2,12 @@ const db = require('./config/db');
 
 async function seedCommunity() {
   try {
-    console.log('🌱 Đang kiểm tra dữ liệu Community trong Database...');
+    console.log('🌱 Checking Community data in Database...');
 
     // Lấy danh sách users thật trong DB
     const [users] = await db.query('SELECT id, full_name, username, role FROM users WHERE status = "active" LIMIT 5');
     if (users.length === 0) {
-      console.log('⚠️ Không tìm thấy người dùng nào trong bảng users để seed.');
+      console.log('⚠️ No active users found in users table to seed.');
       process.exit(0);
     }
 
@@ -16,11 +16,11 @@ async function seedCommunity() {
 
     const [postCount] = await db.query('SELECT COUNT(*) as count FROM community_posts');
     if (postCount[0].count > 0) {
-      console.log(`ℹ️ Đã có ${postCount[0].count} bài viết trong bảng community_posts. Bỏ qua seeding.`);
+      console.log(`ℹ️ Already found ${postCount[0].count} posts in community_posts. Skipping seeding.`);
       process.exit(0);
     }
 
-    console.log('🌱 Đang chèn dữ liệu mẫu Community với người dùng thật...');
+    console.log('🌱 Inserting sample Community posts with existing users...');
 
     // Bài 1: Owner chia sẻ tài liệu
     const [post1] = await db.query(
@@ -88,11 +88,11 @@ async function seedCommunity() {
       [post2.insertId, owner.id, 'Bạn có thể xem mục Tài liệu trong bài giảng số 2 hoặc thực hành trên Kaggle nhé!']
     );
 
-    console.log('✅ Seeding dữ liệu Community thành công!');
+    console.log('✅ Community data seeded successfully!');
     process.exit(0);
 
   } catch (error) {
-    console.error('❌ Lỗi seed Community:', error);
+    console.error('❌ Community seed error:', error);
     process.exit(1);
   }
 }

@@ -146,7 +146,7 @@
         tag.async = true;
         tag.onerror = function (err) {
           ytApiPromise = null;
-          reject(new Error('Không thể tải YouTube IFrame API'));
+          reject(new Error('Failed to load YouTube IFrame API'));
         };
         var firstScript = document.getElementsByTagName('script')[0];
         if (firstScript && firstScript.parentNode) {

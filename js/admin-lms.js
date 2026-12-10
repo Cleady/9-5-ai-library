@@ -44,6 +44,7 @@ document.addEventListener('DOMContentLoaded', function () {
   var courseSearchInput = document.getElementById('lms-course-search');
   var courseCountBadge = document.getElementById('lms-course-count-badge');
   var btnOpenCreateCourse = document.getElementById('lms-btn-open-create-course');
+  var btnSyncCourses = document.getElementById('lms-btn-sync-courses');
 
   // Modal Course Elements
   var modalCourse = document.getElementById('modal-course');
@@ -53,12 +54,21 @@ document.addEventListener('DOMContentLoaded', function () {
   var modalCourseCancel = document.getElementById('modal-course-btn-cancel');
   var modalCourseSave = document.getElementById('modal-course-btn-save');
   var inputCourseId = document.getElementById('modal-course-id');
+  var inputCourseIcon = document.getElementById('modal-course-icon');
   var inputCourseCode = document.getElementById('modal-course-code');
   var inputCourseTerm = document.getElementById('modal-course-term');
+  var inputCourseStatus = document.getElementById('modal-course-status');
   var inputCourseTitle = document.getElementById('modal-course-title-input');
   var inputCourseDesc = document.getElementById('modal-course-desc');
   var inputCourseGradFrom = document.getElementById('modal-course-grad-from');
   var inputCourseGradTo = document.getElementById('modal-course-grad-to');
+  var iconPickerGrid = document.getElementById('modal-course-icon-grid');
+  var colorPresetsRow = document.getElementById('modal-course-color-presets');
+  var previewTileEl = document.getElementById('modal-course-preview-tile');
+  var previewCodeEl = document.getElementById('modal-course-preview-code');
+  var previewTermEl = document.getElementById('modal-course-preview-term');
+  var previewStatusEl = document.getElementById('modal-course-preview-status');
+  var previewTitleEl = document.getElementById('modal-course-preview-title');
 
   // DOM Elements - Lectures & Editor
   var selectCourseFilter = document.getElementById('lms-course-filter-select');
@@ -130,27 +140,27 @@ document.addEventListener('DOMContentLoaded', function () {
   // Mẫu bài giảng Feynman chuẩn có KaTeX
   var FEYNMAN_TEMPLATE = `<div class="lec-feynman-container">
   <div class="lec-feynman-banner">
-    <div class="lec-feynman-tag"><span class="lec-tag-icon">⚡</span> PHƯƠNG PHÁP FEYNMAN · KIẾN THỨC CỐT LÕI</div>
-    <h2 class="lec-feynman-headline">BÀI GIẢNG: [TIÊU ĐỀ CHƯƠNG / CHỦ ĐỀ]</h2>
-    <p class="lec-feynman-desc">Tóm tắt ngắn gọn mục tiêu bài học: Bản chất nguyên lý, công thức toán và quy tắc áp dụng thực tế.</p>
+    <div class="lec-feynman-tag"><span class="lec-tag-icon">⚡</span> FEYNMAN METHOD · CORE CONCEPTS</div>
+    <h2 class="lec-feynman-headline">LECTURE: [CHAPTER / TOPIC TITLE]</h2>
+    <p class="lec-feynman-desc">Brief overview of learning objectives: fundamental principles, mathematical formulas, and practical applications.</p>
   </div>
 
-  <!-- PHẦN 1 -->
+  <!-- SECTION 1 -->
   <section class="lec-section-card">
     <div class="lec-section-header">
       <span class="lec-section-num">1</span>
       <div>
-        <h3 class="lec-section-title">Khái niệm nền tảng</h3>
-        <p class="lec-section-subtitle">Bản chất vấn đề giải thích đơn giản nhất</p>
+        <h3 class="lec-section-title">Foundational Concept</h3>
+        <p class="lec-section-subtitle">Core idea explained clearly and intuitively</p>
       </div>
     </div>
     <div class="lec-card-body">
       <div class="lec-concept-box">
-        <h4>💡 Khái niệm cơ bản</h4>
-        <p>Giải thích khái niệm theo trực giác. Viết công thức toán học dùng dấu $ hoặc $$:</p>
+        <h4>💡 Key Concept</h4>
+        <p>Explain the concept intuitively. Write math expressions using $ or $$ delimiters:</p>
       </div>
       <div class="lec-formula-card">
-        <span class="lec-formula-label">Biểu thức tổng quát:</span>
+        <span class="lec-formula-label">General Formula:</span>
         <div class="lec-math-display">
           $$N = \\sum_{i=-\\infty}^{+\\infty} a_i \\times r^i$$
         </div>
@@ -158,30 +168,30 @@ document.addEventListener('DOMContentLoaded', function () {
     </div>
   </section>
 
-  <!-- PHẦN 2 -->
+  <!-- SECTION 2 -->
   <section class="lec-section-card">
     <div class="lec-section-header">
       <span class="lec-section-num">2</span>
       <div>
-        <h3 class="lec-section-title">Quy trình &amp; Thuật toán từng bước</h3>
-        <p class="lec-section-subtitle">Phương pháp giải quyết bài toán cụ thể</p>
+        <h3 class="lec-section-title">Step-by-Step Procedure &amp; Algorithm</h3>
+        <p class="lec-section-subtitle">How to apply the method to solve problems</p>
       </div>
     </div>
     <div class="lec-card-body">
       <div class="lec-algorithm-grid">
         <div class="lec-algo-card">
-          <h4>Bước 1: Chia lặp tìm số dư</h4>
+          <h4>Step 1: Repeated Division</h4>
           <ol>
-            <li>Thực hiện phép chia liên tiếp cho cơ số $r$.</li>
-            <li>Ghi nhận số dư ở mỗi bước lặp.</li>
-            <li><strong>Đọc kết quả:</strong> Từ dưới lên trên.</li>
+            <li>Repeatedly divide by radix $r$.</li>
+            <li>Record the remainder at each iteration.</li>
+            <li><strong>Read result:</strong> From bottom to top.</li>
           </ol>
         </div>
         <div class="lec-algo-card">
-          <h4>Bước 2: Gom nhóm trọng số</h4>
+          <h4>Step 2: Group Bits</h4>
           <ol>
-            <li>Mỗi nhóm 4 bit tạo thành 1 ký tự Hexadecimal.</li>
-            <li>Tra bảng quy đổi tương ứng.</li>
+            <li>Group every 4 binary bits into 1 hexadecimal digit.</li>
+            <li>Map each group using the conversion table.</li>
           </ol>
         </div>
       </div>
@@ -214,10 +224,32 @@ document.addEventListener('DOMContentLoaded', function () {
   }
 
   // =====================================================================
-  // 2. KHÓA HỌC (COURSES) - SỬA LỖI TRÀN CHỮ BẰNG COVER ICON ĐỒNG BỘ
+  // 2. KHÓA HỌC (COURSES) — ĐỒNG BỘ ICON & PRESET MÀU CHUẨN
   // =====================================================================
+  function getThemeApi() {
+    return (window.Lib95 && window.Lib95.subjectTheme) || null;
+  }
+
+  function renderAdminCourseTile(c, size, imgSize) {
+    var api = getThemeApi();
+    if (api && api.renderTileHtml) {
+      return api.renderTileHtml(c, { size: size || 40, imgSize: imgSize || 29, radius: 10 });
+    }
+    var grad = 'linear-gradient(135deg, ' + (c.gradient_from || '#dbeafe') + ', ' + (c.gradient_to || '#bfdbfe') + ')';
+    var tilePx = size || 40;
+    var imgPx = imgSize || 29;
+    return '<span class="subject-icon-tile" style="display:inline-flex;align-items:center;justify-content:center;line-height:0;width:' + tilePx + 'px;height:' + tilePx + 'px;border-radius:10px;background:' + grad + ';"><img class="subject-tile-img" src="/assets/icon/book.png" alt="" style="display:block;object-fit:contain;object-position:center;width:' + imgPx + 'px;height:' + imgPx + 'px;" /></span>';
+  }
+
+  function formatStatusBadge(status) {
+    var st = String(status || 'active').toLowerCase();
+    if (st === 'draft') return '<span class="status draft">Draft</span>';
+    if (st === 'hidden') return '<span class="status hidden-status">Hidden</span>';
+    return '<span class="status active">Active</span>';
+  }
+
   function loadCourses() {
-    fetch('/api/lms/courses')
+    fetch('/api/lms/courses?includeAll=1', { headers: getHeaders() })
       .then(function (res) { return res.json(); })
       .then(function (data) {
         if (data.success && Array.isArray(data.courses)) {
@@ -225,7 +257,6 @@ document.addEventListener('DOMContentLoaded', function () {
           renderCourses(allCourses);
           populateCourseSelects(allCourses);
 
-          // Nếu chưa chọn khóa học nào, chọn môn đầu tiên
           if (!selectedCourseId && allCourses.length > 0) {
             selectCourse(allCourses[0].id);
           } else if (selectedCourseId) {
@@ -234,56 +265,87 @@ document.addEventListener('DOMContentLoaded', function () {
         }
       })
       .catch(function (err) {
-        console.error('Lỗi tải môn học:', err);
+        console.error('Failed to load courses:', err);
         if (courseTbody) {
-          courseTbody.innerHTML = '<tr><td colspan="6" style="text-align:center;color:red;">Lỗi kết nối máy chủ khi tải môn học</td></tr>';
+          courseTbody.innerHTML = '<tr><td colspan="6" style="text-align:center;color:red;">Server connection error while loading courses</td></tr>';
         }
       });
+  }
+
+  if (btnSyncCourses) {
+    btnSyncCourses.addEventListener('click', function () {
+      btnSyncCourses.disabled = true;
+      var oldText = btnSyncCourses.textContent;
+      btnSyncCourses.textContent = '⏳ Syncing...';
+
+      fetch('/api/lms/courses/sync', {
+        method: 'POST',
+        headers: getHeaders()
+      })
+        .then(function (res) { return res.json(); })
+        .then(function (data) {
+          if (data.success) {
+            showToast(data.message || 'Subjects synced successfully!');
+            loadCourses();
+          } else {
+            showToast(data.error || 'Unable to sync subjects', 'error');
+          }
+        })
+        .catch(function (err) {
+          console.error(err);
+          showToast('Connection error while syncing subjects', 'error');
+        })
+        .finally(function () {
+          btnSyncCourses.disabled = false;
+          btnSyncCourses.textContent = oldText;
+        });
+    });
   }
 
   function renderCourses(courses) {
     if (!courseTbody) return;
     if (courses.length === 0) {
-      courseTbody.innerHTML = '<tr><td colspan="6" style="text-align: center; padding: 24px;">Chưa có môn học nào. Hãy bấm "+ Thêm khóa học" để tạo mới!</td></tr>';
-      if (courseCountBadge) courseCountBadge.textContent = '0 khóa học';
+      courseTbody.innerHTML = '<tr><td colspan="6" style="text-align: center; padding: 24px;">No courses found. Click "🔄 Sync Subjects" or "+ Add Course"!</td></tr>';
+      if (courseCountBadge) courseCountBadge.textContent = '0 courses';
       return;
     }
 
-    if (courseCountBadge) courseCountBadge.textContent = courses.length + ' khóa học';
+    if (courseCountBadge) courseCountBadge.textContent = courses.length + (courses.length === 1 ? ' course' : ' courses');
 
     var html = '';
     courses.forEach(function (c) {
       var isCurrent = selectedCourseId === c.id;
-      var grad = 'linear-gradient(135deg, ' + (c.gradient_from || '#38bdf8') + ', ' + (c.gradient_to || '#0284c7') + ')';
-      
-      // Chọn icon chuẩn theo môn học, không nhồi chữ vào trong khung cover để tránh tràn viền
-      var iconImg = '/assets/icon/chip.png';
-      var codeUpper = (c.code || '').toUpperCase();
-      if (codeUpper.indexOf('DB') !== -1 || codeUpper.indexOf('DATA') !== -1) iconImg = '/assets/icon/data.png';
-      else if (codeUpper.indexOf('PRO') !== -1 || codeUpper.indexOf('WEB') !== -1) iconImg = '/assets/icon/program.png';
-      else if (codeUpper.indexOf('MAS') !== -1 || codeUpper.indexOf('MATH') !== -1) iconImg = '/assets/icon/math.png';
-      else if (codeUpper.indexOf('AI') !== -1 || codeUpper.indexOf('ML') !== -1) iconImg = '/assets/icon/Better_Icon/artificial-intellegence.png';
+      var lecCount = Number(c.lecture_count) || 0;
+      var quizCount = Number(c.quiz_count) || 0;
+      var questionCount = Number(c.question_count) || 0;
+      var resCount = Number(c.resource_count) || 0;
 
       html +=
-        '<tr style="' + (isCurrent ? 'background: rgba(29, 78, 216, 0.04);' : '') + '">' +
+        '<tr style="' + (isCurrent ? 'background: rgba(29, 78, 216, 0.05);' : '') + '">' +
           '<td>' +
-            '<div style="display: flex; align-items: center; gap: 12px;">' +
-              '<span class="course-cover" style="width: 40px; height: 36px; border-radius: 8px; background: url(\'' + iconImg + '\') center / 55% no-repeat, ' + grad + '; flex-shrink: 0; display: inline-block;"></span>' +
-              '<span class="lms-course-code" style="font-weight: 700; font-size: 14px; letter-spacing: -0.2px;">' + c.code + '</span>' +
+            '<div style="display: flex; align-items: center; gap: 11px;">' +
+              renderAdminCourseTile(c, 40, 29) +
+              '<span class="lms-course-code" style="font-weight: 700; font-size: 13.5px; letter-spacing: -0.1px;">' + c.code + '</span>' +
             '</div>' +
           '</td>' +
           '<td>' +
             '<strong>' + c.title + '</strong>' +
-            (c.description ? '<br><small class="lms-course-desc">' + (c.description.length > 60 ? c.description.substring(0, 60) + '...' : c.description) + '</small>' : '') +
+            (c.description ? '<small class="lms-course-desc">' + (c.description.length > 65 ? c.description.substring(0, 65) + '...' : c.description) + '</small>' : '') +
           '</td>' +
-          '<td><span class="tag">' + (c.term || 'Kỳ II') + '</span></td>' +
-          '<td><strong style="color: var(--color-primary);">' + (c.lecture_count || 0) + '</strong> bài giảng</td>' +
-          '<td><span class="status ' + (c.status === 'active' ? 'active' : 'draft') + '">' + (c.status === 'active' ? 'Đang hoạt động' : 'Nháp') + '</span></td>' +
+          '<td><span class="tag">' + (c.term || 'Term 2') + '</span></td>' +
+          '<td>' +
+            '<div class="lms-stat-pills">' +
+              '<span class="lms-stat-pill" title="Number of video lectures"><strong>' + lecCount + '</strong> ' + (lecCount === 1 ? 'Lecture' : 'Lectures') + '</span>' +
+              '<span class="lms-stat-pill" title="' + questionCount + ' practice questions"><strong>' + quizCount + '</strong> ' + (quizCount === 1 ? 'Quiz' : 'Quizzes') + '</span>' +
+              '<span class="lms-stat-pill" title="Linked learning resources"><strong>' + resCount + '</strong> ' + (resCount === 1 ? 'Resource' : 'Resources') + '</span>' +
+            '</div>' +
+          '</td>' +
+          '<td>' + formatStatusBadge(c.status) + '</td>' +
           '<td style="text-align: right;">' +
             '<div style="display: inline-flex; gap: 6px;">' +
-              '<button type="button" class="mini-select lms-action-view" data-id="' + c.id + '" title="Xem danh sách bài giảng" style="cursor: pointer; background: rgba(29,78,216,0.08); color: var(--color-primary); font-weight: 600;">📖 Xem bài</button>' +
-              '<button type="button" class="mini-select lms-action-edit" data-id="' + c.id + '" title="Sửa thông tin môn" style="cursor: pointer;">✏️</button>' +
-              '<button type="button" class="mini-select lms-action-del" data-id="' + c.id + '" title="Xóa môn" style="cursor: pointer; color: #ef4444;">🗑️</button>' +
+              '<button type="button" class="mini-select lms-action-view" data-id="' + c.id + '" title="View lecture list" style="cursor: pointer; background: rgba(29,78,216,0.08); color: var(--color-primary); font-weight: 600;">📖 Lectures</button>' +
+              '<button type="button" class="mini-select lms-action-edit" data-id="' + c.id + '" title="Edit course" style="cursor: pointer;">✏️</button>' +
+              '<button type="button" class="mini-select lms-action-del" data-id="' + c.id + '" title="Delete course" style="cursor: pointer; color: #ef4444;">🗑️</button>' +
             '</div>' +
           '</td>' +
         '</tr>';
@@ -291,25 +353,21 @@ document.addEventListener('DOMContentLoaded', function () {
 
     courseTbody.innerHTML = html;
 
-    // Gắn sự kiện click
     courseTbody.querySelectorAll('.lms-action-view').forEach(function (btn) {
       btn.addEventListener('click', function () {
-        var id = parseInt(btn.getAttribute('data-id'), 10);
-        selectCourse(id);
+        selectCourse(parseInt(btn.getAttribute('data-id'), 10));
       });
     });
 
     courseTbody.querySelectorAll('.lms-action-edit').forEach(function (btn) {
       btn.addEventListener('click', function () {
-        var id = parseInt(btn.getAttribute('data-id'), 10);
-        openEditCourseModal(id);
+        openEditCourseModal(parseInt(btn.getAttribute('data-id'), 10));
       });
     });
 
     courseTbody.querySelectorAll('.lms-action-del').forEach(function (btn) {
       btn.addEventListener('click', function () {
-        var id = parseInt(btn.getAttribute('data-id'), 10);
-        deleteCourse(id);
+        deleteCourse(parseInt(btn.getAttribute('data-id'), 10));
       });
     });
   }
@@ -333,7 +391,7 @@ document.addEventListener('DOMContentLoaded', function () {
     selectedCourseId = courseId;
     var course = allCourses.find(function (c) { return c.id === courseId; });
     if (course) {
-      if (currentCourseLabel) currentCourseLabel.textContent = 'Đang xem: ' + course.code + ' – ' + course.title;
+      if (currentCourseLabel) currentCourseLabel.textContent = 'Viewing: ' + course.code + ' – ' + course.title;
       if (selectCourseFilter) selectCourseFilter.value = courseId;
       if (selectLecCourse) selectLecCourse.value = courseId;
     }
@@ -359,31 +417,150 @@ document.addEventListener('DOMContentLoaded', function () {
     });
   }
 
+  // --- Icon Picker, Color Presets & Live Preview trong Modal Course ---
+  function initCourseVisualPickers() {
+    var api = getThemeApi();
+    if (!api) return;
+
+    if (iconPickerGrid && iconPickerGrid.children.length === 0) {
+      iconPickerGrid.innerHTML = api.ICON_PRESET_LIST.map(function (item) {
+        var filterStyle = (item.filter && item.filter !== 'none') ? ' style="filter:' + item.filter + '"' : '';
+        return (
+          '<button type="button" class="lms-icon-option" data-icon-key="' + item.key + '" title="' + item.label + '">' +
+            '<img src="' + item.src + '" alt="' + item.label + '"' + filterStyle + ' />' +
+            '<span style="max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">' + item.key + '</span>' +
+          '</button>'
+        );
+      }).join('');
+
+      iconPickerGrid.querySelectorAll('.lms-icon-option').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          if (inputCourseIcon) inputCourseIcon.value = btn.getAttribute('data-icon-key');
+          syncVisualSelectionUI();
+          updateCourseModalPreview();
+        });
+      });
+    }
+
+    if (colorPresetsRow && colorPresetsRow.children.length === 0) {
+      colorPresetsRow.innerHTML = api.COLOR_PRESETS.map(function (cp) {
+        return (
+          '<button type="button" class="lms-color-swatch" data-from="' + cp.from + '" data-to="' + cp.to + '" ' +
+          'title="' + cp.label + ' (' + cp.from + ' → ' + cp.to + ')" ' +
+          'style="background: linear-gradient(135deg, ' + cp.from + ', ' + cp.to + ');"></button>'
+        );
+      }).join('');
+
+      colorPresetsRow.querySelectorAll('.lms-color-swatch').forEach(function (sw) {
+        sw.addEventListener('click', function () {
+          if (inputCourseGradFrom) inputCourseGradFrom.value = sw.getAttribute('data-from');
+          if (inputCourseGradTo) inputCourseGradTo.value = sw.getAttribute('data-to');
+          syncVisualSelectionUI();
+          updateCourseModalPreview();
+        });
+      });
+    }
+  }
+
+  function syncVisualSelectionUI() {
+    var curIcon = (inputCourseIcon && inputCourseIcon.value) || 'book';
+    var curFrom = (inputCourseGradFrom && inputCourseGradFrom.value || '').toLowerCase();
+    var curTo = (inputCourseGradTo && inputCourseGradTo.value || '').toLowerCase();
+
+    if (iconPickerGrid) {
+      iconPickerGrid.querySelectorAll('.lms-icon-option').forEach(function (btn) {
+        btn.classList.toggle('is-selected', btn.getAttribute('data-icon-key') === curIcon);
+      });
+    }
+    if (colorPresetsRow) {
+      colorPresetsRow.querySelectorAll('.lms-color-swatch').forEach(function (sw) {
+        var match = (sw.getAttribute('data-from') || '').toLowerCase() === curFrom &&
+                    (sw.getAttribute('data-to') || '').toLowerCase() === curTo;
+        sw.classList.toggle('is-selected', match);
+      });
+    }
+  }
+
+  function updateCourseModalPreview() {
+    var codeVal = (inputCourseCode && inputCourseCode.value.trim()) || 'CODE101';
+    var titleVal = (inputCourseTitle && inputCourseTitle.value.trim()) || 'Course Title Preview';
+    var termVal = (inputCourseTerm && inputCourseTerm.value) || 'Term 2';
+    var statusVal = (inputCourseStatus && inputCourseStatus.value) || 'active';
+    var iconVal = (inputCourseIcon && inputCourseIcon.value) || 'book';
+    var fromVal = (inputCourseGradFrom && inputCourseGradFrom.value) || '#dbeafe';
+    var toVal = (inputCourseGradTo && inputCourseGradTo.value) || '#bfdbfe';
+
+    if (previewTileEl) {
+      previewTileEl.innerHTML = renderAdminCourseTile({
+        code: codeVal,
+        icon: iconVal,
+        gradient_from: fromVal,
+        gradient_to: toVal
+      }, 52, 38);
+    }
+    if (previewCodeEl) previewCodeEl.textContent = codeVal;
+    if (previewTitleEl) previewTitleEl.textContent = titleVal;
+    if (previewTermEl) previewTermEl.textContent = termVal;
+    if (previewStatusEl) {
+      previewStatusEl.className = 'status ' + (statusVal === 'draft' ? 'draft' : (statusVal === 'hidden' ? 'hidden-status' : 'active'));
+      previewStatusEl.textContent = statusVal === 'draft' ? 'Draft' : (statusVal === 'hidden' ? 'Hidden' : 'Active');
+    }
+  }
+
+  [inputCourseCode, inputCourseTitle, inputCourseTerm, inputCourseStatus, inputCourseGradFrom, inputCourseGradTo].forEach(function (el) {
+    if (!el) return;
+    el.addEventListener('input', function () {
+      syncVisualSelectionUI();
+      updateCourseModalPreview();
+    });
+    el.addEventListener('change', function () {
+      syncVisualSelectionUI();
+      updateCourseModalPreview();
+    });
+  });
+
   // Modal Tạo / Sửa môn học
   function openCreateCourseModal() {
+    initCourseVisualPickers();
     inputCourseId.value = '';
     inputCourseCode.value = '';
     inputCourseTitle.value = '';
     inputCourseDesc.value = '';
-    inputCourseTerm.value = 'Kỳ II';
-    inputCourseGradFrom.value = '#38bdf8';
-    inputCourseGradTo.value = '#0284c7';
-    modalCourseTitle.textContent = 'Thêm môn học mới';
+    inputCourseTerm.value = 'Term 2';
+    if (inputCourseStatus) inputCourseStatus.value = 'active';
+    if (inputCourseIcon) inputCourseIcon.value = 'book';
+    inputCourseGradFrom.value = '#dbeafe';
+    inputCourseGradTo.value = '#bfdbfe';
+    modalCourseTitle.textContent = 'Add New Course';
+    syncVisualSelectionUI();
+    updateCourseModalPreview();
     modalCourse.style.display = 'flex';
   }
 
   function openEditCourseModal(courseId) {
+    initCourseVisualPickers();
     var course = allCourses.find(function (c) { return c.id === courseId; });
     if (!course) return;
+
+    var api = getThemeApi();
+    var resolved = api ? api.resolve(course) : {
+      iconKey: course.icon || 'book',
+      gradientFrom: course.gradient_from || '#dbeafe',
+      gradientTo: course.gradient_to || '#bfdbfe'
+    };
 
     inputCourseId.value = course.id;
     inputCourseCode.value = course.code;
     inputCourseTitle.value = course.title;
     inputCourseDesc.value = course.description || '';
-    inputCourseTerm.value = course.term || 'Kỳ II';
-    inputCourseGradFrom.value = course.gradient_from || '#38bdf8';
-    inputCourseGradTo.value = course.gradient_to || '#0284c7';
-    modalCourseTitle.textContent = 'Chỉnh sửa môn học: ' + course.code;
+    inputCourseTerm.value = course.term || 'Term 2';
+    if (inputCourseStatus) inputCourseStatus.value = (course.status || 'active').toLowerCase();
+    if (inputCourseIcon) inputCourseIcon.value = resolved.iconKey;
+    inputCourseGradFrom.value = resolved.gradientFrom;
+    inputCourseGradTo.value = resolved.gradientTo;
+    modalCourseTitle.textContent = 'Edit Course: ' + course.code;
+    syncVisualSelectionUI();
+    updateCourseModalPreview();
     modalCourse.style.display = 'flex';
   }
 
@@ -402,11 +579,13 @@ document.addEventListener('DOMContentLoaded', function () {
       var title = inputCourseTitle.value.trim();
       var term = inputCourseTerm.value.trim();
       var desc = inputCourseDesc.value.trim();
+      var icon = (inputCourseIcon && inputCourseIcon.value) || 'book';
+      var status = (inputCourseStatus && inputCourseStatus.value) || 'active';
       var gradFrom = inputCourseGradFrom.value;
       var gradTo = inputCourseGradTo.value;
 
       if (!code || !title) {
-        alert('Vui lòng điền đầy đủ Mã môn và Tên môn học!');
+        alert('Please enter both Subject Code and Course Title.');
         return;
       }
 
@@ -416,8 +595,10 @@ document.addEventListener('DOMContentLoaded', function () {
         title: title,
         term: term,
         description: desc,
+        icon: icon,
         gradient_from: gradFrom,
-        gradient_to: gradTo
+        gradient_to: gradTo,
+        status: status
       };
 
       var url = id ? '/api/lms/courses/' + id : '/api/lms/courses';
@@ -431,23 +612,23 @@ document.addEventListener('DOMContentLoaded', function () {
       .then(function (res) { return res.json(); })
       .then(function (data) {
         if (data.success) {
-          showToast(id ? 'Cập nhật môn học thành công!' : 'Tạo môn học mới thành công!');
+          showToast(id ? 'Course updated successfully!' : 'New course created successfully!');
           closeCourseModal();
           loadCourses();
         } else {
-          alert('Lỗi: ' + (data.error || 'Không thể lưu môn học'));
+          alert('Error: ' + (data.error || 'Unable to save course'));
         }
       })
       .catch(function (err) {
         console.error(err);
-        alert('Lỗi kết nối khi lưu môn học');
+        alert('Connection error while saving course');
       });
     });
   }
 
   function deleteCourse(courseId) {
     var course = allCourses.find(function (c) { return c.id === courseId; });
-    if (!confirm('Bạn có chắc chắn muốn xóa môn học "' + (course ? course.code : courseId) + '" và tất cả bài giảng liên quan?')) {
+    if (!confirm('Are you sure you want to delete "' + (course ? course.code : courseId) + '" and all of its lectures?')) {
       return;
     }
 
@@ -458,30 +639,27 @@ document.addEventListener('DOMContentLoaded', function () {
     .then(function (res) { return res.json(); })
     .then(function (data) {
       if (data.success) {
-        showToast('Đã xóa môn học thành công!');
+        showToast('Course deleted successfully!');
         if (selectedCourseId === courseId) selectedCourseId = null;
         loadCourses();
       } else {
-        alert('Lỗi: ' + (data.error || 'Không thể xóa môn học'));
+        alert('Error: ' + (data.error || 'Unable to delete course'));
       }
     })
     .catch(function (err) {
       console.error(err);
-      alert('Lỗi kết nối khi xóa môn học');
+      alert('Connection error while deleting course');
     });
   }
 
-  // =====================================================================
-  // 3. QUẢN LÝ VIDEO UPLOAD & LỰA CHỌN VIDEO BÀI GIẢNG
-  // =====================================================================
   function formatSeconds(sec) {
     if (!sec || isNaN(sec)) return '';
     var totalSec = Math.round(sec);
     var m = Math.floor(totalSec / 60);
     var s = totalSec % 60;
-    if (m > 0 && s > 0) return m + ' phút ' + (s < 10 ? '0' + s : s) + ' giây';
-    if (m > 0) return m + ' phút';
-    return s + ' giây';
+    if (m > 0 && s > 0) return m + ' min ' + (s < 10 ? '0' + s : s) + ' sec';
+    if (m > 0) return m + ' min';
+    return s + ' sec';
   }
 
   function updateDurationUI(durationMin, formattedText, isAuto) {
@@ -494,21 +672,21 @@ document.addEventListener('DOMContentLoaded', function () {
       durationAutoBadge.style.background = '#f1f5f9';
       durationAutoBadge.style.color = '#64748b';
       durationAutoBadge.style.borderColor = '#e2e8f0';
-      durationText.textContent = 'Tự động nhận diện khi có video';
+      durationText.textContent = 'Auto-detected when video is added';
       if (videoDisplayDur) videoDisplayDur.textContent = '--';
     } else {
       durationAutoBadge.style.background = '#ecfdf5';
       durationAutoBadge.style.color = '#059669';
       durationAutoBadge.style.borderColor = '#a7f3d0';
-      var label = formattedText || (durationMin + ' phút');
-      durationText.textContent = label + (isAuto ? ' (Tự động)' : '');
+      var label = formattedText || (durationMin + ' min');
+      durationText.textContent = label + (isAuto ? ' (Auto)' : '');
       if (videoDisplayDur) videoDisplayDur.textContent = label;
     }
   }
 
   function setVideoAssigned(url, displayName, sizeText, durationMin, formattedText) {
     if (inputLecVideoUrl) inputLecVideoUrl.value = url || '';
-    if (videoDisplayName) videoDisplayName.textContent = displayName || 'Video_bai_giang.mp4';
+    if (videoDisplayName) videoDisplayName.textContent = displayName || 'lecture_video.mp4';
     if (videoDisplaySize) videoDisplaySize.textContent = sizeText || 'Video file';
 
     if (durationMin && durationMin > 0) {
@@ -609,26 +787,26 @@ document.addEventListener('DOMContentLoaded', function () {
           var resp = JSON.parse(xhr.responseText);
           if (resp.success) {
             var finalMin = resp.duration_min || detectedMins || 1;
-            var finalFmt = resp.formatted_duration || detectedFmt || (finalMin + ' phút');
+            var finalFmt = resp.formatted_duration || detectedFmt || (finalMin + ' min');
             setVideoAssigned(resp.url, resp.filename || file.name, resp.size || sizeMB, finalMin, finalFmt);
-            showToast('Tải lên video thành công! Đã tự động nhận diện thời lượng: ' + finalFmt);
+            showToast('Video uploaded successfully! Detected duration: ' + finalFmt);
             loadLocalVideos();
           } else {
-            alert('Lỗi tải lên: ' + (resp.error || 'Thất bại'));
+            alert('Upload error: ' + (resp.error || 'Failed'));
             clearVideoAssigned();
           }
         } catch (err) {
-          alert('Lỗi phản hồi máy chủ khi tải video');
+          alert('Invalid server response while uploading video');
           clearVideoAssigned();
         }
       } else {
-        alert('Lỗi tải video (mã ' + xhr.status + ')');
+        alert('Video upload failed (status ' + xhr.status + ')');
         clearVideoAssigned();
       }
     };
 
     xhr.onerror = function () {
-      alert('Lỗi mạng khi tải lên video');
+      alert('Network error while uploading video');
       clearVideoAssigned();
     };
 
@@ -745,19 +923,19 @@ document.addEventListener('DOMContentLoaded', function () {
     }
 
     if (!window.Lib95 || !window.Lib95.youtube) {
-      setYtStatus('error', '⚠️ Thư viện YouTube chưa được tải');
+      setYtStatus('error', '⚠️ YouTube helper library is not loaded');
       return;
     }
 
     var ytId = window.Lib95.youtube.extractYouTubeId(raw);
     if (!ytId) {
-      setYtStatus('error', '⚠️ Link YouTube không hợp lệ. Chỉ chấp nhận link từ youtube.com hoặc youtu.be.');
+      setYtStatus('error', '⚠️ Invalid YouTube URL. Only youtube.com and youtu.be links are supported.');
       if (ytPreviewCard) ytPreviewCard.style.display = 'none';
       if (inputLecYoutubeId) inputLecYoutubeId.value = '';
       return;
     }
 
-    setYtStatus('loading', '⏳ Đang kiểm tra video và nhận diện thời lượng...');
+    setYtStatus('loading', '⏳ Checking video and detecting duration...');
 
     var canonicalUrl = window.Lib95.youtube.canonicalWatchUrl(ytId);
     var thumbUrl = window.Lib95.youtube.thumbnailUrl(ytId);
@@ -787,7 +965,7 @@ document.addEventListener('DOMContentLoaded', function () {
           ytPreviewTitle.textContent = info.title || ('Video #' + info.youtubeId);
         }
         if (ytPreviewAuthor) {
-          ytPreviewAuthor.textContent = 'Kênh: ' + (info.authorName || 'YouTube');
+          ytPreviewAuthor.textContent = 'Channel: ' + (info.authorName || 'YouTube');
         }
         if (ytPreviewLink) {
           ytPreviewLink.href = info.canonicalUrl;
@@ -796,38 +974,36 @@ document.addEventListener('DOMContentLoaded', function () {
           ytPreviewCard.style.display = 'flex';
         }
 
-        // Tự động gợi ý tên bài giảng nếu chưa nhập
         if (inputLecTitle && !inputLecTitle.value.trim() && info.title) {
           inputLecTitle.value = info.title;
         }
 
-        setYtStatus('success', '✓ Video hợp lệ: ' + (info.title || info.youtubeId));
+        setYtStatus('success', '✓ Valid video: ' + (info.title || info.youtubeId));
 
-        // Nhận diện thời lượng video bằng offscreen iframe player
         window.Lib95.youtube.detectDuration(info.youtubeId, { timeoutMs: 8000 })
           .then(function (mins) {
             if (mins && mins > 0) {
-              updateDurationUI(mins, mins + ' phút', true);
+              updateDurationUI(mins, mins + ' min', true);
               if (inputLecDuration) inputLecDuration.value = mins;
-              setYtStatus('success', '✓ Đã nhận diện: ' + (info.title || info.youtubeId) + ' (' + mins + ' phút)');
+              setYtStatus('success', '✓ Detected: ' + (info.title || info.youtubeId) + ' (' + mins + ' min)');
             } else {
               var fallbackMin = parseInt(inputLecDuration.value, 10) || 15;
-              updateDurationUI(fallbackMin, fallbackMin + ' phút', false);
-              setYtStatus('success', '✓ Video hợp lệ. Vui lòng kiểm tra lại số phút bài giảng ở trên.');
+              updateDurationUI(fallbackMin, fallbackMin + ' min', false);
+              setYtStatus('success', '✓ Valid video. Please verify the lecture duration above.');
             }
           })
           .catch(function () {
             var fallbackMin = parseInt(inputLecDuration.value, 10) || 15;
-            updateDurationUI(fallbackMin, fallbackMin + ' phút', false);
+            updateDurationUI(fallbackMin, fallbackMin + ' min', false);
           });
 
       } else {
         var errCode = result.data ? result.data.code : '';
-        var errMsg = result.data ? result.data.error : 'Lỗi khi kiểm tra link YouTube';
+        var errMsg = result.data ? result.data.error : 'Failed to verify YouTube URL';
         if (errCode === 'EMBED_DISABLED') {
-          setYtStatus('error', '⚠️ Video riêng tư hoặc chủ sở hữu đã tắt tính năng nhúng.');
+          setYtStatus('error', '⚠️ This video is private or embedding is disabled by the owner.');
         } else if (errCode === 'NOT_FOUND') {
-          setYtStatus('error', '⚠️ Video không tồn tại hoặc đã bị xóa trên YouTube.');
+          setYtStatus('error', '⚠️ Video not found or has been removed from YouTube.');
         } else {
           setYtStatus('error', '⚠️ ' + errMsg);
         }
@@ -836,7 +1012,7 @@ document.addEventListener('DOMContentLoaded', function () {
       }
     })
     .catch(function (err) {
-      setYtStatus('error', '⚠️ Không thể kết nối để kiểm tra link YouTube.');
+      setYtStatus('error', '⚠️ Unable to connect to verify YouTube URL.');
     });
   }
 
@@ -861,7 +1037,7 @@ document.addEventListener('DOMContentLoaded', function () {
     btnApplyYtTitle.addEventListener('click', function () {
       if (currentYtTitle && inputLecTitle) {
         inputLecTitle.value = currentYtTitle;
-        showToast('Đã áp dụng tiêu đề video từ YouTube!');
+        showToast('Applied YouTube video title!');
       }
     });
   }
@@ -873,18 +1049,14 @@ document.addEventListener('DOMContentLoaded', function () {
         durationAutoBadge.style.background = '#f1f5f9';
         durationAutoBadge.style.color = '#334155';
         durationAutoBadge.style.borderColor = '#cbd5e1';
-        durationText.textContent = val + ' phút (Chỉnh sửa thủ công)';
+        durationText.textContent = val + ' min (Manual)';
       }
     });
   }
 
-
-  // =====================================================================
-  // 4. DANH SÁCH BÀI GIẢNG (LECTURES)
-  // =====================================================================
   function loadLectures(courseId) {
     if (!courseId) return;
-    fetch('/api/lms/courses/' + courseId + '/lectures')
+    fetch('/api/lms/courses/' + courseId + '/lectures', { headers: getHeaders() })
       .then(function (res) { return res.json(); })
       .then(function (data) {
         if (data.success) {
@@ -893,14 +1065,14 @@ document.addEventListener('DOMContentLoaded', function () {
         }
       })
       .catch(function (err) {
-        console.error('Lỗi tải bài giảng:', err);
+        console.error('Failed to load lectures:', err);
       });
   }
 
   function renderLectures(lectures) {
     if (!lectureListEl) return;
     if (lectures.length === 0) {
-      lectureListEl.innerHTML = '<li style="color: #64748b; padding: 12px 0;">Môn học này chưa có bài giảng nào. Hãy điền form bên trái để thêm bài mới!</li>';
+      lectureListEl.innerHTML = '<li style="color: #64748b; padding: 12px 0;">This course has no lectures yet. Use the form on the left to add one!</li>';
       return;
     }
 
@@ -913,8 +1085,8 @@ document.addEventListener('DOMContentLoaded', function () {
           '<span><strong>' + l.chapter_order + '.</strong> ' + l.title + ytBadge + '</span>' +
           '<time>' + l.duration_min + 'm</time>' +
           '<div style="display: flex; gap: 4px;">' +
-            '<button type="button" class="lms-btn-edit-lec" data-id="' + l.id + '" title="Chỉnh sửa bài giảng" style="cursor: pointer;">✎</button>' +
-            '<button type="button" class="lms-btn-del-lec" data-id="' + l.id + '" title="Xóa bài giảng" style="cursor: pointer; color: #ef4444;">✕</button>' +
+            '<button type="button" class="lms-btn-edit-lec" data-id="' + l.id + '" title="Edit lecture" style="cursor: pointer;">✎</button>' +
+            '<button type="button" class="lms-btn-del-lec" data-id="' + l.id + '" title="Delete lecture" style="cursor: pointer; color: #ef4444;">✕</button>' +
           '</div>' +
         '</li>';
     });
@@ -955,7 +1127,7 @@ document.addEventListener('DOMContentLoaded', function () {
           warnEl.style.cssText = 'color: #d97706; font-size: 11px; margin-top: 4px; font-weight: 500;';
           inputLecOrder.parentNode.appendChild(warnEl);
         }
-        warnEl.textContent = '⚠️ Thứ tự ' + val + ' đã có trong môn học. Hệ thống sẽ sắp xếp hiển thị ổn định theo ID.';
+        warnEl.textContent = '⚠️ Chapter order ' + val + ' already exists in this course. Items will remain consistently ordered by ID.';
       } else if (warnEl) {
         warnEl.remove();
       }
@@ -986,10 +1158,10 @@ document.addEventListener('DOMContentLoaded', function () {
     if (ytPreviewCard) ytPreviewCard.style.display = 'none';
     setVideoSourceTab('file');
 
-    if (editorTitle) editorTitle.textContent = 'Thêm bài giảng mới';
-    if (editorSub) editorSub.textContent = 'Điền thông tin chương bài giảng, video và nội dung tổng quan';
+    if (editorTitle) editorTitle.textContent = 'Add New Lecture';
+    if (editorSub) editorSub.textContent = 'Enter chapter details, video source, and lecture overview';
     if (btnCancelEdit) btnCancelEdit.style.display = 'none';
-    if (btnSaveLecture) btnSaveLecture.textContent = '💾 Lưu bài giảng mới';
+    if (btnSaveLecture) btnSaveLecture.textContent = '💾 Save Lecture';
     if (previewLecOverview) previewLecOverview.style.display = 'none';
     renderLectures(currentLectures);
   }
@@ -999,7 +1171,7 @@ document.addEventListener('DOMContentLoaded', function () {
   if (btnCancelEdit) btnCancelEdit.addEventListener('click', resetLectureForm);
 
   function editLecture(lectureId) {
-    fetch('/api/lms/lectures/' + lectureId)
+    fetch('/api/lms/lectures/' + lectureId, { headers: getHeaders() })
       .then(function (res) { return res.json(); })
       .then(function (data) {
         if (!data.success || !data.lecture) return;
@@ -1033,7 +1205,7 @@ document.addEventListener('DOMContentLoaded', function () {
             ytPreviewTitle.textContent = l.title;
           }
           if (ytPreviewAuthor) {
-            ytPreviewAuthor.textContent = 'Nguồn: YouTube' + (ytId ? (' (' + ytId + ')') : '');
+            ytPreviewAuthor.textContent = 'Source: YouTube' + (ytId ? (' (' + ytId + ')') : '');
           }
           if (ytPreviewLink) {
             ytPreviewLink.href = canonical;
@@ -1042,9 +1214,9 @@ document.addEventListener('DOMContentLoaded', function () {
             ytPreviewCard.style.display = 'flex';
           }
           currentYtTitle = l.title;
-          setYtStatus('success', '✓ Bài giảng đang dùng nguồn YouTube');
+          setYtStatus('success', '✓ This lecture uses a YouTube video');
           var savedMin = l.duration_min || 1;
-          updateDurationUI(savedMin, savedMin + ' phút', false);
+          updateDurationUI(savedMin, savedMin + ' min', false);
         } else {
           // File-based lecture
           var isLocalVideo = false;
@@ -1062,8 +1234,8 @@ document.addEventListener('DOMContentLoaded', function () {
           if (l.video_url) {
             var fName = decodeURIComponent(l.video_url.split('/').pop() || 'Video.mp4');
             var savedMin = l.duration_min || 1;
-            setVideoAssigned(l.video_url, fName, 'Đã lưu trên hệ thống', savedMin, savedMin + ' phút');
-            updateDurationUI(savedMin, savedMin + ' phút', false);
+            setVideoAssigned(l.video_url, fName, 'Stored on server', savedMin, savedMin + ' min');
+            updateDurationUI(savedMin, savedMin + ' min', false);
           } else {
             clearVideoAssigned();
           }
@@ -1089,24 +1261,23 @@ document.addEventListener('DOMContentLoaded', function () {
         currentResources = Array.isArray(l.resources) ? l.resources : [];
         renderResources();
 
-        if (editorTitle) editorTitle.textContent = 'Sửa bài giảng: ' + l.title;
-        if (editorSub) editorSub.textContent = 'Đang chỉnh sửa bài giảng ID #' + l.id;
+        if (editorTitle) editorTitle.textContent = 'Edit Lecture: ' + l.title;
+        if (editorSub) editorSub.textContent = 'Editing Lecture ID #' + l.id;
         if (btnCancelEdit) btnCancelEdit.style.display = 'inline-block';
-        if (btnSaveLecture) btnSaveLecture.textContent = '💾 Cập nhật bài giảng';
+        if (btnSaveLecture) btnSaveLecture.textContent = '💾 Update Lecture';
 
-        // Cuộn nhẹ tới form
         var formCard = document.querySelector('.editor-panel');
         if (formCard) formCard.scrollIntoView({ behavior: 'smooth', block: 'start' });
 
         renderLectures(currentLectures);
       })
       .catch(function (err) {
-        console.error('Lỗi khi tải chi tiết bài giảng:', err);
+        console.error('Failed to load lecture details:', err);
       });
   }
 
   function deleteLecture(lectureId) {
-    if (!confirm('Bạn có chắc chắn muốn xóa bài giảng này?')) return;
+    if (!confirm('Are you sure you want to delete this lecture?')) return;
     fetch('/api/lms/lectures/' + lectureId, {
       method: 'DELETE',
       headers: getHeaders()
@@ -1114,23 +1285,22 @@ document.addEventListener('DOMContentLoaded', function () {
     .then(function (res) { return res.json(); })
     .then(function (data) {
       if (data.success) {
-        showToast('Đã xóa bài giảng thành công!');
+        showToast('Lecture deleted successfully!');
         if (isEditingLecture && parseInt(inputLecId.value, 10) === lectureId) {
           resetLectureForm();
         }
         loadCourses();
         loadLectures(selectedCourseId);
       } else {
-        alert('Lỗi: ' + (data.error || 'Không thể xóa bài giảng'));
+        alert('Error: ' + (data.error || 'Unable to delete lecture'));
       }
     })
     .catch(function (err) {
       console.error(err);
-      alert('Lỗi kết nối khi xóa bài giảng');
+      alert('Connection error while deleting lecture');
     });
   }
 
-  // Lưu bài giảng (Create / Update)
   if (btnSaveLecture) {
     btnSaveLecture.addEventListener('click', function () {
       var courseId = parseInt(selectLecCourse.value, 10);
@@ -1141,11 +1311,11 @@ document.addEventListener('DOMContentLoaded', function () {
       var overview = inputLecOverview.value.trim();
 
       if (!courseId) {
-        alert('Vui lòng chọn khóa học cho bài giảng!');
+        alert('Please select a course for this lecture.');
         return;
       }
       if (!title) {
-        alert('Vui lòng nhập tên bài giảng / chương!');
+        alert('Please enter a lecture or chapter title.');
         return;
       }
 
@@ -1157,7 +1327,7 @@ document.addEventListener('DOMContentLoaded', function () {
         var ytInput = inputYtUrl ? inputYtUrl.value.trim() : '';
         var rawUrl = inputLecVideoUrl.value.trim() || ytInput;
         if (!window.Lib95 || !window.Lib95.youtube) {
-          alert('Thư viện YouTube chưa sẵn sàng');
+          alert('YouTube helper library is not ready.');
           return;
         }
         youtubeId = inputLecYoutubeId ? inputLecYoutubeId.value.trim() : '';
@@ -1165,18 +1335,17 @@ document.addEventListener('DOMContentLoaded', function () {
           youtubeId = window.Lib95.youtube.extractYouTubeId(rawUrl);
         }
         if (!youtubeId) {
-          alert('Vui lòng nhập đường link YouTube hợp lệ!');
+          alert('Please enter a valid YouTube URL.');
           if (inputYtUrl) inputYtUrl.focus();
           return;
         }
         videoUrl = window.Lib95.youtube.canonicalWatchUrl(youtubeId);
         if (!duration || duration < 1) {
-          alert('Vui lòng nhập thời lượng bài giảng (số phút >= 1)!');
+          alert('Please enter a valid lecture duration (minutes >= 1).');
           if (inputLecDuration) inputLecDuration.focus();
           return;
         }
       } else {
-        // File source (upload or local)
         if (currentVideoSource === 'local' && selectLecVideoDetected && selectLecVideoDetected.value) {
           videoUrl = selectLecVideoDetected.value;
         } else {
@@ -1184,7 +1353,7 @@ document.addEventListener('DOMContentLoaded', function () {
         }
 
         if (!videoUrl) {
-          alert('Vui lòng tải lên hoặc chọn video cho bài giảng!');
+          alert('Please upload or select a video for this lecture.');
           return;
         }
       }
@@ -1223,31 +1392,28 @@ document.addEventListener('DOMContentLoaded', function () {
       .then(function (res) { return res.json(); })
       .then(function (data) {
         if (data.success) {
-          showToast(lecId ? 'Cập nhật bài giảng thành công!' : 'Tạo bài giảng mới thành công!');
+          showToast(lecId ? 'Lecture updated successfully!' : 'New lecture created successfully!');
           resetLectureForm();
           loadCourses();
           loadLectures(courseId);
         } else {
-          alert('Lỗi: ' + (data.error || 'Không thể lưu bài giảng'));
+          alert('Error: ' + (data.error || 'Unable to save lecture'));
         }
       })
       .catch(function (err) {
         console.error(err);
-        alert('Lỗi kết nối khi lưu bài giảng');
+        alert('Connection error while saving lecture');
       });
     });
   }
 
-  // =====================================================================
-  // 6. VIDEO BROWSER (QUÉT TỆP VIDEO TỰ ĐỘNG)
-  // =====================================================================
   function loadLocalVideos() {
     fetch('/api/lms/browse-videos', { headers: getHeaders() })
       .then(function (res) { return res.json(); })
       .then(function (data) {
         if (data.success && Array.isArray(data.videos)) {
           localVideos = data.videos;
-          var opts = '<option value="">-- Chọn video có sẵn trong thư mục document/Lectures/ --</option>';
+          var opts = '<option value="">-- Select an existing video in document/Lectures/ --</option>';
           localVideos.forEach(function (v) {
             var durLabel = v.formatted_duration ? (' · ' + v.formatted_duration) : '';
             opts += '<option value="' + v.url + '">' + v.name + ' (' + v.size + durLabel + ')</option>';
@@ -1256,7 +1422,7 @@ document.addEventListener('DOMContentLoaded', function () {
         }
       })
       .catch(function (err) {
-        console.warn('Lỗi browse-videos:', err);
+        console.warn('Error browsing videos:', err);
       });
   }
 
@@ -1266,7 +1432,7 @@ document.addEventListener('DOMContentLoaded', function () {
       if (val) {
         var matched = localVideos.find(function (v) { return v.url === val; });
         var displayName = matched ? matched.name : val.split('/').pop();
-        var size = matched ? matched.size : 'Sẵn có';
+        var size = matched ? matched.size : 'Available';
         var preMin = matched && matched.duration_min ? matched.duration_min : 0;
         var preFmt = matched && matched.formatted_duration ? matched.formatted_duration : '';
 
@@ -1307,23 +1473,22 @@ document.addEventListener('DOMContentLoaded', function () {
   if (btnFeynmanTemplate) {
     btnFeynmanTemplate.addEventListener('click', function () {
       if (inputLecOverview.value.trim().length > 0) {
-        if (!confirm('Nội dung hiện tại sẽ được thay bằng mẫu bài giảng Feynman. Bạn có đồng ý không?')) {
+        if (!confirm('Current content will be replaced with the Feynman lecture template. Continue?')) {
           return;
         }
       }
       inputLecOverview.value = FEYNMAN_TEMPLATE;
-      showToast('Đã chèn mẫu Feynman thành công!');
+      showToast('Inserted Feynman template successfully!');
     });
   }
 
   if (btnPreviewOverview) {
     btnPreviewOverview.addEventListener('click', function () {
       if (previewLecOverview.style.display === 'none') {
-        previewLecOverview.innerHTML = inputLecOverview.value || '<p><i>Chưa có nội dung để xem trước.</i></p>';
+        previewLecOverview.innerHTML = inputLecOverview.value || '<p><i>No content to preview yet.</i></p>';
         previewLecOverview.style.display = 'block';
-        btnPreviewOverview.textContent = '✕ Đóng xem trước';
+        btnPreviewOverview.textContent = '✕ Close Preview';
 
-        // Render KaTeX nếu có sẵn
         if (window.renderMathInElement) {
           try {
             window.renderMathInElement(previewLecOverview, {
@@ -1341,18 +1506,15 @@ document.addEventListener('DOMContentLoaded', function () {
         }
       } else {
         previewLecOverview.style.display = 'none';
-        btnPreviewOverview.textContent = '👁️ Xem trước KaTeX';
+        btnPreviewOverview.textContent = '👁️ Preview KaTeX';
       }
     });
   }
 
-  // =====================================================================
-  // 8. QUẢN LÝ RESOURCES (TÀI LIỆU ĐÍNH KÈM)
-  // =====================================================================
   function renderResources() {
     if (!resourcesContainer) return;
     if (currentResources.length === 0) {
-      resourcesContainer.innerHTML = '<p style="color: #64748b; font-size: 13px; margin: 0;">Chưa đính kèm tài liệu nào.</p>';
+      resourcesContainer.innerHTML = '<p style="color: #64748b; font-size: 13px; margin: 0;">No attached resources yet.</p>';
       return;
     }
 
@@ -1382,12 +1544,12 @@ document.addEventListener('DOMContentLoaded', function () {
 
   if (btnAddResource) {
     btnAddResource.addEventListener('click', function () {
-      var title = prompt('Nhập tên tài liệu đính kèm:', 'Tài liệu tóm tắt chương');
+      var title = prompt('Enter attached resource title:', 'Chapter Summary Notes');
       if (!title) return;
-      var url = prompt('Nhập đường dẫn URL hoặc file tải xuống:', '#');
+      var url = prompt('Enter download URL or file path:', '#');
       if (!url) return;
-      var type = prompt('Định dạng file (pdf, mp4, zip, docx):', 'pdf') || 'pdf';
-      var size = prompt('Kích thước hiển thị (VD: 1.5 MB):', '1.5 MB') || '1.0 MB';
+      var type = prompt('File type (pdf, mp4, zip, docx):', 'pdf') || 'pdf';
+      var size = prompt('Display size (e.g., 1.5 MB):', '1.5 MB') || '1.0 MB';
 
       currentResources.push({
         title: title.trim(),

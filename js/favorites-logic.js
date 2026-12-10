@@ -50,11 +50,18 @@
     renderLoadingState();
 
     try {
-      const res = await fetch('/api/favorites', {
-        headers: {
-          'Authorization': 'Bearer ' + token
-        }
-      });
+      const fetchCoursesPromise = (window.Lib95 && window.Lib95.subjectTheme && window.Lib95.subjectTheme.fetchCourses)
+        ? window.Lib95.subjectTheme.fetchCourses().catch(() => [])
+        : Promise.resolve([]);
+
+      const [res] = await Promise.all([
+        fetch('/api/favorites', {
+          headers: {
+            'Authorization': 'Bearer ' + token
+          }
+        }),
+        fetchCoursesPromise
+      ]);
 
       if (res.status === 401) {
         localStorage.removeItem('token');
@@ -72,9 +79,9 @@
       state.loading = false;
       applyState();
     } catch (err) {
-      console.error('Lỗi khi tải danh sách yêu thích:', err);
+      console.error('Failed to load favorites:', err);
       state.loading = false;
-      state.error = err.message || 'Lỗi tải dữ liệu';
+      state.error = err.message || 'Failed to load data';
       renderErrorState();
     }
   }
@@ -90,10 +97,6 @@
 
     // 1. Môn học bài giảng (Lectures - courses từ MySQL)
     lectureCourses.forEach(c => {
-      const iconUrl = c.icon && c.icon.startsWith('/')
-        ? c.icon
-        : (F.getSubjectIcon ? F.getSubjectIcon(c.code || c.name) : '/assets/icon/chip.png');
-
       items.push({
         id: 'lec_sub_' + c.id,
         rawId: c.id,
@@ -101,62 +104,60 @@
         type: 'lecture',
         subType: 'course',
         subjectId: c.id,
+        code: c.code || c.name || '',
         title: c.title || c.name || ('Course ' + c.id),
         subject: c.code || c.name || '',
+        term: c.term || 'Term 2',
         context: 'Lectures',
         link: '/pages/lectures/lectures.html?subject=' + c.id,
-        icon: iconUrl,
-        meta: (c.videoCount || 0) + ' video · ' + (c.term || 'Kỳ II'),
+        icon: c.icon || '',
+        gradientFrom: c.gradientFrom || c.gradient_from || '',
+        gradientTo: c.gradientTo || c.gradient_to || '',
+        meta: (c.videoCount || 0) + ' video · ' + (c.term || 'Term 2'),
         addedAt: c.addedAt || new Date().toISOString()
       });
     });
 
-    // 2. Môn thực hành (Practice - tra catalog js/practice-data.js)
+    // 2. Môn thực hành (Practice — ưu tiên metadata từ API / MySQL courses, fallback catalog)
     const catalogSubjects = (window.Lib95 && window.Lib95.practice && window.Lib95.practice.data && window.Lib95.practice.data.subjects) || [];
     const prcCore = (window.Lib95 && window.Lib95.practice && window.Lib95.practice.core) || null;
+    const themeApi = (window.Lib95 && window.Lib95.subjectTheme) || null;
 
     practiceSubjects.forEach(ps => {
       const subId = Number(ps.item_id);
       const sub = catalogSubjects.find(s => s.id === subId);
-      if (!sub) {
-        // Bỏ qua nếu ID không nằm trong catalog hợp lệ, TUYỆT ĐỐI không sinh card giả
+      const code = ps.code || (sub && (sub.code || sub.title)) || '';
+      if (!sub && !code) {
         return;
       }
 
-      let qsCount = 12;
-      let exsCount = 5;
+      const dbCourse = (themeApi && code) ? themeApi.getCourseByCode(code) : null;
+
+      let qsCount = 0;
+      let exsCount = 0;
       if (prcCore && prcCore.getQuizzes) {
         try {
           qsCount = prcCore.getQuizzes(subId).length;
-          exsCount = prcCore.getExercises ? prcCore.getExercises(subId).length : 5;
+          exsCount = prcCore.getExercises ? prcCore.getExercises(subId).length : 0;
         } catch (e) {}
       }
 
-      const subIconMap = {
-        1: '/assets/icon/chip.png',
-        2: '/assets/icon/data.png',
-        3: '/assets/icon/program.png',
-        4: '/assets/icon/mas_green.png',
-        5: '/assets/icon/soft.png',
-        6: '/assets/icon/math.png',
-        7: '/assets/icon/math.png',
-        8: '/assets/icon/japanese_icon.png',
-        9: '/assets/icon/Better_Icon/artificial-intellegence.png'
-      };
-      const iconUrl = subIconMap[sub.id] || (F.getSubjectIcon ? F.getSubjectIcon(sub.title || sub.name) : '/assets/icon/chip.png');
-
       items.push({
-        id: 'sub_' + sub.id,
-        rawId: sub.id,
+        id: 'sub_' + subId,
+        rawId: subId,
         apiType: 'practice_subject',
         type: 'practice',
         subType: 'subject',
-        subjectId: sub.id,
-        title: sub.name,
-        subject: sub.title || sub.code || ('Môn ' + sub.id),
+        subjectId: subId,
+        code: code || ('Subject ' + subId),
+        title: ps.title || (dbCourse && dbCourse.title) || (sub && sub.name) || code,
+        subject: code || ('Subject ' + subId),
+        term: ps.term || (dbCourse && dbCourse.term) || 'Term 2',
         context: 'Practice',
-        link: '/pages/practice/practice-subject.html?subject=' + sub.id,
-        icon: iconUrl,
+        link: '/pages/practice/practice-subject.html?subject=' + subId,
+        icon: ps.icon || (dbCourse && dbCourse.icon) || (sub && sub.icon) || '',
+        gradientFrom: ps.gradientFrom || (dbCourse && dbCourse.gradient_from) || '',
+        gradientTo: ps.gradientTo || (dbCourse && dbCourse.gradient_to) || '',
         meta: qsCount + ' quizzes · ' + exsCount + ' exercises',
         addedAt: ps.addedAt || ps.created_at || new Date().toISOString()
       });
@@ -203,7 +204,7 @@
       gridEl.innerHTML = `
         <div class="fav-loading">
           <div class="fav-spinner"></div>
-          <p>Đang tải danh sách yêu thích...</p>
+          <p>Loading favorites...</p>
         </div>
       `;
     }
@@ -339,7 +340,7 @@
 
       const result = await res.json();
       if (!res.ok) {
-        throw new Error(result.error || 'Lỗi khi bỏ yêu thích');
+        throw new Error(result.error || 'Failed to remove favorite');
       }
 
       // Xóa khỏi danh sách dữ liệu bộ nhớ
@@ -348,10 +349,10 @@
       // Đóng modal và render lại
       F.closeRemoveModal();
       applyState();
-      F.showToast(result.message || 'Đã xóa khỏi danh sách yêu thích.');
+      F.showToast(result.message || 'Removed from favorites.');
     } catch (err) {
-      console.error('Lỗi khi bỏ yêu thích:', err);
-      F.showToast(err.message || 'Không thể bỏ yêu thích. Vui lòng thử lại.');
+      console.error('Failed to remove favorite:', err);
+      F.showToast(err.message || 'Unable to remove from favorites. Please try again.');
     } finally {
       if (btnConfirm) btnConfirm.disabled = false;
     }

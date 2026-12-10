@@ -7,12 +7,28 @@
 
   const core = window.Lib95.practice.core;
 
+  function renderSubjectTile(sub, className) {
+    if (window.Lib95 && window.Lib95.subjectTheme && window.Lib95.subjectTheme.renderTileHtml) {
+      return window.Lib95.subjectTheme.renderTileHtml(sub, { className: className || '' });
+    }
+    return '<span class="subject-icon ' + (sub.icon || 'subject1-icon') + '" aria-hidden="true"></span>';
+  }
+
   function initDashboard() {
     renderSubjects();
     initViewAllModal();
     renderContinueLearning();
     renderLatestScore();
     renderRecentActivity();
+
+    // Đồng bộ metadata (tên, icon, màu nền pastel) từ MySQL courses
+    if (window.Lib95 && window.Lib95.subjectTheme && window.Lib95.subjectTheme.fetchCourses) {
+      window.Lib95.subjectTheme.fetchCourses().then(function (courses) {
+        if (window.Lib95.subjectTheme.syncPracticeSubjectsMetadata(courses)) {
+          renderSubjects();
+        }
+      });
+    }
   }
 
   // --- Seeded PRNG and Selection Utilities ---
@@ -147,17 +163,17 @@
       html += `
         <li>
             <article class="card subject-card" data-subject-id="${sub.id}">
-                <button type="button" class="subject-fav-btn ${isFav ? 'is-favorited' : ''}" data-subject-id="${sub.id}" aria-label="Favorite ${sub.name}" title="${isFav ? 'Bỏ yêu thích' : 'Yêu thích môn học'}">
+                <button type="button" class="subject-fav-btn ${isFav ? 'is-favorited' : ''}" data-subject-id="${sub.id}" aria-label="Favorite ${sub.name}" title="${isFav ? 'Remove from favorites' : 'Add to favorites'}">
                     <svg class="star-icon" viewBox="0 0 24 24" aria-hidden="true">
                         <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/>
                     </svg>
                 </button>
-                <span class="subject-icon ${sub.icon}" aria-hidden="true"></span>
+                ${renderSubjectTile(sub)}
                 <div class="subject-info">
                     <h3 class="subject-name">${sub.name}</h3>
-                    <p class="subject-desc">${sub.title}</p>
+                    <p class="subject-desc">${sub.code || sub.title}</p>
                     <div class="progress-row">
-                        <progress class="progress" value="${displayProgress}" max="100" aria-label="Tiến độ ${sub.name}">${displayProgress}%</progress>
+                        <progress class="progress" value="${displayProgress}" max="100" aria-label="${sub.name} progress">${displayProgress}%</progress>
                         <span class="progress-label">${displayProgress}%</span>
                     </div>
                     <div class="subject-actions">
@@ -181,7 +197,7 @@
         if (core.toggleSubjectFavorite) {
           const nowFav = core.toggleSubjectFavorite(subId);
           btn.classList.toggle('is-favorited', nowFav);
-          btn.title = nowFav ? 'Bỏ yêu thích' : 'Yêu thích môn học';
+          btn.title = nowFav ? 'Remove from favorites' : 'Add to favorites';
         }
       });
     });
@@ -193,7 +209,7 @@
           const subId = Number(btn.dataset.subjectId);
           const isFav = core.isSubjectFavorited ? core.isSubjectFavorited(subId) : false;
           btn.classList.toggle('is-favorited', isFav);
-          btn.title = isFav ? 'Bỏ yêu thích' : 'Yêu thích môn học';
+          btn.title = isFav ? 'Remove from favorites' : 'Add to favorites';
         });
       }
     });
@@ -230,12 +246,12 @@
           html += `
             <li class="home-subjects-modal-item" data-subject-id="${sub.id}">
               <div class="home-subjects-modal-item-left">
-                <span class="subject-icon ${sub.icon}" aria-hidden="true"></span>
+                ${renderSubjectTile(sub)}
                 <div class="home-subjects-modal-item-info">
                   <h3 class="home-subjects-modal-item-name">${sub.name}</h3>
-                  <p class="home-subjects-modal-item-desc">${sub.title}</p>
+                  <p class="home-subjects-modal-item-desc">${sub.code || sub.title}</p>
                   <div class="progress-row">
-                    <progress class="progress" value="${pct}" max="100" aria-label="Tiến độ ${sub.name}">${pct}%</progress>
+                    <progress class="progress" value="${pct}" max="100" aria-label="${sub.name} progress">${pct}%</progress>
                     <span class="progress-label">${pct}%</span>
                   </div>
                 </div>

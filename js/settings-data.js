@@ -16,7 +16,20 @@
         theme: "light", // light, dark, auto
         accentColor: "blue",
         fontSize: "medium", // small, medium, large
-        backgroundStyle: "default" // default, blurred
+        colors: {
+          icons: null,
+          sidebar: null,
+          topbar: null,
+          buttons: null,
+          cards: null
+        },
+        useBackgroundImage: true,
+        backgroundStyle: "default", // default, blurred, custom
+        backgroundUrl: null,
+        backgroundBlur: 0,
+        backgroundOverlay: 0,
+        solidBgHue: null,
+        solidBgIntensity: 35
       },
       notifications: {
         lectureUpdates: true,
@@ -48,24 +61,24 @@
     },
     faq: [
       {
-        q: "Làm thế nào để đổi mật khẩu?",
-        a: "Vào tab Account, nhấn nút Change ở mục Password."
+        q: "How do I change my password?",
+        a: "Go to the Account tab and click Change next to Password."
       },
       {
-        q: "Tôi có thể xem bài giảng offline không?",
-        a: "Hiện tại hệ thống yêu cầu kết nối mạng để xem và lưu tiến trình."
+        q: "Can I watch lectures offline?",
+        a: "Currently an internet connection is required to stream videos and sync your progress."
       },
       {
-        q: "Làm sao để xóa tiến trình làm bài Quiz?",
-        a: "Tiến trình Quiz không thể xóa để đảm bảo tính minh bạch."
+        q: "How do I reset my Quiz progress?",
+        a: "Quiz history is preserved for accurate progress tracking, though you can retake any quiz anytime."
       },
       {
-        q: "Dung lượng bộ nhớ 'Other' là gì?",
-        a: "Đó là các file đệm (cache) giúp ứng dụng tải nhanh hơn. You có thể xóa nó ở tab Data & Storage."
+        q: "What is the 'Other' storage category?",
+        a: "These are cached files that help the platform load faster. You can clear them under Data & Storage."
       },
       {
-        q: "Tôi muốn báo cáo lỗi hệ thống?",
-        a: "Vui lòng dùng tính năng Report a problem ở màn hình Help & Support."
+        q: "How do I report a technical bug?",
+        a: "Please use Report a problem in Help & Support, or tag #bug in Study Mode."
       }
     ]
   };

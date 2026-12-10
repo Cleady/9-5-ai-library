@@ -23,12 +23,12 @@
   function updateAriaState(isCollapsed) {
     if (!toggleBtn) return;
     if (isCollapsed) {
-      toggleBtn.setAttribute('aria-label', 'Mở rộng thanh bên');
-      toggleBtn.setAttribute('title', 'Mở rộng thanh bên (Ctrl+B)');
+      toggleBtn.setAttribute('aria-label', 'Expand sidebar');
+      toggleBtn.setAttribute('title', 'Expand sidebar (Ctrl+B)');
       toggleBtn.setAttribute('aria-expanded', 'false');
     } else {
-      toggleBtn.setAttribute('aria-label', 'Thu gọn thanh bên');
-      toggleBtn.setAttribute('title', 'Thu gọn thanh bên (Ctrl+B)');
+      toggleBtn.setAttribute('aria-label', 'Collapse sidebar');
+      toggleBtn.setAttribute('title', 'Collapse sidebar (Ctrl+B)');
       toggleBtn.setAttribute('aria-expanded', 'true');
     }
   }

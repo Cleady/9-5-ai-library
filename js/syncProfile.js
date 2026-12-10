@@ -37,11 +37,11 @@ function renderProfile() {
                 el.style.backgroundColor = '';
                 el.style.color = '';
             }
-        } else if (user.role === 'staff') {
+        } else if (user.role === 'staff' || user.role === 'developer') {
             el.classList.add('badge-staff');
             if (!isDark) {
-                el.style.backgroundColor = '#ffc107';
-                el.style.color = 'black';
+                el.style.backgroundColor = user.role === 'developer' ? '#0d9488' : '#ffc107';
+                el.style.color = user.role === 'developer' ? 'white' : 'black';
             } else {
                 el.style.backgroundColor = '';
                 el.style.color = '';
@@ -50,17 +50,16 @@ function renderProfile() {
     });
 
     
-    // Thêm nút Manage cho Admin/Owner/Staff
+    // Inject Dashboard menu item for Admin/Owner/Staff/Developer
     document.querySelectorAll('.user-menu-list').forEach(menu => {
         let adminItem = menu.querySelector('.menu-admin-item');
-        if (['owner', 'admin', 'staff'].includes(user.role) && !window.location.pathname.includes('/admin.html')) {
+        if (['owner', 'admin', 'staff', 'developer'].includes(user.role) && !window.location.pathname.includes('/admin.html')) {
             if (!adminItem) {
                 const li = document.createElement('li');
                 li.setAttribute('role', 'none');
                 li.className = 'menu-admin-item';
-                // Lấy relative path cho link Manage
-                const linkHref = '/pages/admin/admin.html'; 
-                li.innerHTML = '<a href="' + linkHref + '" role="menuitem" style="color: #0d6efd; font-weight: 600; display: flex; align-items: center;"><img src="/assets/icon/Better_Icon/settings.png" alt="Manage" style="width: 18px; height: 18px; margin-right: 8px; vertical-align: middle;">Manage</a>';
+                const linkHref = '/pages/admin/admin.html';
+                li.innerHTML = '<a href="' + linkHref + '" role="menuitem" class="menu-dashboard-link"><span class="menu-icon dashboard-icon" aria-hidden="true"></span>Dashboard</a>';
                 menu.insertBefore(li, menu.firstChild);
             }
         } else if (adminItem) {
@@ -98,10 +97,212 @@ document.addEventListener('click', (e) => {
 
 
 
-// Auto-sync với server để cập nhật Role mới nhất (chạy ngầm)
-async function autoSyncUser() {
+// === GLOBAL HARD-BAN INTERCEPTOR, MPA AUTH GUARD & SHARED BAN MODAL LOADER ===
+(function initGlobalBanGuard() {
+    if (window.__lib95BanGuardReady) return;
+    window.__lib95BanGuardReady = true;
+
+    let banModalLoading = false;
+    let pendingBanCall = null;
+    let banTriggered = false;
+
+    function getPathnameLower() {
+        return (window.location && window.location.pathname) ? window.location.pathname.toLowerCase() : '';
+    }
+
+    function isLoginRoute() {
+        const p = getPathnameLower();
+        return p.indexOf('/login.html') !== -1 || p.endsWith('login.html');
+    }
+
+    function isPublicAuthRoute() {
+        const p = getPathnameLower();
+        return (
+            p === '/' ||
+            p === '/index.html' ||
+            p.endsWith('/index.html') ||
+            p.indexOf('/pages/auth/') !== -1
+        );
+    }
+
+    // Dừng ngay lập tức video, audio và iframe bài giảng (kể cả khi ban-modal.js chưa kịp tải)
+    function stopAllActiveMedia() {
+        try {
+            document.querySelectorAll('video, audio').forEach((media) => {
+                try {
+                    media.pause();
+                    media.muted = true;
+                    media.removeAttribute('src');
+                    media.querySelectorAll('source').forEach((s) => s.remove());
+                    media.load();
+                } catch (e) {}
+            });
+            document.querySelectorAll('iframe').forEach((frame) => {
+                try {
+                    frame.setAttribute('src', 'about:blank');
+                    frame.style.visibility = 'hidden';
+                } catch (e) {}
+            });
+        } catch (e) {}
+    }
+
+    // Khóa truy cập trang nội bộ nếu không có token (VD: user bị ban bị xóa token rồi bấm F5 hoặc tự gõ URL Practice/Lectures)
+    if (!isPublicAuthRoute() && !localStorage.getItem('token')) {
+        try {
+            const target = window.location.pathname + window.location.search + window.location.hash;
+            if (target && target.indexOf('/pages/auth/') === -1) {
+                sessionStorage.setItem('redirectUrl', target);
+            }
+        } catch (e) {}
+        window.location.replace('/pages/auth/login.html');
+        return;
+    }
+
+    function ensureBanModalLoaded(callback) {
+        if (window.Lib95 && window.Lib95.banModal) {
+            if (callback) callback();
+            return;
+        }
+        if (callback) pendingBanCall = callback;
+        if (banModalLoading) return;
+        banModalLoading = true;
+
+        const existingScript = document.querySelector('script[src*="ban-modal.js"]');
+        if (existingScript) {
+            existingScript.addEventListener('load', () => {
+                banModalLoading = false;
+                if (pendingBanCall) {
+                    const fn = pendingBanCall;
+                    pendingBanCall = null;
+                    fn();
+                }
+            });
+            return;
+        }
+
+        const script = document.createElement('script');
+        script.src = '/js/ban-modal.js';
+        script.async = true;
+        script.onload = () => {
+            banModalLoading = false;
+            if (pendingBanCall) {
+                const fn = pendingBanCall;
+                pendingBanCall = null;
+                fn();
+            }
+        };
+        script.onerror = () => {
+            banModalLoading = false;
+        };
+        (document.head || document.documentElement).appendChild(script);
+    }
+
+    function triggerBanModal(payload, options) {
+        const opts = Object.assign({ isLoginPage: isLoginRoute() }, options || {});
+        const info = Object.assign({}, payload || {});
+
+        banTriggered = true;
+
+        // Dừng ngay video/YouTube/audio phía sau nếu là trang nội bộ
+        if (!isPublicAuthRoute()) {
+            stopAllActiveMedia();
+        }
+
+        // Lưu lại email trước khi xóa localStorage nếu payload thiếu
+        if (!info.email) {
+            try {
+                const saved = JSON.parse(localStorage.getItem('user') || 'null');
+                if (saved && saved.username) info.email = saved.username;
+            } catch (e) {}
+        }
+
+        // Xóa ngay token & user khỏi localStorage (giữ nguyên modal; nếu user F5 sẽ bị đá về login.html)
+        try {
+            localStorage.removeItem('token');
+            localStorage.removeItem('user');
+        } catch (e) {}
+
+        ensureBanModalLoaded(() => {
+            if (window.Lib95 && window.Lib95.banModal) {
+                window.Lib95.banModal.show(info, opts);
+            }
+        });
+    }
+
+    window.showLib95BanModal = triggerBanModal;
+
+    // Preload sẵn ban-modal.js khi trang có phiên đăng nhập để bật tức thì nếu bị khóa
+    if (localStorage.getItem('token') || isPublicAuthRoute()) {
+        ensureBanModalLoaded();
+    }
+
+    // Patch nhẹ window.fetch toàn cục:
+    // 1. Tự đính kèm Authorization Bearer cho same-origin /api/ nếu nơi gọi chưa truyền (trừ /api/auth/*)
+    // 2. Bắt mọi phản hồi HTTP 403 + ACCOUNT_BANNED để lập tức khóa toàn màn hình
+    if (typeof window.fetch === 'function' && !window.__lib95FetchBanPatched) {
+        window.__lib95FetchBanPatched = true;
+        const originalFetch = window.fetch.bind(window);
+        window.fetch = function (input, init) {
+            const reqUrl = typeof input === 'string'
+                ? input
+                : (input && typeof input.url === 'string' ? input.url : '');
+
+            let nextInit = init;
+            const isSameOriginApi = reqUrl.startsWith('/api/') || reqUrl.indexOf(window.location.origin + '/api/') === 0;
+            const isAuthPublicApi = reqUrl.indexOf('/api/auth/') !== -1;
+
+            if (isSameOriginApi && !isAuthPublicApi) {
+                const savedToken = localStorage.getItem('token');
+                if (savedToken) {
+                    const hdrs = new Headers((init && init.headers) || (input instanceof Request ? input.headers : undefined));
+                    if (!hdrs.has('Authorization')) {
+                        hdrs.set('Authorization', 'Bearer ' + savedToken);
+                        nextInit = Object.assign({}, init || {}, { headers: hdrs });
+                    }
+                }
+            }
+
+            return originalFetch(input, nextInit).then((response) => {
+                if (response && response.status === 403) {
+                    const isLoginApi = reqUrl.indexOf('/api/auth/login') !== -1;
+                    // Ở login.html, js/auth.js sẽ trực tiếp bật modal với chế độ isLoginPage: true
+                    if (!(isLoginApi && isLoginRoute())) {
+                        const ct = (response.headers && response.headers.get('content-type')) || '';
+                        if (ct.indexOf('application/json') !== -1) {
+                            response.clone().json().then((data) => {
+                                if (data && (data.code === 'ACCOUNT_BANNED' || data.banned === true)) {
+                                    triggerBanModal(data, { isLoginPage: isLoginRoute() });
+                                }
+                            }).catch(() => {});
+                        }
+                    }
+                }
+                return response;
+            });
+        };
+    }
+
+    // Nếu tab khác bị đá đăng xuất / xóa token khi đang ở trang nội bộ -> đồng bộ ngay
+    window.addEventListener('storage', (e) => {
+        if (e.key === 'token' && !e.newValue && !isPublicAuthRoute() && !banTriggered) {
+            const modalOpen = window.Lib95 && window.Lib95.banModal && window.Lib95.banModal.isOpen();
+            if (!modalOpen) {
+                window.location.replace('/pages/auth/login.html');
+            }
+        }
+    });
+})();
+
+// Auto-sync với server để cập nhật Role mới nhất & phát hiện tài khoản bị Ban (chạy ngầm)
+let lastAutoSyncAt = 0;
+let autoSyncInFlight = false;
+async function autoSyncUser(force) {
     const token = localStorage.getItem('token');
-    if (!token) return;
+    if (!token || autoSyncInFlight) return;
+    if (!force && Date.now() - lastAutoSyncAt < 15000) return;
+
+    autoSyncInFlight = true;
+    lastAutoSyncAt = Date.now();
     try {
         const res = await fetch('/api/users/me', {
             headers: { 'Authorization': 'Bearer ' + token }
@@ -110,104 +311,95 @@ async function autoSyncUser() {
             const data = await res.json();
             if (data.user) {
                 const oldUserStr = localStorage.getItem('user');
+                let oldBgUrl = null;
+                try { oldBgUrl = JSON.parse(oldUserStr || '{}').background_url || null; } catch (e) {}
                 const newUserStr = JSON.stringify(data.user);
-                                if (oldUserStr !== newUserStr) {
+                if (oldUserStr !== newUserStr) {
                     localStorage.setItem('user', newUserStr);
                     renderProfile(); // Cập nhật lại UI ngay lập tức
                 }
-                
-                // --- Kiểm tra nếu bị BAN ---
-                if (data.user.status === 'banned') {
-                    showBanOverlay();
+
+                // Đồng bộ background_url từ server vào cài đặt Appearance nếu có thay đổi
+                const serverBgUrl = data.user.background_url || null;
+                if (serverBgUrl !== oldBgUrl) {
+                    try {
+                        const settingsKey = 'lib95:settings:data';
+                        const rawSettings = localStorage.getItem(settingsKey);
+                        const parsed = rawSettings ? JSON.parse(rawSettings) : { settings: { appearance: {} } };
+                        if (!parsed.settings) parsed.settings = {};
+                        if (!parsed.settings.appearance) parsed.settings.appearance = {};
+                        parsed.settings.appearance.backgroundUrl = serverBgUrl;
+                        if (!serverBgUrl && parsed.settings.appearance.backgroundStyle === 'custom') {
+                            parsed.settings.appearance.backgroundStyle = 'default';
+                        }
+                        localStorage.setItem(settingsKey, JSON.stringify(parsed));
+                        if (window.Lib95 && window.Lib95.appearance) {
+                            window.Lib95.appearance.apply(parsed.settings.appearance);
+                        }
+                    } catch (e) {}
                 }
+                
+                // --- Kiểm tra dự phòng nếu status === 'banned' ---
+                if (data.user.status === 'banned' && typeof window.showLib95BanModal === 'function') {
+                    window.showLib95BanModal({
+                        ban_reason: data.user.ban_reason || null,
+                        banned_at: data.user.banned_at || null,
+                        email: data.user.username || null
+                    });
+                }
+            }
+        } else if (res.status === 403) {
+            try {
+                const errData = await res.json();
+                if (errData && (errData.code === 'ACCOUNT_BANNED' || errData.banned === true)) {
+                    if (typeof window.showLib95BanModal === 'function') {
+                        window.showLib95BanModal(errData);
+                    }
+                }
+            } catch (e) {}
+        } else if (res.status === 401) {
+            // Token hết hạn / user đã bị xóa -> dọn phiên và đá về login nếu đang ở trang nội bộ
+            const p = (window.location && window.location.pathname) ? window.location.pathname.toLowerCase() : '';
+            if (p.indexOf('/pages/auth/') === -1 && p !== '/' && !p.endsWith('/index.html')) {
+                localStorage.removeItem('token');
+                localStorage.removeItem('user');
+                window.location.replace('/pages/auth/login.html');
             }
         }
     } catch (error) {
         console.error("Auto sync failed", error);
+    } finally {
+        autoSyncInFlight = false;
     }
 }
-document.addEventListener('DOMContentLoaded', autoSyncUser);
-
-function showBanOverlay() {
-    if (document.getElementById('banned-overlay-container')) return;
-    
-    // Xóa ngay lập tức khỏi bộ nhớ để họ không bị kẹt ở các trang khác nếu được unban
-    localStorage.removeItem('token');
-    localStorage.removeItem('user');
-    
-    const overlay = document.createElement('div');
-    overlay.id = 'banned-overlay-container';
-    overlay.style.position = 'fixed';
-    overlay.style.top = '0';
-    overlay.style.left = '0';
-    overlay.style.width = '100vw';
-    overlay.style.height = '100vh';
-    overlay.style.backgroundColor = 'rgba(236, 242, 250, 0.6)'; // Màu nền sáng dịu
-    overlay.style.backdropFilter = 'blur(12px)';
-    overlay.style.zIndex = '99999999';
-    overlay.style.display = 'flex';
-    overlay.style.alignItems = 'center';
-    overlay.style.justifyContent = 'center';
-    
-    const box = document.createElement('div');
-    box.style.background = 'rgba(255, 255, 255, 0.7)';
-    box.style.backdropFilter = 'blur(20px)';
-    box.style.padding = '35px 30px';
-    box.style.borderRadius = '20px';
-    box.style.textAlign = 'center';
-    box.style.width = '90%';
-    box.style.maxWidth = '360px';
-    box.style.boxShadow = '0 10px 40px rgba(220, 53, 69, 0.15)';
-    box.style.border = '1px solid rgba(255, 255, 255, 0.8)';
-    
-    const icon = document.createElement('div');
-    // Dùng hình ảnh lock mượt mà hoặc emoji nhẹ nhàng hơn
-    icon.innerHTML = '<div style="width: 56px; height: 56px; background: rgba(220, 53, 69, 0.1); color: #dc3545; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 28px; margin: 0 auto 16px auto;">🚫</div>';
-    
-    const title = document.createElement('h2');
-    title.textContent = 'Account banned';
-    title.style.color = '#dc3545';
-    title.style.fontFamily = 'Montserrat, sans-serif';
-    title.style.fontWeight = '700';
-    title.style.marginBottom = '10px';
-    title.style.fontSize = '18px';
-    
-    const desc = document.createElement('p');
-    desc.textContent = 'Unfortunately, you have been banned from the system. Please contact an Administrator if this is a mistake.';
-    desc.style.color = '#475569';
-    desc.style.lineHeight = '1.6';
-    desc.style.marginBottom = '24px';
-    desc.style.fontSize = '13px';
-    
-    const btn = document.createElement('button');
-    btn.textContent = 'Go to Home';
-    btn.style.backgroundColor = '#dc3545';
-    btn.style.color = '#fff';
-    btn.style.border = 'none';
-    btn.style.padding = '10px 24px';
-    btn.style.borderRadius = '10px';
-    btn.style.cursor = 'pointer';
-    btn.style.fontWeight = '600';
-    btn.style.fontSize = '14px';
-    btn.style.transition = 'all 0.3s ease';
-    btn.style.boxShadow = '0 4px 12px rgba(220, 53, 69, 0.2)';
-    btn.onmouseover = () => { btn.style.transform = 'translateY(-2px)'; btn.style.boxShadow = '0 6px 16px rgba(220, 53, 69, 0.3)'; };
-    btn.onmouseout = () => { btn.style.transform = 'translateY(0)'; btn.style.boxShadow = '0 4px 12px rgba(220, 53, 69, 0.2)'; };
-    btn.onclick = () => { window.location.href = '/index.html'; };
-    
-    box.appendChild(icon);
-    box.appendChild(title);
-    box.appendChild(desc);
-    box.appendChild(btn);
-    overlay.appendChild(box);
-    document.body.appendChild(overlay);
+if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', () => autoSyncUser(true));
+} else {
+    autoSyncUser(true);
 }
+
+// Kiểm tra lại trạng thái tài khoản khi người dùng quay lại tab hoặc focus cửa sổ (debounce 15s)
+// Đặc biệt hữu ích cho các trang Practice dữ liệu tĩnh vốn không gọi API liên tục.
+document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'visible' && localStorage.getItem('token')) {
+        autoSyncUser(false);
+    }
+});
+window.addEventListener('focus', () => {
+    if (localStorage.getItem('token')) {
+        autoSyncUser(false);
+    }
+});
 
 document.addEventListener('DOMContentLoaded', () => {
     try {
         const u = JSON.parse(localStorage.getItem('user'));
-        if (u && u.status === 'banned') {
-            showBanOverlay();
+        if (u && u.status === 'banned' && typeof window.showLib95BanModal === 'function') {
+            window.showLib95BanModal({
+                ban_reason: u.ban_reason || null,
+                banned_at: u.banned_at || null,
+                email: u.username || null
+            });
         }
     } catch(e) {}
 });

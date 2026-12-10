@@ -186,35 +186,43 @@
     var questions = core.getQuestionsByQuizId(quiz.id);
     /* Nếu không có câu hỏi trong data, tạo placeholder */
     if (questions.length === 0) {
-      core.showToast('Quiz này chưa có câu hỏi trong dữ liệu mẫu.');
+      core.showToast('This quiz does not have any questions yet.');
       window.location.href = 'practice-subject.html?subject=' + quiz.subjectId;
       return;
     }
 
-    /* Đọc progress từ localStorage — nếu không có thì chuyển về intro */
-    var progress = core.storageGet('quiz-progress-' + quiz.id);
-    if (!progress) {
-      window.location.href = 'practice-quiz-intro.html?quiz=' + quiz.id;
-      return;
+    function startQuizRun() {
+      /* Đọc progress từ localStorage — nếu không có thì chuyển về intro */
+      var progress = core.storageGet('quiz-progress-' + quiz.id);
+      if (!progress) {
+        window.location.href = 'practice-quiz-intro.html?quiz=' + quiz.id;
+        return;
+      }
+
+      var defaultDuration = Number(quiz.durationMin) || Math.round(questions.length * 1.5) || 30;
+
+      /* Phòng thủ endTime: nếu endTime null/NaN/không hợp lệ, tự động tính lại */
+      if (!progress.endTime || typeof progress.endTime !== 'number' || isNaN(progress.endTime) || progress.endTime <= 0) {
+        progress.endTime = Date.now() + defaultDuration * 60 * 1000;
+        core.storageSet('quiz-progress-' + quiz.id, progress);
+      }
+
+      /* Kiểm tra hết giờ chưa — chỉ tự động submit khi endTime là số hợp lệ VÀ đã quá giờ */
+      if (typeof progress.endTime === 'number' && !isNaN(progress.endTime) && progress.endTime > 0 && Date.now() >= progress.endTime) {
+        submitQuiz(quiz, questions, progress);
+        return;
+      }
+
+      document.title = (quiz.title.startsWith('Chương') ? quiz.title : 'Quiz ' + quiz.order + ' – ' + quiz.title) + ' – 9.5 AI CLUB';
+
+      renderQuizUI(quiz, questions, progress);
     }
 
-    var defaultDuration = Number(quiz.durationMin) || Math.round(questions.length * 1.5) || 30;
-
-    /* Phòng thủ endTime: nếu endTime null/NaN/không hợp lệ, tự động tính lại */
-    if (!progress.endTime || typeof progress.endTime !== 'number' || isNaN(progress.endTime) || progress.endTime <= 0) {
-      progress.endTime = Date.now() + defaultDuration * 60 * 1000;
-      core.storageSet('quiz-progress-' + quiz.id, progress);
+    if (typeof core.loadQuestionOverrides === 'function' && typeof core.getQuizKey === 'function') {
+      core.loadQuestionOverrides(core.getQuizKey(quiz.id)).then(startQuizRun);
+    } else {
+      startQuizRun();
     }
-
-    /* Kiểm tra hết giờ chưa — chỉ tự động submit khi endTime là số hợp lệ VÀ đã quá giờ */
-    if (typeof progress.endTime === 'number' && !isNaN(progress.endTime) && progress.endTime > 0 && Date.now() >= progress.endTime) {
-      submitQuiz(quiz, questions, progress);
-      return;
-    }
-
-    document.title = (quiz.title.startsWith('Chương') ? quiz.title : 'Quiz ' + quiz.order + ' – ' + quiz.title) + ' – 9.5 AI CLUB';
-
-    renderQuizUI(quiz, questions, progress);
   }
 
   /* Render toàn bộ giao diện quiz */
@@ -283,6 +291,8 @@
 
     /* Phím tắt: A-H chọn đáp án, ← → di chuyển, 1-8 cũng chọn đáp án */
     document.addEventListener('keydown', function onKeydown(e) {
+      var editorNS = window.Lib95 && window.Lib95.practice && window.Lib95.practice.editor;
+      if (editorNS && typeof editorNS.isOpen === 'function' && editorNS.isOpen()) return;
       /* Không xử lý nếu đang focus vào input */
       if (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA') return;
 
@@ -631,7 +641,7 @@
       return '<div class="prc-code-container">' +
         '<div class="prc-code-header">' +
           '<span class="prc-code-lang">' + langLabel + '</span>' +
-          '<button type="button" class="prc-code-copy-btn" onclick="window.Lib95 && window.Lib95.practice && window.Lib95.practice.copyCode(this)" title="Sao chép mã nguồn">' +
+          '<button type="button" class="prc-code-copy-btn" onclick="window.Lib95 && window.Lib95.practice && window.Lib95.practice.copyCode(this)" title="Copy code">' +
             copyIcon +
             '<span class="prc-code-copy-text">Copy</span>' +
           '</button>' +
@@ -682,24 +692,24 @@
   function renderQuestionDiagrams(q) {
     if (!q) return '';
     var items = [];
-    if (q.image) items.push({ src: q.image, alt: 'Sơ đồ câu hỏi' });
+    if (q.image) items.push({ src: q.image, alt: 'Question diagram' });
     if (Array.isArray(q.images)) {
       q.images.forEach(function (img) {
-        items.push(typeof img === 'string' ? { src: img, alt: 'Sơ đồ câu hỏi' } : img);
+        items.push(typeof img === 'string' ? { src: img, alt: 'Question diagram' } : img);
       });
     }
     if (q.diagrams && q.diagrams.length) {
       q.diagrams.forEach(function (d) {
         if (d.src) {
-          items.push({ src: d.src, alt: d.alt || 'Sơ đồ câu hỏi' });
+          items.push({ src: d.src, alt: d.alt || 'Question diagram' });
         } else if (d.svg) {
-          items.push({ src: 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(d.svg), alt: d.alt || 'Sơ đồ câu hỏi' });
+          items.push({ src: 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(d.svg), alt: d.alt || 'Question diagram' });
         }
       });
     }
     if (!items.length) return '';
     return items.map(function (item) {
-      return '<div class="prc-question-diagram" style="text-align:center;margin:16px 0;overflow-x:auto;"><img src="' + item.src + '" alt="' + (item.alt || 'Sơ đồ câu hỏi') + '" loading="lazy" style="max-width:100%;max-height:380px;height:auto;border-radius:10px;border:1px solid #cbd5e1;background:#ffffff;padding:10px;box-shadow:0 4px 12px rgba(0,0,0,0.08);display:inline-block;" /></div>';
+      return '<div class="prc-question-diagram" style="text-align:center;margin:16px 0;overflow-x:auto;"><img src="' + item.src + '" alt="' + (item.alt || 'Question diagram') + '" loading="lazy" style="max-width:100%;max-height:380px;height:auto;border-radius:10px;border:1px solid #cbd5e1;background:#ffffff;padding:10px;box-shadow:0 4px 12px rgba(0,0,0,0.08);display:inline-block;" /></div>';
     }).join('');
   }
 
@@ -786,13 +796,18 @@
     var isMulti = isMultiQuestion(q);
 
     var labelHtml = isMulti
-      ? '<p class="prc-question-label prc-label-multi"><span class="prc-badge-multi">Multiple select</span> (Chọn nhiều đáp án)</p>'
+      ? '<p class="prc-question-label prc-label-multi"><span class="prc-badge-multi">Multiple select</span> (Select all that apply)</p>'
       : '<p class="prc-question-label">Multiple choice</p>';
 
+    var editorNS = window.Lib95 && window.Lib95.practice && window.Lib95.practice.editor;
+    var editBtnHtml = (editorNS && typeof editorNS.renderEditButtonHtml === 'function')
+      ? editorNS.renderEditButtonHtml(q)
+      : '';
+
     var html =
-      labelHtml +
+      '<div class="prc-question-card-header">' + labelHtml + editBtnHtml + '</div>' +
       renderQuestionBody(q, formatMathText) +
-      '<ul class="prc-options-list' + (isMulti ? ' prc-options-list-multi' : '') + '" role="' + (isMulti ? 'group' : 'radiogroup') + '" aria-label="Đáp án">';
+      '<ul class="prc-options-list' + (isMulti ? ' prc-options-list-multi' : '') + '" role="' + (isMulti ? 'group' : 'radiogroup') + '" aria-label="Answer options">';
 
     var inputType = isMulti ? 'checkbox' : 'radio';
 
@@ -819,6 +834,28 @@
     html += '</ul>';
     card.innerHTML = html;
     typesetMath(card);
+
+    /* Gắn sự kiện nút chỉnh sửa câu hỏi (Staff / Admin / Owner) */
+    var editBtn = card.querySelector('.prc-q-edit-btn');
+    if (editBtn && editorNS && typeof editorNS.open === 'function') {
+      editBtn.addEventListener('click', function () {
+        var onAfterEdit = function (updatedQ, meta) {
+          if (meta && (meta.optionsChanged || meta.typeChanged)) {
+            progress.answers[index] = null;
+            core.storageSet('quiz-progress-' + quiz.id, progress);
+          }
+          renderQuestion(quiz, questions, progress, index);
+          renderNavigator(quiz, questions, progress, index);
+          updateProgressBar(progress, questions.length);
+        };
+        editorNS.open(q, {
+          quizTitle: quiz ? quiz.title : '',
+          questionNumber: index + 1,
+          onSaved: onAfterEdit,
+          onReset: onAfterEdit
+        });
+      });
+    }
 
     /* Gắn sự kiện chọn đáp án */
     var inputs = card.querySelectorAll('.prc-option-input');
@@ -965,7 +1002,7 @@
       /* Hết giờ — tự động submit */
       if (remaining <= 0) {
         clearInterval(timerInterval);
-        core.showToast('Hết giờ! Bài quiz đã được nộp tự động.');
+        core.showToast('Time is up! Your quiz has been submitted automatically.');
         submitQuiz(quiz, questions, progress);
         return;
       }
@@ -989,10 +1026,10 @@
     if (unanswered > 0) {
       /* Hiện modal xác nhận — không dùng alert/confirm */
       core.showModal({
-        title: 'Nộp bài?',
-        message: 'You còn ' + unanswered + ' câu chưa trả lời. You có chắc muốn nộp bài không?',
-        confirmText: 'Nộp bài',
-        cancelText: 'Quay lại',
+        title: 'Submit quiz?',
+        message: 'You still have ' + unanswered + ' unanswered question(s). Are you sure you want to submit?',
+        confirmText: 'Submit',
+        cancelText: 'Go Back',
         onConfirm: function () {
           submitQuiz(quiz, questions, progress);
         }
@@ -1092,12 +1129,31 @@
     var userName = core.getUserName();
 
     if (isMock) {
-      document.title = 'Result – ' + (attempt.examTitle || 'Thi thử') + ' – 9.5 AI CLUB';
+      document.title = 'Result – ' + (attempt.examTitle || 'Mock Exam') + ' – 9.5 AI CLUB';
     } else {
       document.title = 'Result – Quiz ' + (quiz ? quiz.order : '') + ' – 9.5 AI CLUB';
     }
 
-    renderResultPage(attempt, quiz, subject, questions, userName);
+    var quizKeysToLoad = [];
+    if (typeof core.getQuizKey === 'function') {
+      if (isMock) {
+        questions.forEach(function (item) {
+          if (item && item.quizId !== undefined && item.quizId !== null) {
+            quizKeysToLoad.push(core.getQuizKey(item.quizId));
+          }
+        });
+      } else if (attempt.refId) {
+        quizKeysToLoad.push(core.getQuizKey(attempt.refId));
+      }
+    }
+
+    if (typeof core.loadQuestionOverrides === 'function' && quizKeysToLoad.length > 0) {
+      core.loadQuestionOverrides(quizKeysToLoad).then(function () {
+        renderResultPage(attempt, quiz, subject, questions, userName);
+      });
+    } else {
+      renderResultPage(attempt, quiz, subject, questions, userName);
+    }
   }
 
   /* Render trang kết quả */
@@ -1127,7 +1183,7 @@
     var continueBtnText = 'Continue';
     if (isMock) {
       nextQuizHref = 'practice-subject.html?subject=' + attempt.subjectId + '#mock-exam';
-      continueBtnText = 'Thi thử lại';
+      continueBtnText = 'Retake Mock Exam';
     } else if (quiz) {
       /* Tìm quiz tiếp theo cùng subject */
       var allQuizzes = core.getQuizzes(quiz.subjectId);
@@ -1138,7 +1194,7 @@
     }
 
     var subtitleHtml = isMock
-      ? 'You scored ' + correct + ' out of ' + total + ' (' + (score / 10).toFixed(1) + ' / 10 điểm)'
+      ? 'You scored ' + correct + ' out of ' + total + ' (' + (score / 10).toFixed(1) + ' / 10 pts)'
       : 'You scored ' + correct + ' out of ' + total;
 
     container.innerHTML =
@@ -1159,7 +1215,7 @@
           '</svg>' +
         '</div>' +
 
-        '<h1 class="prc-result-title">' + (isMock ? (attempt.examTitle || 'Thi thử hoàn tất') : congrats) + '</h1>' +
+        '<h1 class="prc-result-title">' + (isMock ? (attempt.examTitle || 'Mock Exam Completed') : congrats) + '</h1>' +
         '<p class="prc-result-subtitle">' + subtitleHtml + '</p>' +
 
         /* Score ring */
@@ -1213,7 +1269,7 @@
   /* Render phần review: hiện từng câu hỏi với đáp án đã chọn + đáp án đúng + giải thích */
   function renderReview(attempt, questions, container) {
     if (questions.length === 0) {
-      container.innerHTML = '<p class="prc-empty-state">Không có dữ liệu câu hỏi để review.</p>';
+      container.innerHTML = '<p class="prc-empty-state">No question data available for review.</p>';
       return;
     }
 
@@ -1229,8 +1285,13 @@
         ? '<span class="prc-badge-multi" style="margin-left:8px;font-size:11px;">Multiple select</span>'
         : '';
 
+      var editorNS = window.Lib95 && window.Lib95.practice && window.Lib95.practice.editor;
+      var editBtnHtml = (editorNS && typeof editorNS.renderEditButtonHtml === 'function')
+        ? editorNS.renderEditButtonHtml(q, 'data-review-idx="' + i + '"')
+        : '';
+
       html += '<div class="prc-review-question">';
-      html += '<p class="prc-review-q-num">Question ' + (i + 1) + labelHtml + '</p>';
+      html += '<div class="prc-question-card-header"><p class="prc-review-q-num">Question ' + (i + 1) + labelHtml + '</p>' + editBtnHtml + '</div>';
       html += renderQuestionBody(q, formatMathText, 'prc-review-q-text');
 
       html += '<ul class="prc-options-list' + (isMulti ? ' prc-options-list-multi' : '') + '" style="pointer-events:none">';
@@ -1267,13 +1328,34 @@
 
       /* Giải thích */
       if (q.explanation) {
-        html += '<div class="prc-review-explanation"><strong>Giải thích:</strong><div style="margin-top:6px;">' + formatMathText(q.explanation, true) + '</div></div>';
+        html += '<div class="prc-review-explanation"><strong>Explanation:</strong><div style="margin-top:6px;">' + formatMathText(q.explanation, true) + '</div></div>';
       }
 
       html += '</div>';
     });
 
     container.innerHTML = html;
+
+    /* Gắn sự kiện nút chỉnh sửa câu hỏi trong Review Answers */
+    var editorNS = window.Lib95 && window.Lib95.practice && window.Lib95.practice.editor;
+    if (editorNS && typeof editorNS.open === 'function') {
+      container.querySelectorAll('.prc-q-edit-btn[data-review-idx]').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          var rIdx = parseInt(btn.getAttribute('data-review-idx'), 10);
+          var targetQ = questions[rIdx];
+          if (!targetQ) return;
+          var rerenderReview = function () {
+            renderReview(attempt, questions, container);
+          };
+          editorNS.open(targetQ, {
+            quizTitle: attempt.examTitle || 'Review Answers',
+            questionNumber: rIdx + 1,
+            onSaved: rerenderReview,
+            onReset: rerenderReview
+          });
+        });
+      });
+    }
 
     /* Typeset theo lô nhỏ 5 câu để không làm khựng UI */
     var reviewQuestions = container.querySelectorAll('.prc-review-question');

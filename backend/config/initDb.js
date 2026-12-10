@@ -1,6 +1,18 @@
 const db = require('./db');
 const fs = require('fs');
 const path = require('path');
+const {
+  ICON_PRESETS,
+  LEGACY_ICON_MAP,
+  CANONICAL_SUBJECTS,
+  normalizeSubjectCode,
+  getCanonicalSubject,
+  normalizeIconKey,
+  isLegacyBrightGradient,
+  hasVietnameseDiacritics,
+  normalizeTermLabel,
+  readQuizzesIndexFresh
+} = require('./subjectPresets');
 
 const STORE_PATH = path.join(__dirname, '../data/lms-store.json');
 
@@ -13,11 +25,11 @@ async function initDatabase() {
         code VARCHAR(50) NOT NULL UNIQUE,
         name VARCHAR(100) NOT NULL,
         title VARCHAR(255) NOT NULL,
-        term VARCHAR(50) DEFAULT 'Kỳ II',
+        term VARCHAR(50) DEFAULT 'Term 2',
         description TEXT,
-        icon VARCHAR(100) DEFAULT 'subject1-icon',
-        gradient_from VARCHAR(50) DEFAULT '#38bdf8',
-        gradient_to VARCHAR(50) DEFAULT '#0284c7',
+        icon VARCHAR(100) DEFAULT 'book',
+        gradient_from VARCHAR(50) DEFAULT '#dbeafe',
+        gradient_to VARCHAR(50) DEFAULT '#bfdbfe',
         status VARCHAR(20) DEFAULT 'active',
         created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
       ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
@@ -319,11 +331,11 @@ async function initDatabase() {
         'CEA201',
         'CEA201',
         'Computer Organization and Architecture',
-        'Kỳ II',
-        'Kiến trúc máy tính & Tổ chức hệ thống số (Computer Organization and Architecture)',
-        'subject1-icon',
-        '#38bdf8',
-        '#0284c7',
+        'Term 2',
+        'Digital logic, processor architecture, memory hierarchy, and low-level system organization.',
+        'chip',
+        '#dbeafe',
+        '#bfdbfe',
         'active'
       ]);
 
@@ -502,6 +514,16 @@ async function initDatabase() {
     if (userCols.length === 0) {
       await db.query('ALTER TABLE users ADD COLUMN last_login_at TIMESTAMP NULL DEFAULT NULL');
       console.log('✅ Added column users.last_login_at');
+    }
+
+    // 5.1. Kiểm tra và bổ sung cột background_url vào bảng users (ảnh nền cá nhân)
+    const [userBgCols] = await db.query(`
+      SELECT COLUMN_NAME FROM INFORMATION_SCHEMA.COLUMNS
+      WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'users' AND COLUMN_NAME = 'background_url'
+    `);
+    if (userBgCols.length === 0) {
+      await db.query('ALTER TABLE users ADD COLUMN background_url VARCHAR(500) NULL DEFAULT NULL');
+      console.log('✅ Added column users.background_url');
     }
 
     // 6. Bảng community_reports (Báo cáo vi phạm nội dung cộng đồng)
@@ -741,10 +763,520 @@ async function initDatabase() {
       ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
     `);
 
+    // === HỆ THỐNG COMMENT & FEEDBACK CENTER ===
+    // 7. Mở rộng ENUM cột users.role thêm vai trò 'developer'
+    const [roleCol] = await db.query(`
+      SELECT COLUMN_TYPE FROM INFORMATION_SCHEMA.COLUMNS
+      WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'users' AND COLUMN_NAME = 'role'
+    `);
+    if (roleCol.length > 0 && !roleCol[0].COLUMN_TYPE.includes("'developer'")) {
+      await db.query(`
+        ALTER TABLE users
+        MODIFY COLUMN role ENUM('owner', 'admin', 'staff', 'developer', 'member') DEFAULT 'member'
+      `);
+      console.log("✅ Expanded users.role ENUM to include 'developer'");
+    }
+
+    // 8. Bảng study_comments (Bình luận & thảo luận theo từng câu hỏi Study Mode)
+    await db.query(`
+      CREATE TABLE IF NOT EXISTS study_comments (
+        id INT AUTO_INCREMENT PRIMARY KEY,
+        user_id INT NOT NULL,
+        subject_id INT NULL,
+        lecture_id INT NULL,
+        chapter_id VARCHAR(100) NULL,
+        quiz_id INT NOT NULL,
+        question_id VARCHAR(64) NOT NULL,
+        question_number INT NULL,
+        parent_comment_id INT NULL,
+        root_comment_id INT NULL,
+        content TEXT NOT NULL,
+        context_mode VARCHAR(30) NOT NULL DEFAULT 'study',
+        created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+        updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+        deleted_at TIMESTAMP NULL DEFAULT NULL,
+        INDEX idx_study_comments_ctx (quiz_id, question_id, deleted_at, created_at),
+        INDEX idx_study_comments_parent (parent_comment_id),
+        INDEX idx_study_comments_root (root_comment_id),
+        INDEX idx_study_comments_user (user_id),
+        CONSTRAINT fk_study_comments_user FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE,
+        CONSTRAINT fk_study_comments_parent FOREIGN KEY (parent_comment_id) REFERENCES study_comments(id) ON DELETE CASCADE,
+        CONSTRAINT fk_study_comments_root FOREIGN KEY (root_comment_id) REFERENCES study_comments(id) ON DELETE CASCADE
+      ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+    `);
+
+    // 9. Bảng study_comment_tags (Hashtag chuẩn hóa gắn cho từng bình luận)
+    await db.query(`
+      CREATE TABLE IF NOT EXISTS study_comment_tags (
+        id INT AUTO_INCREMENT PRIMARY KEY,
+        comment_id INT NOT NULL,
+        tag_name ENUM('report', 'question', 'typo', 'suggestion', 'bug', 'praise') NOT NULL,
+        UNIQUE KEY uq_study_comment_tag (comment_id, tag_name),
+        INDEX idx_study_tag_name (tag_name),
+        CONSTRAINT fk_study_tag_comment FOREIGN KEY (comment_id) REFERENCES study_comments(id) ON DELETE CASCADE
+      ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+    `);
+
+    // 10. Bảng study_comment_likes (Lượt thích bình luận - chống thích trùng bằng UNIQUE)
+    await db.query(`
+      CREATE TABLE IF NOT EXISTS study_comment_likes (
+        id INT AUTO_INCREMENT PRIMARY KEY,
+        comment_id INT NOT NULL,
+        user_id INT NOT NULL,
+        created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+        UNIQUE KEY uq_study_comment_like (comment_id, user_id),
+        INDEX idx_study_like_user (user_id),
+        CONSTRAINT fk_study_like_comment FOREIGN KEY (comment_id) REFERENCES study_comments(id) ON DELETE CASCADE,
+        CONSTRAINT fk_study_like_user FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+      ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+    `);
+
+    // 11. Bảng feedback_issues (Trung tâm theo dõi báo lỗi & phản hồi)
+    await db.query(`
+      CREATE TABLE IF NOT EXISTS feedback_issues (
+        id INT AUTO_INCREMENT PRIMARY KEY,
+        source_comment_id INT NULL,
+        reporter_id INT NOT NULL,
+        assigned_to INT NULL,
+        subject_id INT NULL,
+        subject_name VARCHAR(150) NULL,
+        lecture_id INT NULL,
+        chapter_id VARCHAR(100) NULL,
+        chapter_name VARCHAR(255) NULL,
+        quiz_id INT NULL,
+        quiz_title VARCHAR(255) NULL,
+        question_id VARCHAR(64) NULL,
+        question_number INT NULL,
+        question_excerpt TEXT NULL,
+        source_url VARCHAR(500) NULL,
+        title VARCHAR(255) NOT NULL,
+        description TEXT NOT NULL,
+        issue_type ENUM('report', 'bug', 'typo', 'suggestion') NOT NULL DEFAULT 'report',
+        priority ENUM('low', 'medium', 'high', 'critical') NOT NULL DEFAULT 'medium',
+        status ENUM('open', 'reviewing', 'in_progress', 'resolved', 'closed', 'rejected', 'duplicate') NOT NULL DEFAULT 'open',
+        resolution_note TEXT NULL,
+        created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+        updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+        resolved_at TIMESTAMP NULL DEFAULT NULL,
+        closed_at TIMESTAMP NULL DEFAULT NULL,
+        UNIQUE KEY uq_feedback_source_comment (source_comment_id),
+        INDEX idx_feedback_status (status),
+        INDEX idx_feedback_type (issue_type),
+        INDEX idx_feedback_priority (priority),
+        INDEX idx_feedback_assignee (assigned_to),
+        INDEX idx_feedback_reporter (reporter_id),
+        INDEX idx_feedback_context (quiz_id, question_id),
+        INDEX idx_feedback_created (created_at),
+        CONSTRAINT fk_feedback_source_comment FOREIGN KEY (source_comment_id) REFERENCES study_comments(id) ON DELETE SET NULL,
+        CONSTRAINT fk_feedback_reporter FOREIGN KEY (reporter_id) REFERENCES users(id) ON DELETE CASCADE,
+        CONSTRAINT fk_feedback_assignee FOREIGN KEY (assigned_to) REFERENCES users(id) ON DELETE SET NULL
+      ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+    `);
+
+    // 12. Bảng feedback_issue_messages (Hội thoại công khai & ghi chú nội bộ trên issue)
+    await db.query(`
+      CREATE TABLE IF NOT EXISTS feedback_issue_messages (
+        id INT AUTO_INCREMENT PRIMARY KEY,
+        issue_id INT NOT NULL,
+        user_id INT NOT NULL,
+        content TEXT NOT NULL,
+        is_internal TINYINT(1) NOT NULL DEFAULT 0,
+        created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+        updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+        INDEX idx_issue_msg_issue_created (issue_id, created_at),
+        INDEX idx_issue_msg_internal (issue_id, is_internal),
+        CONSTRAINT fk_issue_msg_issue FOREIGN KEY (issue_id) REFERENCES feedback_issues(id) ON DELETE CASCADE,
+        CONSTRAINT fk_issue_msg_user FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+      ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+    `);
+
+    // 13. Bảng feedback_issue_activity_logs (Lịch sử trạng thái, phân công, ưu tiên)
+    await db.query(`
+      CREATE TABLE IF NOT EXISTS feedback_issue_activity_logs (
+        id INT AUTO_INCREMENT PRIMARY KEY,
+        issue_id INT NOT NULL,
+        actor_id INT NOT NULL,
+        action VARCHAR(64) NOT NULL,
+        old_value VARCHAR(255) NULL,
+        new_value VARCHAR(255) NULL,
+        note VARCHAR(500) NULL,
+        created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+        INDEX idx_issue_act_issue_created (issue_id, created_at),
+        CONSTRAINT fk_issue_act_issue FOREIGN KEY (issue_id) REFERENCES feedback_issues(id) ON DELETE CASCADE,
+        CONSTRAINT fk_issue_act_actor FOREIGN KEY (actor_id) REFERENCES users(id) ON DELETE CASCADE
+      ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+    `);
+
+    // 14. Mở rộng bảng community_notifications cho sự kiện Feedback & Study Comments
+    const [notifTypeCheck] = await db.query(`
+      SELECT COLUMN_TYPE FROM INFORMATION_SCHEMA.COLUMNS
+      WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'community_notifications' AND COLUMN_NAME = 'type'
+    `);
+    if (notifTypeCheck.length > 0 && !notifTypeCheck[0].COLUMN_TYPE.includes("'feedback_new'")) {
+      await db.query(`
+        ALTER TABLE community_notifications
+        MODIFY COLUMN type ENUM(
+          'like', 'comment', 'reply', 'mention', 'group', 'post', 'lecture', 'resource', 'moderation',
+          'feedback_new', 'feedback_assigned', 'feedback_status', 'feedback_reply', 'feedback_resolved',
+          'feedback_rejected', 'feedback_critical', 'study_reply', 'study_like'
+        ) NOT NULL
+      `);
+      console.log('✅ Expanded community_notifications.type ENUM for Feedback Center');
+    }
+
+    const feedbackNotifCols = [
+      { name: 'issue_id', sql: 'ALTER TABLE community_notifications ADD COLUMN issue_id INT NULL' },
+      { name: 'link_url', sql: 'ALTER TABLE community_notifications ADD COLUMN link_url VARCHAR(500) NULL' }
+    ];
+    for (const col of feedbackNotifCols) {
+      const [cols] = await db.query(`
+        SELECT COLUMN_NAME FROM INFORMATION_SCHEMA.COLUMNS
+        WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'community_notifications' AND COLUMN_NAME = ?
+      `, [col.name]);
+      if (cols.length === 0) {
+        await db.query(col.sql);
+        console.log(`✅ Added column community_notifications.${col.name}`);
+      }
+    }
+
+    const [issueFkCheck] = await db.query(`
+      SELECT CONSTRAINT_NAME FROM INFORMATION_SCHEMA.TABLE_CONSTRAINTS
+      WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'community_notifications' AND CONSTRAINT_NAME = 'fk_com_notif_issue'
+    `);
+    if (issueFkCheck.length === 0) {
+      await db.query(`
+        ALTER TABLE community_notifications
+        ADD CONSTRAINT fk_com_notif_issue FOREIGN KEY (issue_id) REFERENCES feedback_issues(id) ON DELETE CASCADE
+      `);
+      console.log('✅ Added foreign key fk_com_notif_issue');
+    }
+
+    const [issueIdxCheck] = await db.query(`
+      SELECT INDEX_NAME FROM INFORMATION_SCHEMA.STATISTICS
+      WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'community_notifications' AND INDEX_NAME = 'idx_com_notif_issue'
+    `);
+    if (issueIdxCheck.length === 0) {
+      await db.query('ALTER TABLE community_notifications ADD INDEX idx_com_notif_issue (issue_id)');
+      console.log('✅ Added index idx_com_notif_issue to community_notifications');
+    }
+
+    // 15. Seed cấu hình phân quyền mặc định cho Feedback Center
+    const feedbackDefaultSettings = [
+      ['developer_can_reply_students', 'true'],
+      ['developer_can_view_unassigned_bugs', 'false'],
+      ['developer_can_resolve_issues', 'true'],
+      ['staff_can_resolve_issues', 'true'],
+      ['owner_notify_critical', 'true']
+    ];
+    for (const [key, val] of feedbackDefaultSettings) {
+      await db.query(
+        'INSERT IGNORE INTO site_settings (setting_key, setting_value) VALUES (?, ?)',
+        [key, val]
+      );
+    }
+
+    // 15b. Bổ sung cột theo dõi người xử lý báo cáo (Resolution Tracking) cho feedback_issues (idempotent)
+    const feedbackResCols = [
+      { name: 'resolved_by', sql: 'ALTER TABLE feedback_issues ADD COLUMN resolved_by INT NULL DEFAULT NULL AFTER resolution_note' },
+      { name: 'resolver_name', sql: 'ALTER TABLE feedback_issues ADD COLUMN resolver_name VARCHAR(150) NULL DEFAULT NULL AFTER resolved_by' },
+      { name: 'resolver_role', sql: 'ALTER TABLE feedback_issues ADD COLUMN resolver_role VARCHAR(30) NULL DEFAULT NULL AFTER resolver_name' }
+    ];
+    for (const col of feedbackResCols) {
+      const [cols] = await db.query(`
+        SELECT COLUMN_NAME FROM INFORMATION_SCHEMA.COLUMNS
+        WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'feedback_issues' AND COLUMN_NAME = ?
+      `, [col.name]);
+      if (cols.length === 0) {
+        await db.query(col.sql);
+        console.log(`✅ Added column feedback_issues.${col.name}`);
+      }
+    }
+
+    const [resByFkCheck] = await db.query(`
+      SELECT CONSTRAINT_NAME FROM INFORMATION_SCHEMA.TABLE_CONSTRAINTS
+      WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'feedback_issues' AND CONSTRAINT_NAME = 'fk_feedback_resolved_by'
+    `);
+    if (resByFkCheck.length === 0) {
+      await db.query(`
+        ALTER TABLE feedback_issues
+        ADD CONSTRAINT fk_feedback_resolved_by FOREIGN KEY (resolved_by) REFERENCES users(id) ON DELETE SET NULL
+      `);
+      console.log('✅ Added foreign key fk_feedback_resolved_by');
+    }
+
+    const feedbackResIndexes = [
+      { name: 'idx_feedback_resolved_by', sql: 'ALTER TABLE feedback_issues ADD INDEX idx_feedback_resolved_by (resolved_by)' },
+      { name: 'idx_feedback_resolver_role', sql: 'ALTER TABLE feedback_issues ADD INDEX idx_feedback_resolver_role (resolver_role)' }
+    ];
+    for (const idx of feedbackResIndexes) {
+      const [indexes] = await db.query(`
+        SELECT INDEX_NAME FROM INFORMATION_SCHEMA.STATISTICS
+        WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'feedback_issues' AND INDEX_NAME = ?
+      `, [idx.name]);
+      if (indexes.length === 0) {
+        await db.query(idx.sql);
+        console.log(`✅ Added index ${idx.name} to feedback_issues`);
+      }
+    }
+
+    // 15c. Mở rộng cột community_notifications.meta sang TEXT để lưu đầy đủ nội dung thông báo báo cáo & xử lý
+    const [notifMetaCol] = await db.query(`
+      SELECT DATA_TYPE FROM INFORMATION_SCHEMA.COLUMNS
+      WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'community_notifications' AND COLUMN_NAME = 'meta'
+    `);
+    if (notifMetaCol.length > 0 && notifMetaCol[0].DATA_TYPE !== 'text') {
+      await db.query('ALTER TABLE community_notifications MODIFY COLUMN meta TEXT NULL');
+      console.log('✅ Expanded community_notifications.meta to TEXT');
+    }
+
+    // 16. Bổ sung các cột thông tin khóa tài khoản (Ban/Unban) vào bảng users (idempotent)
+    const userBanCols = [
+      { name: 'ban_reason', sql: 'ALTER TABLE users ADD COLUMN ban_reason VARCHAR(500) NULL DEFAULT NULL' },
+      { name: 'banned_at', sql: 'ALTER TABLE users ADD COLUMN banned_at DATETIME NULL DEFAULT NULL' },
+      { name: 'banned_by', sql: 'ALTER TABLE users ADD COLUMN banned_by INT NULL DEFAULT NULL' }
+    ];
+    for (const col of userBanCols) {
+      const [cols] = await db.query(`
+        SELECT COLUMN_NAME FROM INFORMATION_SCHEMA.COLUMNS
+        WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'users' AND COLUMN_NAME = ?
+      `, [col.name]);
+      if (cols.length === 0) {
+        await db.query(col.sql);
+        console.log(`✅ Added column users.${col.name}`);
+      }
+    }
+
+    // 17. Bổ sung cột ghi chú & hành động xử lý cho bảng community_reports (idempotent)
+    const modReportCols = [
+      { name: 'resolution_note', sql: 'ALTER TABLE community_reports ADD COLUMN resolution_note TEXT NULL DEFAULT NULL' },
+      { name: 'resolution_action', sql: 'ALTER TABLE community_reports ADD COLUMN resolution_action VARCHAR(50) NULL DEFAULT NULL' }
+    ];
+    for (const col of modReportCols) {
+      const [cols] = await db.query(`
+        SELECT COLUMN_NAME FROM INFORMATION_SCHEMA.COLUMNS
+        WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'community_reports' AND COLUMN_NAME = ?
+      `, [col.name]);
+      if (cols.length === 0) {
+        await db.query(col.sql);
+        console.log(`✅ Added column community_reports.${col.name}`);
+      }
+    }
+
+    // 18. Bảng practice_question_overrides (Lưu các bản chỉnh sửa câu hỏi Practice từ Staff/Admin/Owner)
+    await db.query(`
+      CREATE TABLE IF NOT EXISTS practice_question_overrides (
+        id INT AUTO_INCREMENT PRIMARY KEY,
+        quiz_key VARCHAR(120) NOT NULL,
+        question_key VARCHAR(120) NOT NULL,
+        question_text LONGTEXT NOT NULL,
+        question_type ENUM('single', 'multiple') NOT NULL DEFAULT 'single',
+        options_json LONGTEXT NOT NULL,
+        correct_answers_json TEXT NOT NULL,
+        explanation LONGTEXT NULL,
+        updated_by INT NULL,
+        updated_at DATETIME DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+        UNIQUE KEY uq_practice_override (quiz_key, question_key),
+        INDEX idx_practice_override_quiz (quiz_key),
+        INDEX idx_practice_override_updated_by (updated_by),
+        CONSTRAINT fk_practice_override_user FOREIGN KEY (updated_by) REFERENCES users(id) ON DELETE SET NULL
+      ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+    `);
+
+    // 19. Đồng bộ toàn bộ 9 môn học chuẩn & các môn phát sinh từ quizzes-index.json vào bảng courses
+    await syncCoursesFromQuizzesAndPresets();
+
     console.log('🎉 Database tables initialized and ready.');
   } catch (err) {
     console.error('⚠️ Database init error (will fallback to JSON if needed):', err.message);
   }
 }
 
-module.exports = { initDatabase };
+/**
+ * Hàm idempotent đồng bộ toàn bộ môn học từ CANONICAL_SUBJECTS + backend/data/quizzes-index.json
+ * vào bảng MySQL `courses` (Single Source of Truth).
+ * - Tự động INSERT môn chưa có.
+ * - Chuẩn hóa icon legacy ('subject1-icon'..'subject9-icon') & sửa icon mặc định bị lệch (VD: DBI202).
+ * - Cập nhật các cặp gradient chói cũ sang bảng màu pastel chuẩn (giữ nguyên màu Admin tùy chỉnh sau này).
+ */
+async function syncCoursesFromQuizzesAndPresets() {
+  const quizzesIndex = readQuizzesIndexFresh();
+
+  // 1. Gom tất cả mã môn từ CANONICAL_SUBJECTS + quizzes-index.json
+  const desiredByCode = new Map();
+
+  for (const s of CANONICAL_SUBJECTS) {
+    const ck = normalizeSubjectCode(s.code);
+    desiredByCode.set(ck, Object.assign({}, s));
+  }
+
+  const subjectMetaById = new Map();
+  for (const ps of quizzesIndex.subjects || []) {
+    if (!ps) continue;
+    if (ps.id !== undefined && ps.id !== null) subjectMetaById.set(Number(ps.id), ps);
+    const rawCode = String(ps.code || ps.title || '').trim();
+    const ck = normalizeSubjectCode(rawCode);
+    if (!ck || desiredByCode.has(ck)) continue;
+    desiredByCode.set(ck, {
+      code: rawCode,
+      name: rawCode,
+      title: String(ps.name || rawCode).trim(),
+      term: 'Term 2',
+      description: '',
+      icon: normalizeIconKey(ps.icon, rawCode),
+      gradient_from: '#dbeafe',
+      gradient_to: '#bfdbfe',
+      status: 'active'
+    });
+  }
+
+  for (const q of quizzesIndex.quizzes || []) {
+    if (!q) continue;
+    const subMeta = q.subjectId !== undefined && q.subjectId !== null ? subjectMetaById.get(Number(q.subjectId)) : null;
+    const rawCode = String(q.subjectCode || (subMeta && (subMeta.code || subMeta.title)) || '').trim();
+    const ck = normalizeSubjectCode(rawCode);
+    if (!ck || desiredByCode.has(ck)) continue;
+    desiredByCode.set(ck, {
+      code: rawCode,
+      name: rawCode,
+      title: String(q.subjectName || (subMeta && subMeta.name) || rawCode).trim(),
+      term: 'Term 2',
+      description: '',
+      icon: normalizeIconKey(q.icon || (subMeta && subMeta.icon), rawCode),
+      gradient_from: '#dbeafe',
+      gradient_to: '#bfdbfe',
+      status: 'active'
+    });
+  }
+
+  // 2. Lấy toàn bộ bản ghi hiện có trong MySQL courses
+  const [existingRows] = await db.query(
+    'SELECT id, code, name, title, term, description, icon, gradient_from, gradient_to, status FROM courses'
+  );
+  const existingByCode = new Map();
+  for (const row of existingRows) {
+    const ck = normalizeSubjectCode(row.code || row.name);
+    if (ck) existingByCode.set(ck, row);
+  }
+
+  let inserted = 0;
+  let updated = 0;
+
+  const LEGACY_CANONICAL_TITLES = {
+    CEA201: new Set(['computer architecture']),
+    DBI202: new Set(['database']),
+    JPD113: new Set(['elementary japanese 1- a1.1']),
+    AIG202C: new Set(['artificial intelligence foundation ibm'])
+  };
+
+  for (const [ck, spec] of desiredByCode.entries()) {
+    const existing = existingByCode.get(ck);
+
+    if (!existing) {
+      await db.query(
+        `INSERT INTO courses (code, name, title, term, description, icon, gradient_from, gradient_to, status)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+        [
+          spec.code,
+          spec.name || spec.code,
+          spec.title || spec.code,
+          normalizeTermLabel(spec.term, 'Term 2'),
+          spec.description || '',
+          spec.icon || 'book',
+          spec.gradient_from || '#dbeafe',
+          spec.gradient_to || '#bfdbfe',
+          spec.status || 'active'
+        ]
+      );
+      inserted++;
+    } else {
+      const canonical = getCanonicalSubject(ck);
+      const rawIcon = String(existing.icon || '').trim();
+      const setClauses = [];
+      const params = [];
+
+      // Normalize icon if missing, legacy 'subjectN-icon', or stuck on default 'subject1-icon'
+      let nextIcon = rawIcon;
+      if (!rawIcon) {
+        nextIcon = canonical ? canonical.icon : spec.icon || 'book';
+      } else if (LEGACY_ICON_MAP[rawIcon]) {
+        if (rawIcon === 'subject1-icon' && canonical && canonical.icon !== 'chip') {
+          nextIcon = canonical.icon;
+        } else {
+          nextIcon = LEGACY_ICON_MAP[rawIcon];
+        }
+      } else if (!ICON_PRESETS[rawIcon]) {
+        nextIcon = canonical ? canonical.icon : 'book';
+      }
+
+      if (nextIcon !== rawIcon) {
+        setClauses.push('icon = ?');
+        params.push(nextIcon);
+      }
+
+      // Normalize legacy bright gradients to standard pastel palette
+      const curFrom = String(existing.gradient_from || '').trim();
+      const curTo = String(existing.gradient_to || '').trim();
+      if ((!curFrom || !curTo || isLegacyBrightGradient(curFrom, curTo)) && canonical) {
+        if (curFrom.toLowerCase() !== canonical.gradient_from.toLowerCase() || curTo.toLowerCase() !== canonical.gradient_to.toLowerCase()) {
+          setClauses.push('gradient_from = ?', 'gradient_to = ?');
+          params.push(canonical.gradient_from, canonical.gradient_to);
+        }
+      }
+
+      // Normalize term labels: Kỳ I..IX -> Term 1..9
+      const curTerm = String(existing.term || '').trim();
+      const nextTerm = normalizeTermLabel(curTerm, canonical ? canonical.term : 'Term 2');
+      if (nextTerm !== curTerm) {
+        setClauses.push('term = ?');
+        params.push(nextTerm);
+      }
+
+      // Normalize canonical English title & description if still Vietnamese or legacy short title
+      if (canonical) {
+        const curTitle = String(existing.title || '').trim();
+        const legacyTitles = LEGACY_CANONICAL_TITLES[ck];
+        if (!curTitle || hasVietnameseDiacritics(curTitle) || (legacyTitles && legacyTitles.has(curTitle.toLowerCase()))) {
+          if (curTitle !== canonical.title) {
+            setClauses.push('title = ?');
+            params.push(canonical.title);
+          }
+        }
+
+        const curDesc = String(existing.description || '').trim();
+        if (!curDesc || hasVietnameseDiacritics(curDesc)) {
+          if (curDesc !== canonical.description) {
+            setClauses.push('description = ?');
+            params.push(canonical.description);
+          }
+        }
+      }
+
+      if (setClauses.length > 0) {
+        params.push(existing.id);
+        await db.query(`UPDATE courses SET ${setClauses.join(', ')} WHERE id = ?`, params);
+        updated++;
+      }
+    }
+  }
+
+  // Also migrate any custom non-canonical course whose term is still 'Kỳ I..IX'
+  for (const row of existingRows) {
+    const ck = normalizeSubjectCode(row.code || row.name);
+    if (desiredByCode.has(ck)) continue;
+    const curTerm = String(row.term || '').trim();
+    const nextTerm = normalizeTermLabel(curTerm, 'Term 2');
+    if (nextTerm !== curTerm) {
+      await db.query('UPDATE courses SET term = ? WHERE id = ?', [nextTerm, row.id]);
+      updated++;
+    }
+  }
+
+  const [countRows] = await db.query('SELECT COUNT(*) AS total FROM courses');
+  const total = Number(countRows[0] && countRows[0].total) || 0;
+  if (inserted > 0 || updated > 0) {
+    console.log(`🔄 Synced courses table: +${inserted} inserted, ${updated} normalized (total: ${total}).`);
+  }
+  return { inserted, updated, total };
+}
+
+module.exports = { initDatabase, syncCoursesFromQuizzesAndPresets };

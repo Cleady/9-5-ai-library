@@ -73,6 +73,23 @@ document.addEventListener('DOMContentLoaded', () => {
                 const data = await res.json();
                 
                 if (!res.ok) {
+                    if (res.status === 403 && data && (data.code === 'ACCOUNT_BANNED' || data.banned === true)) {
+                        msgBox.textContent = '';
+                        const banInfo = {
+                            ban_reason: data.ban_reason || null,
+                            banned_at: data.banned_at || null,
+                            email: data.email || email
+                        };
+                        if (window.Lib95 && window.Lib95.banModal) {
+                            window.Lib95.banModal.show(banInfo, { isLoginPage: true });
+                        } else if (typeof window.showLib95BanModal === 'function') {
+                            window.showLib95BanModal(banInfo, { isLoginPage: true });
+                        } else {
+                            msgBox.textContent = data.error || 'Your account has been banned.';
+                            msgBox.style.color = '#dc3545';
+                        }
+                        return;
+                    }
                     msgBox.textContent = data.error || 'Login failed';
                     msgBox.style.color = '#dc3545';
                 } else {

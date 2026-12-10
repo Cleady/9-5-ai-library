@@ -4,7 +4,7 @@
 <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta name="description" content="Kho tài liệu học tập của 9.5 AI CLUB" />
+    <meta name="description" content="Learning resource library of 9.5 AI CLUB" />
     <title>Resources | 9.5 AI CLUB</title>
     <link rel="icon" type="image/png" href="/assets/icon/favicon-32.png" />
     <!-- CSS riêng của Resources, không dùng chung class với style.css để đỡ ghi đè nhau -->
@@ -39,6 +39,12 @@
                         <a href="../../home_page/home_page.html" class="nav-link">
                             <span class="nav-icon home-icon"></span>
                             <span class="nav-label">Home</span>
+                        </a>
+                    </li>
+                    <li>
+                        <a href="../subjects/subjects.html" class="nav-link">
+                            <span class="nav-icon subjects-icon"></span>
+                            <span class="nav-label">Subject</span>
                         </a>
                     </li>
                     <li>
@@ -153,15 +159,15 @@
                         <ul class="user-menu-list" id="user-menu-list" role="menu" hidden>
                             <li role="none">
                                 <a href="/pages/settings/settings.html#profile" role="menuitem"><span class="menu-icon profile-icon"
-                                        aria-hidden="true"></span>Hồ sơ cá nhân</a>
+                                        aria-hidden="true"></span>Profile</a>
                             </li>
                             <li role="none">
                                 <a href="/pages/settings/settings.html#password" id="user-menu-change-pwd" role="menuitem"><span class="menu-icon password-icon"
-                                        aria-hidden="true"></span>Đổi mật khẩu</a>
+                                        aria-hidden="true"></span>Change Password</a>
                             </li>
                             <li role="none">
                                 <a href="/pages/auth/login.html" id="logout-button" role="menuitem" data-com-logout><span class="menu-icon logout-icon"
-                                        aria-hidden="true"></span>Đăng xuất</a>
+                                        aria-hidden="true"></span>Log Out</a>
                             </li>
                         </ul>
                     </div>
@@ -183,8 +189,8 @@
             </section>
 
             <!-- Thanh loại tài liệu và sắp xếp -->
-            <section class="res-toolbar" aria-label="Bộ lọc nhanh">
-                <div class="res-tabs" role="tablist" aria-label="Loại tài liệu">
+            <section class="res-toolbar" aria-label="Quick filters">
+                <div class="res-tabs" role="tablist" aria-label="Resource categories">
                     <button class="is-active" type="button" role="tab" data-category="all">All</button>
                     <button type="button" role="tab" data-category="document">Documents</button>
                     <button type="button" role="tab" data-category="code">Code</button>
@@ -192,7 +198,7 @@
                     <button type="button" role="tab" data-category="dataset">Datasets</button>
                 </div>
                 <label class="res-sort">Sort by:
-                    <select id="sort-select" aria-label="Sắp xếp tài liệu">
+                    <select id="sort-select" aria-label="Sort resources">
                         <option value="newest">Newest</option>
                         <option value="oldest">Oldest</option>
                         <option value="name">Name A–Z</option>
@@ -251,15 +257,15 @@
                     <!-- Trạng thái đang tải (Loading) -->
                     <div class="res-loading-state" id="loading-state" hidden>
                         <div class="res-spinner"></div>
-                        <p>Đang tải tài liệu học tập...</p>
+                        <p>Loading learning resources...</p>
                     </div>
 
                     <!-- Trạng thái báo lỗi kết nối máy chủ (Error State) -->
                     <div class="res-error-state" id="error-state" hidden>
                         <div class="res-error-icon">⚠️</div>
-                        <h2>Không thể tải danh sách tài liệu</h2>
-                        <p id="error-message">Đã có lỗi xảy ra khi kết nối máy chủ.</p>
-                        <button class="res-primary-button" id="retry-button" type="button">Thử lại</button>
+                        <h2>Unable to load resources</h2>
+                        <p id="error-message">An error occurred while connecting to the server.</p>
+                        <button class="res-primary-button" id="retry-button" type="button">Try Again</button>
                     </div>
 
                     <!-- Chỉ hiện khi tìm kiếm không có kết quả hoặc thư viện trống (Empty State) -->
@@ -275,7 +281,7 @@
                     <!-- Phân trang: Nút Load more -->
                     <div class="res-pagination-container" id="pagination-container" hidden>
                         <button class="res-load-more-btn" id="load-more-button" type="button">
-                            <span>Xem thêm tài liệu</span>
+                            <span>Load More Resources</span>
                             <span>↓</span>
                         </button>
                     </div>
@@ -319,7 +325,7 @@
     <dialog class="res-dialog res-detail-dialog" id="detail-dialog">
         <div class="res-dialog-shell">
             <button class="res-dialog-close" data-close-dialog="detail-dialog" type="button"
-                aria-label="Đóng">×</button>
+                aria-label="Close">×</button>
             <div class="res-detail-heading">
                 <div class="res-file-icon" id="detail-icon">PDF</div>
                 <div>
@@ -328,16 +334,16 @@
                     <p id="detail-meta"></p>
                 </div>
                 <div class="res-detail-actions-top" style="display: flex; align-items: center; gap: 8px;">
-                    <button class="res-icon-action-btn" id="detail-favorite-button" type="button" aria-label="Yêu thích tài liệu" title="Thêm vào yêu thích">
+                    <button class="res-icon-action-btn" id="detail-favorite-button" type="button" aria-label="Favorite resource" title="Add to favorites">
                         <svg class="star-icon" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2">
                             <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/>
                         </svg>
                     </button>
                     <button class="res-secondary-button" id="detail-edit-button" type="button" style="padding: 8px 12px; font-size: 13px; font-weight: 600;" hidden>
-                        ✏️ Sửa
+                        ✏️ Edit
                     </button>
                     <button class="res-secondary-button" id="detail-delete-button" type="button" style="padding: 8px 12px; font-size: 13px; font-weight: 600; color: #dc2626; border-color: #fca5a5;" hidden>
-                        🗑️ Xóa
+                        🗑️ Delete
                     </button>
                     <button class="res-primary-button" id="detail-download-button" type="button">
                         <svg aria-hidden="true"><use href="#icon-download"></use></svg> Download
@@ -362,15 +368,15 @@
     <!-- Modal sửa thông tin tài liệu -->
     <dialog class="res-dialog" id="edit-dialog">
         <form class="res-dialog-shell" id="edit-form">
-            <button class="res-dialog-close" data-close-dialog="edit-dialog" type="button" aria-label="Đóng">×</button>
+            <button class="res-dialog-close" data-close-dialog="edit-dialog" type="button" aria-label="Close">×</button>
             <div class="res-upload-title">
                 <p class="res-eyebrow">EDIT RESOURCE</p>
-                <h2>Chỉnh sửa tài liệu</h2>
-                <p>Cập nhật tiêu đề, môn học, phân loại và phần mô tả.</p>
+                <h2>Edit Resource</h2>
+                <p>Update the title, subject, category, and description.</p>
             </div>
             <div style="background: rgba(241, 245, 249, 0.8); border: 1px solid var(--res-line); border-radius: 10px; padding: 10px 14px; margin-bottom: 16px; font-size: 12px; color: #475569;">
-                <span>Tập tin đính kèm: </span><strong id="edit-original-filename" style="color: #0f172a;"></strong>
-                <small style="display: block; color: #94a3b8; margin-top: 2px;">(Không thể thay đổi file vật lý sau khi tải lên để bảo vệ tính toàn vẹn dữ liệu)</small>
+                <span>Attached file: </span><strong id="edit-original-filename" style="color: #0f172a;"></strong>
+                <small style="display: block; color: #94a3b8; margin-top: 2px;">(The uploaded file itself cannot be replaced to preserve data integrity)</small>
             </div>
             <div class="res-form-grid">
                 <div class="res-form-field">
@@ -397,7 +403,7 @@
             </div>
             <div class="res-dialog-actions">
                 <button class="res-secondary-button" data-close-dialog="edit-dialog" type="button">Cancel</button>
-                <button class="res-primary-button" id="edit-submit-button" type="submit">Lưu thay đổi</button>
+                <button class="res-primary-button" id="edit-submit-button" type="submit">Save Changes</button>
             </div>
         </form>
     </dialog>
@@ -405,13 +411,13 @@
     <!-- Modal xác nhận xóa tài liệu -->
     <dialog class="res-dialog" id="delete-dialog">
         <div class="res-dialog-shell" style="max-width: 440px; text-align: center;">
-            <button class="res-dialog-close" data-close-dialog="delete-dialog" type="button" aria-label="Đóng">×</button>
+            <button class="res-dialog-close" data-close-dialog="delete-dialog" type="button" aria-label="Close">×</button>
             <div style="font-size: 40px; margin-bottom: 8px;">🗑️</div>
-            <h2 style="font-size: 18px; color: #0f172a; margin: 0 0 8px;">Xác nhận xóa tài liệu</h2>
-            <p style="font-size: 13px; color: #64748b; margin: 0 0 18px; line-height: 1.5;">Bạn có chắc chắn muốn xóa tài liệu <strong id="delete-resource-title" style="color: var(--color-text);"></strong> không? Hành động này sẽ xóa vĩnh viễn dữ liệu trên máy chủ.</p>
+            <h2 style="font-size: 18px; color: #0f172a; margin: 0 0 8px;">Confirm Resource Deletion</h2>
+            <p style="font-size: 13px; color: #64748b; margin: 0 0 18px; line-height: 1.5;">Are you sure you want to delete <strong id="delete-resource-title" style="color: var(--color-text);"></strong>? This action will permanently remove the file from the server.</p>
             <div class="res-dialog-actions" style="justify-content: center; gap: 12px;">
-                <button class="res-secondary-button" data-close-dialog="delete-dialog" type="button">Hủy</button>
-                <button class="res-primary-button" id="confirm-delete-button" type="button" style="background: #dc2626; border-color: #dc2626;">Xóa vĩnh viễn</button>
+                <button class="res-secondary-button" data-close-dialog="delete-dialog" type="button">Cancel</button>
+                <button class="res-primary-button" id="confirm-delete-button" type="button" style="background: #dc2626; border-color: #dc2626;">Delete Permanently</button>
             </div>
         </div>
     </dialog>
@@ -420,7 +426,7 @@
     <dialog class="res-dialog res-upload-dialog" id="upload-dialog">
         <form class="res-dialog-shell" id="upload-form">
             <button class="res-dialog-close" data-close-dialog="upload-dialog" type="button"
-                aria-label="Đóng">×</button>
+                aria-label="Close">×</button>
             <div class="res-upload-title">
                 <p class="res-eyebrow">SHARE KNOWLEDGE</p>
                 <h2>Upload a resource</h2>
@@ -509,7 +515,7 @@
                             <input name="subject" id="resource-subject" type="text"
                                 placeholder="e.g. CSD203, Mathematics, Machine Learning..." autocomplete="off" required />
                             <button type="button" class="res-combobox-arrow-btn" id="subject-dropdown-toggle"
-                                aria-label="Mở danh sách gợi ý môn học" tabindex="-1">
+                                aria-label="Open subject suggestions" tabindex="-1">
                                 <svg class="res-select-arrow" viewBox="0 0 24 24" aria-hidden="true">
                                     <path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
                                 </svg>
@@ -517,8 +523,8 @@
                         </div>
                         <div class="res-custom-dropdown-menu res-combobox-dropdown" id="subject-dropdown-menu" hidden>
                             <div class="res-dropdown-header">
-                                <span>GỢI Ý MÔN HỌC</span>
-                                <small>Nhấp để chọn hoặc tự nhập</small>
+                                <span>SUGGESTED SUBJECTS</span>
+                                <small>Click to select or type a custom subject</small>
                             </div>
                             <ul class="res-subject-options-list" id="subject-options-list" role="listbox">
                                 <!-- Populated dynamically by JS -->
@@ -537,7 +543,7 @@
                 <div style="height: 5px; background: #e2e8f0; border-radius: 4px; overflow: hidden;">
                     <div id="upload-progress-bar" style="height: 100%; width: 0%; background: var(--res-blue); transition: width 0.25s ease;"></div>
                 </div>
-                <p id="upload-progress-text" style="font-size: 11px; color: var(--res-blue); font-weight: 600; margin: 4px 0 0;">Đang xử lý tải lên...</p>
+                <p id="upload-progress-text" style="font-size: 11px; color: var(--res-blue); font-weight: 600; margin: 4px 0 0;">Uploading file...</p>
             </div>
             <div class="res-dialog-actions">
                 <button class="res-secondary-button" data-close-dialog="upload-dialog" type="button">Cancel</button>
@@ -550,7 +556,7 @@
     <dialog class="res-dialog res-success-dialog" id="success-dialog">
         <div class="res-dialog-shell">
             <button class="res-dialog-close" data-close-dialog="success-dialog" type="button"
-                aria-label="Đóng">×</button>
+                aria-label="Close">×</button>
             <div class="res-success-mark">✓</div>
             <h2>Download started!</h2>
             <p>Your file will be downloaded shortly.</p>
@@ -593,6 +599,7 @@
             <path d="M12 7v5l3 2"></path>
         </symbol>
     </svg>
+    <script src="/js/subject-theme.js"></script>
     <script src="/js/resources.js"></script>
     <script src="/js/notifications-bell.js"></script>
     <script src="../../js/syncProfile.js"></script>

@@ -35,7 +35,7 @@ function recordAudit({ actorId, action, targetType, targetId = null, details = n
         [actorId, action, targetType, targetId, jsonDetails, ipAddress]
       );
     } catch (err) {
-      console.error('⚠️ [Audit] Lỗi ghi nhật ký quản trị:', err.message);
+      console.error('⚠️ [Audit] Failed to record audit log:', err.message);
     }
   });
 }
@@ -97,7 +97,7 @@ async function getAuditLogs({ page = 1, limit = 20, action = null, targetType = 
       id: r.id,
       actor: {
         id: r.actor_id,
-        name: r.actor_name || 'Quản trị viên',
+        name: r.actor_name || 'Administrator',
         role: r.actor_role,
         avatarUrl: r.actor_avatar
       },

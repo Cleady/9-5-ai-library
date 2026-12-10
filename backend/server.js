@@ -1,7 +1,17 @@
 const path = require('path');
-require('dotenv').config({ path: path.join(__dirname, '.env') });
+const fs = require('fs');
+const dotenv = require('dotenv');
+
+// Nạp biến môi trường từ cả backend/.env và .env ở thư mục gốc dự án trước mọi require khác
+for (const envPath of [path.resolve(__dirname, '.env'), path.resolve(__dirname, '../.env')]) {
+  if (fs.existsSync(envPath)) {
+    dotenv.config({ path: envPath });
+  }
+}
+
 const express = require('express');
 const cors = require('cors');
+const { verifySmtpConnection } = require('./utils/mailer');
 const authRoutes = require('./routes/authRoutes');
 const userRoutes = require('./routes/userRoutes');
 const adminRoutes = require('./routes/adminRoutes');
@@ -13,6 +23,10 @@ const resourceRoutes = require('./routes/resourceRoutes');
 const favoriteRoutes = require('./routes/favoriteRoutes');
 const settingsRoutes = require('./routes/settingsRoutes');
 const searchRoutes = require('./routes/searchRoutes');
+const studyCommentRoutes = require('./routes/studyCommentRoutes');
+const feedbackRoutes = require('./routes/feedbackRoutes');
+const practiceRoutes = require('./routes/practiceRoutes');
+const subjectRoutes = require('./routes/subjectRoutes');
 const { initDatabase } = require('./config/initDb');
 
 const app = express();
@@ -22,7 +36,7 @@ initDatabase().catch(err => console.error('Database initialization warning:', er
 
 // Kiểm tra an toàn cho JWT_SECRET khi khởi động hệ thống
 if (!process.env.JWT_SECRET || process.env.JWT_SECRET === 'your-secret-key-change-this' || process.env.JWT_SECRET.length < 16) {
-  console.warn('⚠️ CẢNH BÁO BẢO MẬT: JWT_SECRET đang sử dụng giá trị mặc định hoặc quá ngắn! Vui lòng cập nhật biến môi trường JWT_SECRET trong backend/.env trước khi triển khai sản xuất.');
+  console.warn('⚠️ SECURITY WARNING: JWT_SECRET is using a default or overly short value. Please update JWT_SECRET in backend/.env before deploying to production.');
 }
 
 // Middleware bảo mật & CORS
@@ -49,6 +63,10 @@ app.use('/api/resources', resourceRoutes);
 app.use('/api/favorites', favoriteRoutes);
 app.use('/api', settingsRoutes);
 app.use('/api/search', searchRoutes);
+app.use('/api/study-comments', studyCommentRoutes);
+app.use('/api/feedback', feedbackRoutes);
+app.use('/api/practice', practiceRoutes);
+app.use('/api/subjects', subjectRoutes);
 
 // 2. Lớp chặn bổ sung đặt trước static: trả 404 cho các đường dẫn nhạy cảm
 app.use((req, res, next) => {
@@ -86,6 +104,12 @@ app.get(['/', '/index.html'], (req, res) => {
   res.sendFile(path.join(__dirname, '../index.html'));
 });
 
+// Clean shorthand route matching /subject and /subjects -> Subject Center
+app.get(['/subject', '/subjects'], (req, res) => {
+  const qs = req.url.includes('?') ? req.url.slice(req.url.indexOf('?')) : '';
+  res.redirect('/pages/subjects/subjects.html' + qs);
+});
+
 const staticOptions = {
   dotfiles: 'deny',
   index: false
@@ -108,6 +132,7 @@ app.use((req, res) => {
 // Chạy Server
 const PORT = process.env.PORT || 3000;
 app.listen(PORT, () => {
-    console.log(`🚀 Server đang chạy tại http://localhost:${PORT}`);
+    console.log(`🚀 Server running at http://localhost:${PORT}`);
+    verifySmtpConnection().catch(() => {});
 });
 

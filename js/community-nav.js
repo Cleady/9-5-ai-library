@@ -67,7 +67,7 @@
     if (!target) return;
 
     target.replaceChildren();
-    var loading = make('p', 'com-discussion-empty', 'Đang tải danh sách cuộc thảo luận...');
+    var loading = make('p', 'com-discussion-empty', 'Loading discussions...');
     target.appendChild(loading);
 
     var endpoint = '/api/community/discussions?limit=50';
@@ -84,13 +84,13 @@
 
       var list = res.discussions || [];
       if (list.length === 0) {
-        target.appendChild(make('p', 'com-discussion-empty', 'Chưa tìm thấy cuộc thảo luận nào. Bạn có thể là người đầu tiên tạo thảo luận mới!'));
+        target.appendChild(make('p', 'com-discussion-empty', 'No discussions found yet. Start the first conversation!'));
         return;
       }
 
       list.forEach(function (item) {
         var author = item.author || {};
-        var authorName = author.full_name || (author.username ? author.username.split('@')[0] : 'Thành viên');
+        var authorName = author.full_name || (author.username ? author.username.split('@')[0] : 'Member');
 
         var row = make('a', 'com-discussion-row');
         row.href = 'discussion-detail.html?id=' + encodeURIComponent(item.id);
@@ -119,7 +119,7 @@
 
     } catch (err) {
       target.replaceChildren();
-      target.appendChild(make('p', 'com-discussion-empty', 'Lỗi khi tải danh sách thảo luận. Vui lòng thử lại.'));
+      target.appendChild(make('p', 'com-discussion-empty', 'Failed to load discussions. Please try again.'));
     }
   }
 
@@ -134,7 +134,7 @@
 
       var list = data.trending || [];
       if (list.length === 0) {
-        var empty = make('li', '', 'Chưa có chủ đề nổi bật');
+        var empty = make('li', '', 'No trending topics yet');
         empty.style.color = '#94a3b8';
         empty.style.fontSize = '12px';
         trends.appendChild(empty);
@@ -153,7 +153,7 @@
         trends.appendChild(row);
       });
     } catch (err) {
-      console.error('Lỗi tải trending tags:', err);
+      console.error('Failed to load trending tags:', err);
     }
   }
 
@@ -226,14 +226,14 @@
         var body = createForm.elements.body.value.trim();
 
         if (!title || !body) {
-          app.showToast('Vui lòng điền đầy đủ tiêu đề và nội dung thảo luận');
+          app.showToast('Please fill in both the discussion title and body.');
           return;
         }
 
         var submitBtn = createForm.querySelector('button[type="submit"]');
         if (submitBtn) {
           submitBtn.disabled = true;
-          submitBtn.textContent = 'Đang đăng...';
+          submitBtn.textContent = 'Posting...';
         }
 
         try {
@@ -249,7 +249,7 @@
             } else {
               modal.removeAttribute('open');
             }
-            app.showToast('Tạo cuộc thảo luận thành công!');
+            app.showToast('Discussion created successfully!');
             loadDiscussions(discState.tag, discState.query);
           }
         } catch (err) {
@@ -257,7 +257,7 @@
         } finally {
           if (submitBtn) {
             submitBtn.disabled = false;
-            submitBtn.textContent = 'Đăng thảo luận';
+            submitBtn.textContent = 'Post Discussion';
           }
         }
       });
@@ -277,12 +277,12 @@
     var discussionId = params.get('id');
     if (!discussionId) {
       target.replaceChildren();
-      target.appendChild(make('p', 'com-discussion-empty', 'Không tìm thấy ID cuộc thảo luận trong đường dẫn.'));
+      target.appendChild(make('p', 'com-discussion-empty', 'Discussion ID is missing from the URL.'));
       return;
     }
 
     target.replaceChildren();
-    var loading = make('div', 'com-discussion-empty', 'Đang nạp chi tiết thảo luận...');
+    var loading = make('div', 'com-discussion-empty', 'Loading discussion details...');
     target.appendChild(loading);
 
     try {
@@ -303,7 +303,7 @@
       // Kicker: tag & thời gian
       var kicker = make('div', 'com-detail-kicker');
       var tagBadge = make('span', 'com-discussion-tag', '#' + (discussion.tag || 'general'));
-      var timeNote = make('span', '', ' · Đăng ' + app.relativeTime(discussion.created_at));
+      var timeNote = make('span', '', ' · Posted ' + app.relativeTime(discussion.created_at));
       kicker.append(tagBadge, timeNote);
       card.appendChild(kicker);
 
@@ -316,7 +316,7 @@
       authorSection.appendChild(authorAvatar);
 
       var authorCopy = make('div', 'com-detail-author-copy');
-      var aName = (discussion.author && (discussion.author.full_name || discussion.author.username)) || 'Thành viên';
+      var aName = (discussion.author && (discussion.author.full_name || discussion.author.username)) || 'Member';
       var aRole = (discussion.author && discussion.author.role) ? (discussion.author.role.charAt(0).toUpperCase() + discussion.author.role.slice(1)) : 'Member';
       authorCopy.append(make('strong', '', aName), make('span', '', aRole));
       authorSection.appendChild(authorCopy);
@@ -324,11 +324,11 @@
       // Phân quyền xóa thảo luận: Tác giả HOẶC Admin/Owner
       var canDeleteDiscussion = user && (Number(user.id) === Number(discussion.author.id) || user.role === 'admin' || user.role === 'owner');
       if (canDeleteDiscussion) {
-        var delDiscBtn = make('button', 'com-btn-delete-discussion', '🗑️ Xóa thảo luận');
+        var delDiscBtn = make('button', 'com-btn-delete-discussion', '🗑️ Delete Discussion');
         delDiscBtn.type = 'button';
         delDiscBtn.style.marginLeft = 'auto';
         delDiscBtn.addEventListener('click', async function () {
-          if (!window.confirm('Bạn có chắc chắn muốn xóa cuộc thảo luận này không? Tất cả câu trả lời cũng sẽ bị xóa.')) {
+          if (!window.confirm('Are you sure you want to delete this discussion? All replies will also be deleted.')) {
             return;
           }
           delDiscBtn.disabled = true;
@@ -337,7 +337,7 @@
               method: 'DELETE'
             });
             if (delRes.success) {
-              app.showToast('Đã xóa cuộc thảo luận thành công!');
+              app.showToast('Discussion deleted successfully!');
               setTimeout(function () {
                 window.location.href = 'community-discussions.html';
               }, 600);
@@ -356,12 +356,12 @@
 
       // Phần bình luận / phản hồi
       var commentsSection = make('section', 'com-detail-comments');
-      var commentCountTitle = make('h2', '', 'Câu trả lời & Thảo luận (' + replies.length + ')');
+      var commentCountTitle = make('h2', '', 'Replies & Discussion (' + replies.length + ')');
       commentsSection.appendChild(commentCountTitle);
 
       var repliesList = make('div', 'com-detail-replies-list');
       if (replies.length === 0) {
-        var emptyReplies = make('p', '', 'Chưa có câu trả lời nào. Hãy là người đầu tiên chia sẻ góc nhìn của bạn nhé!');
+        var emptyReplies = make('p', '', 'No replies yet. Be the first to share your thoughts!');
         emptyReplies.style.color = '#94a3b8';
         emptyReplies.style.fontSize = '13px';
         emptyReplies.style.padding = '8px 0';
@@ -373,7 +373,7 @@
           row.appendChild(makeAvatar(reply.author));
 
           var commentCopy = make('div', 'com-detail-comment-copy');
-          var rName = (reply.author && (reply.author.full_name || reply.author.username)) || 'Thành viên';
+          var rName = (reply.author && (reply.author.full_name || reply.author.username)) || 'Member';
 
           var topRow = make('div');
           topRow.style.display = 'flex';
@@ -394,16 +394,16 @@
           // Quyền xóa câu trả lời: Tác giả reply HOẶC Admin/Owner
           var canDeleteReply = user && (Number(user.id) === Number(reply.user_id) || user.role === 'admin' || user.role === 'owner');
           if (canDeleteReply) {
-            var delReplyBtn = make('button', 'com-reply-delete-btn', 'Xóa');
+            var delReplyBtn = make('button', 'com-reply-delete-btn', 'Delete');
             delReplyBtn.type = 'button';
             delReplyBtn.addEventListener('click', async function () {
-              if (!window.confirm('Bạn có muốn xóa phản hồi này không?')) return;
+              if (!window.confirm('Are you sure you want to delete this reply?')) return;
               try {
                 var delRRes = await app.apiFetch('/api/community/discussions/replies/' + reply.id, {
                   method: 'DELETE'
                 });
                 if (delRRes.success) {
-                  app.showToast('Đã xóa phản hồi!');
+                  app.showToast('Reply deleted!');
                   renderDiscussionDetail();
                 }
               } catch (err) {
@@ -431,8 +431,8 @@
       replyInput.type = 'text';
       replyInput.name = 'content';
       replyInput.maxLength = 1000;
-      replyInput.placeholder = 'Viết câu trả lời hoặc thảo luận...';
-      replyInput.setAttribute('aria-label', 'Viết câu trả lời');
+      replyInput.placeholder = 'Write a reply or join the discussion...';
+      replyInput.setAttribute('aria-label', 'Write a reply');
       replyInput.required = true;
       replyInput.style.flex = '1';
       replyInput.style.padding = '10px 14px';
@@ -440,7 +440,7 @@
       replyInput.style.borderRadius = '8px';
       replyInput.style.fontSize = '13px';
 
-      var replySubmit = make('button', 'com-comment-submit', 'Gửi');
+      var replySubmit = make('button', 'com-comment-submit', 'Send');
       replySubmit.type = 'submit';
 
       replyForm.append(replyInput, replySubmit);
@@ -461,14 +461,14 @@
 
           if (postReplyRes.success) {
             replyInput.value = '';
-            app.showToast('Phản hồi đã được đăng!');
+            app.showToast('Reply posted!');
             renderDiscussionDetail();
           }
         } catch (err) {
           // apiFetch đã hiển thị toast
         } finally {
           replySubmit.disabled = false;
-          replySubmit.textContent = 'Gửi';
+          replySubmit.textContent = 'Send';
         }
       });
 
@@ -481,7 +481,7 @@
 
     } catch (err) {
       target.replaceChildren();
-      target.appendChild(make('p', 'com-discussion-empty', 'Không tìm thấy cuộc thảo luận này hoặc đã bị xóa.'));
+      target.appendChild(make('p', 'com-discussion-empty', 'This discussion was not found or has been deleted.'));
     }
   }
 
@@ -499,7 +499,7 @@
       }).slice(0, 3);
 
       if (items.length === 0) {
-        var empty = make('p', '', 'Chưa có thảo luận liên quan');
+        var empty = make('p', '', 'No related discussions yet');
         empty.style.color = '#94a3b8';
         empty.style.fontSize = '12px';
         related.appendChild(empty);
@@ -516,7 +516,7 @@
         related.appendChild(link);
       });
     } catch (err) {
-      console.error('Lỗi loadRelatedDiscussions:', err);
+      console.error('Failed to load related discussions:', err);
     }
   }
 
@@ -555,14 +555,14 @@
         var trendData = await app.apiFetch('/api/community/trending');
         var trends = trendData.trending || [];
         if (trends.length === 0) {
-          list.appendChild(make('p', 'com-discussion-empty', 'Chưa có xu hướng tìm kiếm nào.'));
+          list.appendChild(make('p', 'com-discussion-empty', 'No trending searches yet.'));
         } else {
           trends.forEach(function (topic) {
             var row = make('a', 'com-search-result');
             row.href = '/pages/community/community-feed.html?tag=' + encodeURIComponent(topic.tag);
             row.appendChild(make('span', 'com-result-icon', '#'));
             var copy = make('span', 'com-result-copy');
-            copy.append(make('strong', '', '#' + topic.tag), make('span', '', topic.count + ' bài viết'));
+            copy.append(make('strong', '', '#' + topic.tag), make('span', '', topic.count + ' posts'));
             row.append(copy, make('span', 'com-result-type', 'Topic'));
             list.appendChild(row);
           });
@@ -571,9 +571,9 @@
       return;
     }
 
-    if (title) title.textContent = 'Kết quả tìm kiếm cho “' + normalized + '”';
+    if (title) title.textContent = 'Search results for “' + normalized + '”';
     list.replaceChildren();
-    var loading = make('p', 'com-discussion-empty', 'Đang tìm kiếm...');
+    var loading = make('p', 'com-discussion-empty', 'Searching...');
     list.appendChild(loading);
 
     try {
@@ -598,7 +598,7 @@
         allItems.push({
           type: 'groups',
           title: g.name,
-          detail: (g.memberCount || 0) + ' thành viên' + (g.description ? ' · ' + g.description : ''),
+          detail: (g.memberCount || 0) + ' members' + (g.description ? ' · ' + g.description : ''),
           url: 'community-groups.html?id=' + g.id,
           raw: g
         });
@@ -608,7 +608,7 @@
         allItems.push({
           type: 'discussions',
           title: d.title,
-          detail: (d.replyCount || 0) + ' replies · ' + (d.author_name || 'Thành viên'),
+          detail: (d.replyCount || 0) + ' replies · ' + (d.author_name || 'Member'),
           url: 'discussion-detail.html?id=' + d.id,
           raw: d
         });
@@ -618,7 +618,7 @@
         allItems.push({
           type: 'topics',
           title: '#' + t.tag,
-          detail: t.count + ' bài viết liên quan',
+          detail: t.count + ' related posts',
           url: 'community-feed.html?tag=' + encodeURIComponent(t.tag),
           raw: t
         });
@@ -660,7 +660,7 @@
 
     } catch (err) {
       list.replaceChildren();
-      list.appendChild(make('p', 'com-discussion-empty', 'Lỗi khi tìm kiếm dữ liệu.'));
+      list.appendChild(make('p', 'com-discussion-empty', 'Failed to search community data.'));
     }
   }
 
@@ -707,12 +707,12 @@
       var url = window.location.href;
       if (navigator.clipboard && navigator.clipboard.writeText) {
         navigator.clipboard.writeText(url).then(function () {
-          app.showToast('Đã sao chép liên kết vào bộ nhớ tạm!');
+          app.showToast('Link copied to clipboard!');
         }).catch(function () {
-          app.showToast('Liên kết: ' + url);
+          app.showToast('Link: ' + url);
         });
       } else {
-        app.showToast('Liên kết: ' + url);
+        app.showToast('Link: ' + url);
       }
     }
   });

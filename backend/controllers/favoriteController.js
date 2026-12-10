@@ -1,4 +1,9 @@
 const db = require('../config/db');
+const {
+  normalizeSubjectCode,
+  resolveDefaultVisual,
+  readQuizzesIndexFresh
+} = require('../config/subjectPresets');
 
 /**
  * Format bytes thành định dạng hiển thị dung lượng (KB, MB, GB)
@@ -12,10 +17,15 @@ function formatSizeLabel(bytes) {
 }
 
 /**
- * Danh sách ID môn học thực hành hợp lệ trong hệ thống
- * Nguồn: Mảng tĩnh Lib95.practice.data.subjects trong js/practice-data.js (gồm 5 môn: CEA201, DBI202, PFP191, CSD203, CSI106)
+ * Kiểm tra động ID môn thực hành hợp lệ từ quizzes-index.json và bảng courses (không hardcode [1..9])
  */
-const VALID_PRACTICE_SUBJECT_IDS = [1, 2, 3, 4, 5, 6, 7, 8, 9];
+async function isValidPracticeSubjectId(numericId) {
+  const idx = readQuizzesIndexFresh();
+  if ((idx.subjects || []).some((s) => Number(s.id) === numericId)) return true;
+  if ((idx.quizzes || []).some((q) => Number(q.subjectId) === numericId)) return true;
+  const [rows] = await db.query('SELECT id FROM courses WHERE id = ? LIMIT 1', [numericId]);
+  return rows.length > 0;
+}
 
 /**
  * 1. LẤY TOÀN BỘ DANH SÁCH YÊU THÍCH (GET /api/favorites)
@@ -42,21 +52,24 @@ exports.getFavorites = async (req, res) => {
       ORDER BY uf.created_at DESC
     `, [userId]);
 
-    const lectureCourses = lecRows.map(r => ({
-      id: r.id,
-      code: r.code || r.name,
-      name: r.name,
-      title: r.title || r.name,
-      term: r.term || 'Kỳ II',
-      icon: r.icon || 'subject1-icon',
-      gradientFrom: r.gradient_from,
-      gradientTo: r.gradient_to,
-      videoCount: Number(r.videoCount) || 0,
-      addedAt: r.addedAt,
-      favoritedByMe: true
-    }));
+    const lectureCourses = lecRows.map(r => {
+      const visual = resolveDefaultVisual(r.code || r.name, r.icon, r.gradient_from, r.gradient_to);
+      return {
+        id: r.id,
+        code: r.code || r.name,
+        name: r.name,
+        title: r.title || r.name,
+        term: r.term || 'Term 2',
+        icon: visual.icon,
+        gradientFrom: visual.gradient_from,
+        gradientTo: visual.gradient_to,
+        videoCount: Number(r.videoCount) || 0,
+        addedAt: r.addedAt,
+        favoritedByMe: true
+      };
+    });
 
-    // 1.2 Môn thực hành (Practice)
+    // 1.2 Môn thực hành (Practice) — đối chiếu metadata từ MySQL courses & quizzes-index.json
     const [pracRows] = await db.query(`
       SELECT 
         uf.item_id,
@@ -67,12 +80,41 @@ exports.getFavorites = async (req, res) => {
       ORDER BY uf.created_at DESC
     `, [userId]);
 
-    const practiceSubjects = pracRows.map(r => ({
-      item_id: r.item_id,
-      created_at: r.created_at,
-      addedAt: r.addedAt,
-      favoritedByMe: true
-    }));
+    const [allCoursesRows] = await db.query('SELECT id, code, name, title, term, icon, gradient_from, gradient_to FROM courses');
+    const courseByCode = new Map();
+    for (const c of allCoursesRows) {
+      courseByCode.set(normalizeSubjectCode(c.code || c.name), c);
+    }
+
+    const qIdx = readQuizzesIndexFresh();
+    const quizSubById = new Map();
+    for (const ps of qIdx.subjects || []) {
+      quizSubById.set(Number(ps.id), ps);
+    }
+
+    const practiceSubjects = pracRows.map(r => {
+      const ps = quizSubById.get(Number(r.item_id)) || null;
+      const code = ps ? ps.code : '';
+      const matchedCourse = code ? courseByCode.get(normalizeSubjectCode(code)) : null;
+      const visual = resolveDefaultVisual(
+        code,
+        (matchedCourse && matchedCourse.icon) || (ps && ps.icon),
+        matchedCourse && matchedCourse.gradient_from,
+        matchedCourse && matchedCourse.gradient_to
+      );
+      return {
+        item_id: r.item_id,
+        code: (matchedCourse && matchedCourse.code) || code || null,
+        title: (matchedCourse && matchedCourse.title) || (ps && ps.name) || null,
+        term: (matchedCourse && matchedCourse.term) || 'Term 2',
+        icon: visual.icon,
+        gradientFrom: visual.gradient_from,
+        gradientTo: visual.gradient_to,
+        created_at: r.created_at,
+        addedAt: r.addedAt,
+        favoritedByMe: true
+      };
+    });
 
     // 1.3 Tài nguyên tài liệu (Resources) - KHÔNG trả stored_name
     const [resRows] = await db.query(`
@@ -109,7 +151,7 @@ exports.getFavorites = async (req, res) => {
         full_name: r.uploader_name || r.uploader_username,
         role: r.uploader_role
       } : {
-        full_name: 'Cựu thành viên',
+        full_name: 'Former Member',
         role: 'member'
       },
       favoritedByMe: true
@@ -122,8 +164,8 @@ exports.getFavorites = async (req, res) => {
       resources
     });
   } catch (err) {
-    console.error('Lỗi khi lấy danh sách tổng hợp yêu thích:', err);
-    res.status(500).json({ error: 'Không thể tải danh sách yêu thích' });
+    console.error('Error loading favorites:', err);
+    res.status(500).json({ error: 'Unable to load favorites' });
   }
 };
 
@@ -141,29 +183,29 @@ exports.toggleFavorite = async (req, res) => {
 
     // Kiểm tra trạng thái tài khoản
     if (req.user.status === 'banned') {
-      return res.status(403).json({ error: 'Tài khoản của bạn đã bị khóa (banned), không thể thực hiện thao tác này' });
+      return res.status(403).json({ error: 'Your account has been banned and cannot perform this action' });
     }
     if (req.user.status === 'pending') {
-      return res.status(403).json({ error: 'Tài khoản của bạn đang chờ phê duyệt (pending), không thể thực hiện thao tác này' });
+      return res.status(403).json({ error: 'Your account is pending approval and cannot perform this action' });
     }
 
     const { type, id } = req.body;
     const allowedTypes = ['lecture_course', 'practice_subject', 'resource'];
 
     if (!type || !allowedTypes.includes(type)) {
-      return res.status(400).json({ error: 'Loại yêu thích không hợp lệ (chấp nhận: lecture_course, practice_subject, resource)' });
+      return res.status(400).json({ error: 'Invalid favorite type (allowed: lecture_course, practice_subject, resource)' });
     }
 
     const numericId = parseInt(id, 10);
     if (isNaN(numericId) || numericId <= 0) {
-      return res.status(400).json({ error: 'ID mục yêu thích không hợp lệ (phải là số nguyên dương)' });
+      return res.status(400).json({ error: 'Invalid item ID (must be a positive integer)' });
     }
 
     // 2.1 Xử lý cho lecture_course
     if (type === 'lecture_course') {
       const [courses] = await db.query('SELECT id FROM courses WHERE id = ?', [numericId]);
       if (courses.length === 0) {
-        return res.status(404).json({ error: 'Môn học bài giảng không tồn tại' });
+        return res.status(404).json({ error: 'Lecture course not found' });
       }
 
       const [favRows] = await db.query(
@@ -176,20 +218,21 @@ exports.toggleFavorite = async (req, res) => {
           'DELETE FROM user_favorites WHERE user_id = ? AND item_type = ? AND item_id = ?',
           [userId, 'lecture_course', numericId]
         );
-        return res.json({ success: true, favorited: false, message: 'Đã bỏ yêu thích môn học bài giảng' });
+        return res.json({ success: true, favorited: false, message: 'Removed lecture course from favorites' });
       } else {
         await db.query(
           'INSERT INTO user_favorites (user_id, item_type, item_id) VALUES (?, ?, ?)',
           [userId, 'lecture_course', numericId]
         );
-        return res.json({ success: true, favorited: true, message: 'Đã thêm môn học bài giảng vào danh sách yêu thích' });
+        return res.json({ success: true, favorited: true, message: 'Added lecture course to favorites' });
       }
     }
 
     // 2.2 Xử lý cho practice_subject
     if (type === 'practice_subject') {
-      if (!VALID_PRACTICE_SUBJECT_IDS.includes(numericId)) {
-        return res.status(404).json({ error: 'Môn học thực hành không tồn tại' });
+      const isValid = await isValidPracticeSubjectId(numericId);
+      if (!isValid) {
+        return res.status(404).json({ error: 'Practice subject not found' });
       }
 
       const [favRows] = await db.query(
@@ -202,13 +245,13 @@ exports.toggleFavorite = async (req, res) => {
           'DELETE FROM user_favorites WHERE user_id = ? AND item_type = ? AND item_id = ?',
           [userId, 'practice_subject', numericId]
         );
-        return res.json({ success: true, favorited: false, message: 'Đã bỏ yêu thích môn học thực hành' });
+        return res.json({ success: true, favorited: false, message: 'Removed practice subject from favorites' });
       } else {
         await db.query(
           'INSERT INTO user_favorites (user_id, item_type, item_id) VALUES (?, ?, ?)',
           [userId, 'practice_subject', numericId]
         );
-        return res.json({ success: true, favorited: true, message: 'Đã thêm môn học thực hành vào danh sách yêu thích' });
+        return res.json({ success: true, favorited: true, message: 'Added practice subject to favorites' });
       }
     }
 
@@ -216,7 +259,7 @@ exports.toggleFavorite = async (req, res) => {
     if (type === 'resource') {
       const [resRows] = await db.query('SELECT id FROM resources WHERE id = ?', [numericId]);
       if (resRows.length === 0) {
-        return res.status(404).json({ error: 'Tài liệu không tồn tại' });
+        return res.status(404).json({ error: 'Resource not found' });
       }
 
       const [favRows] = await db.query(
@@ -229,17 +272,17 @@ exports.toggleFavorite = async (req, res) => {
           'DELETE FROM resource_favorites WHERE resource_id = ? AND user_id = ?',
           [numericId, userId]
         );
-        return res.json({ success: true, favorited: false, message: 'Đã bỏ yêu thích tài liệu' });
+        return res.json({ success: true, favorited: false, message: 'Removed resource from favorites' });
       } else {
         await db.query(
           'INSERT INTO resource_favorites (resource_id, user_id) VALUES (?, ?)',
           [numericId, userId]
         );
-        return res.json({ success: true, favorited: true, message: 'Đã thêm tài liệu vào danh sách yêu thích' });
+        return res.json({ success: true, favorited: true, message: 'Added resource to favorites' });
       }
     }
   } catch (err) {
-    console.error('Lỗi khi toggle yêu thích:', err);
-    res.status(500).json({ error: 'Không thể thực hiện thao tác yêu thích' });
+    console.error('Error toggling favorite:', err);
+    res.status(500).json({ error: 'Unable to update favorites' });
   }
 };

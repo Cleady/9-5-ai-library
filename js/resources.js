@@ -28,7 +28,7 @@
           // Kiểm tra xem có bản ghi nào có trường fileName (file người dùng tự upload trước đây)
           const hasUserFile = list.some((item) => item && (item.fileName || (typeof item.id === 'number' && item.id > 1000000)));
           if (hasUserFile) {
-            console.warn('[Resources] Phát hiện dữ liệu file cũ của người dùng trong localStorage. Giữ nguyên theo quy tắc an toàn:', list);
+            console.warn('[Resources] Legacy user resource entries detected in localStorage; preserving safely:', list);
             return;
           }
         }
@@ -40,7 +40,7 @@
         }
       }
     } catch (err) {
-      console.warn('[Resources] Bỏ qua dọn dẹp legacy storage:', err);
+      console.warn('[Resources] Skipped legacy storage cleanup:', err);
     }
   }
 
@@ -82,7 +82,7 @@
 
       // Nếu chưa đăng nhập hoặc token hết hạn -> Chuyển về trang đăng nhập
       if (res.status === 401) {
-        showToast('Vui lòng đăng nhập để tiếp tục. Đang chuyển hướng...');
+        showToast('Please sign in to continue. Redirecting...');
         setTimeout(() => {
           window.location.href = '/pages/auth/login.html';
         }, 1200);
@@ -259,11 +259,11 @@
       uploaderDiv.className = 'res-uploader-info';
 
       const uploaderLabel = document.createElement('span');
-      uploaderLabel.textContent = 'Đăng bởi: ';
+      uploaderLabel.textContent = 'Uploaded by: ';
       uploaderDiv.appendChild(uploaderLabel);
 
       const uploaderName = document.createElement('strong');
-      uploaderName.textContent = item.uploader.full_name || 'Thành viên';
+      uploaderName.textContent = item.uploader.full_name || 'Member';
       uploaderDiv.appendChild(uploaderName);
 
       if (item.uploader.role) {
@@ -300,8 +300,8 @@
     favBtn.type = 'button';
     favBtn.className = 'res-favorite-card-btn' + (item.favoritedByMe ? ' is-favorited' : '');
     favBtn.dataset.favId = String(item.id);
-    favBtn.setAttribute('aria-label', item.favoritedByMe ? 'Bỏ yêu thích' : 'Yêu thích');
-    favBtn.setAttribute('title', item.favoritedByMe ? 'Bỏ yêu thích' : 'Thêm vào yêu thích');
+    favBtn.setAttribute('aria-label', item.favoritedByMe ? 'Remove from favorites' : 'Favorite');
+    favBtn.setAttribute('title', item.favoritedByMe ? 'Remove from favorites' : 'Add to favorites');
     favBtn.innerHTML = `<svg viewBox="0 0 24 24" width="16" height="16" fill="${item.favoritedByMe ? '#f59e0b' : 'none'}" stroke="currentColor" stroke-width="2"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>`;
     actionsDiv.appendChild(favBtn);
 
@@ -309,8 +309,8 @@
     arrowBtn.type = 'button';
     arrowBtn.className = 'res-arrow-button';
     arrowBtn.dataset.detailId = String(item.id);
-    arrowBtn.setAttribute('aria-label', `Xem chi tiết: ${item.title}`);
-    arrowBtn.setAttribute('title', 'Xem chi tiết tài liệu');
+    arrowBtn.setAttribute('aria-label', `View details: ${item.title}`);
+    arrowBtn.setAttribute('title', 'View resource details');
     arrowBtn.innerHTML = `<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"></polyline></svg>`;
     actionsDiv.appendChild(arrowBtn);
 
@@ -332,9 +332,9 @@
       const isFiltering = Boolean(resourceState.keyword.trim() || resourceState.category !== 'all' || resourceState.subjects.length > 0 || resourceState.extension !== 'all');
 
       if (!isFiltering) {
-        emptyTitle.textContent = 'Kho tài liệu hiện đang trống';
-        emptyDesc.textContent = 'Chưa có tài liệu nào được chia sẻ. Hãy là người đầu tiên đóng góp tài liệu học tập!';
-        emptyActionButton.textContent = 'Tải lên tài liệu ngay';
+        emptyTitle.textContent = 'Resource library is empty';
+        emptyDesc.textContent = 'No resources have been shared yet. Be the first to contribute study materials!';
+        emptyActionButton.textContent = 'Upload a Resource';
       } else {
         emptyTitle.textContent = 'No resources found';
         emptyDesc.textContent = 'Try another keyword or clear your filters.';
@@ -397,7 +397,7 @@
 
     try {
       const res = await apiFetch(`${API_BASE}?${params.toString()}`);
-      if (!res.ok) throw new Error('Không thể tải tài liệu từ máy chủ');
+      if (!res.ok) throw new Error('Unable to load resources from server');
 
       const data = await res.json();
       const newItems = data.items || [];
@@ -422,7 +422,7 @@
       emptyState.hidden = true;
       paginationContainer.hidden = true;
       errorState.hidden = false;
-      $('#error-message').textContent = err.message || 'Không thể kết nối đến máy chủ.';
+      $('#error-message').textContent = err.message || 'Unable to connect to the server.';
     } finally {
       resourceState.loading = false;
     }
@@ -468,7 +468,7 @@
       // Cập nhật bộ lọc môn học
       renderSubjectFilters();
     } catch (err) {
-      console.warn('Lỗi khi tải thống kê:', err);
+      console.warn('Failed to load stats:', err);
     }
   }
 
@@ -486,7 +486,7 @@
 
       recentList.innerHTML = '';
       if (!data.items || data.items.length === 0) {
-        recentList.innerHTML = '<p style="font-size:12px; color:#94a3b8; text-align:center; padding:12px 0;">Chưa có tài liệu mới</p>';
+        recentList.innerHTML = '<p style="font-size:12px; color:#94a3b8; text-align:center; padding:12px 0;">No recent resources yet</p>';
         return;
       }
 
@@ -519,7 +519,7 @@
         recentList.appendChild(div);
       });
     } catch (err) {
-      console.warn('Lỗi khi tải tài liệu gần đây:', err);
+      console.warn('Failed to load recent resources:', err);
     }
   }
 
@@ -528,17 +528,17 @@
   // =========================================================
   async function downloadResource(id) {
     if (!id) return;
-    showToast('Đang chuẩn bị file tải xuống...');
+    showToast('Preparing file download...');
 
     try {
       const res = await apiFetch(`${API_BASE}/${id}/download`);
       if (res.status === 404) {
-        showToast('Tài liệu hoặc file không tồn tại trên máy chủ.');
+        showToast('Resource or file was not found on the server.');
         return;
       }
       if (!res.ok) {
         const errJson = await res.json().catch(() => ({}));
-        showToast(errJson.error || 'Không thể tải file về.');
+        showToast(errJson.error || 'Unable to download file.');
         return;
       }
 
@@ -569,12 +569,12 @@
       }
 
       // Mở modal báo thành công
-      $('.res-success-dialog p').textContent = `${filename} đã được tải xuống máy của bạn an toàn.`;
+      $('.res-success-dialog p').textContent = `${filename} has been downloaded safely to your device.`;
       openDialog(successDialog);
-      showToast(`✓ Đã bắt đầu tải xuống: ${filename}`);
+      showToast(`✓ Download started: ${filename}`);
     } catch (err) {
       if (err.message !== 'Unauthorized') {
-        showToast('Lỗi khi tải file, vui lòng thử lại.');
+        showToast('Failed to download file. Please try again.');
       }
     }
   }
@@ -601,7 +601,7 @@
       content.innerHTML = `
         <div style="padding: 36px 16px; text-align: center; color: #64748b;">
           <div class="res-spinner" style="margin: 0 auto 12px; border-top-color: var(--res-blue);"></div>
-          <p style="font-size: 13px; margin: 0;">Đang chuẩn bị bản xem trước tài liệu...</p>
+          <p style="font-size: 13px; margin: 0;">Preparing document preview...</p>
         </div>
       `;
 
@@ -611,9 +611,9 @@
         if (!res.ok) {
           content.innerHTML = `
             <div style="padding: 30px 16px; text-align: center; color: #dc2626;">
-              <p style="font-size: 13px; margin: 0 0 12px;">Không thể tải bản xem trước tài liệu này.</p>
+              <p style="font-size: 13px; margin: 0 0 12px;">Unable to load preview for this resource.</p>
               <button class="res-primary-button" type="button" id="preview-retry-download">
-                <svg aria-hidden="true"><use href="#icon-download"></use></svg> Tải về máy
+                <svg aria-hidden="true"><use href="#icon-download"></use></svg> Download File
               </button>
             </div>
           `;
@@ -640,7 +640,7 @@
           const infoSpan = document.createElement('span');
           infoSpan.style.fontSize = '12px';
           infoSpan.style.color = '#64748b';
-          infoSpan.textContent = `Xem trước PDF (${currentDetailResource.sizeLabel || ''})`;
+          infoSpan.textContent = `PDF Preview (${currentDetailResource.sizeLabel || ''})`;
           topBar.appendChild(infoSpan);
 
           const fullLink = document.createElement('a');
@@ -651,7 +651,7 @@
           fullLink.style.color = 'var(--res-blue)';
           fullLink.style.fontWeight = '600';
           fullLink.style.textDecoration = 'none';
-          fullLink.textContent = 'Mở toàn màn hình ↗';
+          fullLink.textContent = 'Open Fullscreen ↗';
           topBar.appendChild(fullLink);
 
           container.appendChild(topBar);
@@ -684,7 +684,7 @@
           const infoSpan = document.createElement('span');
           infoSpan.style.fontSize = '12px';
           infoSpan.style.color = '#64748b';
-          infoSpan.textContent = `Xem trước nội dung (.${ext.toUpperCase()} · tối đa 20 dòng đầu)`;
+          infoSpan.textContent = `File Preview (.${ext.toUpperCase()} · first 20 lines)`;
           topBar.appendChild(infoSpan);
 
           container.appendChild(topBar);
@@ -692,7 +692,7 @@
           const pre = document.createElement('pre');
           pre.className = 'res-preview-code';
           const code = document.createElement('code');
-          code.textContent = text || '(File rỗng)';
+          code.textContent = text || '(Empty file)';
           pre.appendChild(code);
           container.appendChild(pre);
 
@@ -717,14 +717,14 @@
           h3.style.fontSize = '15px';
           h3.style.color = '#0f172a';
           h3.style.margin = '0 0 6px';
-          h3.textContent = `Định dạng .${currentDetailResource.extension} không hỗ trợ xem trước trực tiếp`;
+          h3.textContent = `Direct preview is not supported for .${currentDetailResource.extension} files`;
           noticeBox.appendChild(h3);
 
           const p = document.createElement('p');
           p.style.fontSize = '13px';
           p.style.color = '#64748b';
           p.style.margin = '0 0 20px';
-          p.textContent = 'Vui lòng tải tài liệu về máy tính để xem trọn vẹn bằng phần mềm chuyên dụng.';
+          p.textContent = 'Please download the file to view it in full on your device.';
           noticeBox.appendChild(p);
 
           const dlBtn = document.createElement('button');
@@ -732,7 +732,7 @@
           dlBtn.className = 'res-primary-button';
           dlBtn.innerHTML = '<svg aria-hidden="true"><use href="#icon-download"></use></svg> ';
           const dlSpan = document.createElement('span');
-          dlSpan.textContent = `Tải xuống file (.${currentDetailResource.extension})`;
+          dlSpan.textContent = `Download file (.${currentDetailResource.extension})`;
           dlBtn.appendChild(dlSpan);
           dlBtn.addEventListener('click', () => downloadResource(currentDetailResource.id));
           noticeBox.appendChild(dlBtn);
@@ -741,12 +741,12 @@
         }
       } catch (err) {
         if (err.message !== 'Unauthorized') {
-          content.innerHTML = '<div style="padding: 24px; text-align: center; color: #dc2626;">Lỗi khi tải bản xem trước.</div>';
+          content.innerHTML = '<div style="padding: 24px; text-align: center; color: #dc2626;">Failed to load preview.</div>';
         }
       }
     } else if (resourceState.detailTab === 'related') {
       const h3 = document.createElement('h3');
-      h3.textContent = 'Tài liệu cùng chủ đề';
+      h3.textContent = 'Related Resources';
       content.appendChild(h3);
 
       if (currentDetailResource.related && currentDetailResource.related.length > 0) {
@@ -777,37 +777,37 @@
         });
       } else {
         const emptyP = document.createElement('p');
-        emptyP.textContent = 'Chưa có tài liệu liên quan nào khác.';
+        emptyP.textContent = 'No other related resources yet.';
         content.appendChild(emptyP);
       }
     } else {
       // Overview
       const h3Desc = document.createElement('h3');
-      h3Desc.textContent = 'Giới thiệu tài liệu';
+      h3Desc.textContent = 'About This Resource';
       content.appendChild(h3Desc);
 
       const pDesc = document.createElement('p');
-      pDesc.textContent = currentDetailResource.description || 'Không có mô tả chi tiết cho tài liệu này.';
+      pDesc.textContent = currentDetailResource.description || 'No description provided for this resource.';
       content.appendChild(pDesc);
 
       const h3Info = document.createElement('h3');
-      h3Info.textContent = 'Thông tin chi tiết';
+      h3Info.textContent = 'File Details';
       content.appendChild(h3Info);
 
       const grid = document.createElement('div');
       grid.className = 'res-key-grid';
 
       const d1 = document.createElement('div');
-      d1.innerHTML = `<span>Định dạng</span><strong>${currentDetailResource.extension}</strong>`;
+      d1.innerHTML = `<span>Format</span><strong>${currentDetailResource.extension}</strong>`;
       grid.appendChild(d1);
 
       const d2 = document.createElement('div');
-      d2.innerHTML = `<span>Dung lượng</span><strong>${currentDetailResource.sizeLabel}</strong>`;
+      d2.innerHTML = `<span>File Size</span><strong>${currentDetailResource.sizeLabel}</strong>`;
       grid.appendChild(d2);
 
       const d3 = document.createElement('div');
       const d3Span = document.createElement('span');
-      d3Span.textContent = 'Môn học';
+      d3Span.textContent = 'Subject';
       const d3Strong = document.createElement('strong');
       d3Strong.textContent = currentDetailResource.subject;
       d3.appendChild(d3Span);
@@ -815,13 +815,13 @@
       grid.appendChild(d3);
 
       const d4 = document.createElement('div');
-      d4.innerHTML = `<span>Lượt tải</span><strong>${currentDetailResource.downloads}</strong>`;
+      d4.innerHTML = `<span>Downloads</span><strong>${currentDetailResource.downloads}</strong>`;
       grid.appendChild(d4);
 
       if (currentDetailResource.uploader) {
         const d5 = document.createElement('div');
         const d5Span = document.createElement('span');
-        d5Span.textContent = 'Người chia sẻ';
+        d5Span.textContent = 'Shared By';
         const d5Strong = document.createElement('strong');
         d5Strong.textContent = `${currentDetailResource.uploader.full_name} (${currentDetailResource.uploader.role})`;
         d5.appendChild(d5Span);
@@ -837,8 +837,8 @@
     const detailFavBtn = $('#detail-favorite-button');
     if (!detailFavBtn) return;
     detailFavBtn.classList.toggle('is-favorited', isFav);
-    detailFavBtn.setAttribute('title', isFav ? 'Bỏ yêu thích' : 'Thêm vào yêu thích');
-    detailFavBtn.setAttribute('aria-label', isFav ? 'Bỏ yêu thích' : 'Yêu thích');
+    detailFavBtn.setAttribute('title', isFav ? 'Remove from favorites' : 'Add to favorites');
+    detailFavBtn.setAttribute('aria-label', isFav ? 'Remove from favorites' : 'Favorite');
     const svg = detailFavBtn.querySelector('svg');
     if (svg) svg.setAttribute('fill', isFav ? '#f59e0b' : 'none');
   }
@@ -847,7 +847,7 @@
     if (!id) return;
     const token = getAuthToken();
     if (!token) {
-      showToast('Vui lòng đăng nhập để lưu tài liệu vào mục yêu thích.');
+      showToast('Please sign in to save resources to favorites.');
       return;
     }
 
@@ -855,7 +855,7 @@
       const res = await apiFetch(`${API_BASE}/${id}/favorite`, { method: 'POST' });
       if (!res.ok) {
         const errJson = await res.json().catch(() => ({}));
-        throw new Error(errJson.error || 'Không thể cập nhật yêu thích');
+        throw new Error(errJson.error || 'Unable to update favorites');
       }
       const data = await res.json();
       const isFav = Boolean(data.favorited);
@@ -872,16 +872,16 @@
       // Cập nhật tất cả các nút card tương ứng trong danh sách
       $$(`[data-fav-id="${id}"]`).forEach((btn) => {
         btn.classList.toggle('is-favorited', isFav);
-        btn.setAttribute('title', isFav ? 'Bỏ yêu thích' : 'Thêm vào yêu thích');
-        btn.setAttribute('aria-label', isFav ? 'Bỏ yêu thích' : 'Yêu thích');
+        btn.setAttribute('title', isFav ? 'Remove from favorites' : 'Add to favorites');
+        btn.setAttribute('aria-label', isFav ? 'Remove from favorites' : 'Favorite');
         const svg = btn.querySelector('svg');
         if (svg) svg.setAttribute('fill', isFav ? '#f59e0b' : 'none');
       });
 
-      showToast(data.message || (isFav ? '✓ Đã thêm vào mục yêu thích' : 'Đã bỏ yêu thích tài liệu'));
+      showToast(data.message || (isFav ? '✓ Added to favorites' : 'Removed from favorites'));
     } catch (err) {
       if (err.message !== 'Unauthorized') {
-        showToast(err.message || 'Lỗi khi cập nhật yêu thích.');
+        showToast(err.message || 'Failed to update favorites.');
       }
     }
   }
@@ -891,7 +891,7 @@
     try {
       const res = await apiFetch(`${API_BASE}/${id}`);
       if (!res.ok) {
-        showToast('Không thể tải thông tin chi tiết tài liệu');
+        showToast('Unable to load resource details');
         return;
       }
 
@@ -962,14 +962,14 @@
             relContainer.appendChild(rDiv);
           });
         } else {
-          relContainer.innerHTML = '<p style="font-size:12px; color:#94a3b8;">Chưa có tài liệu liên quan.</p>';
+          relContainer.innerHTML = '<p style="font-size:12px; color:#94a3b8;">No related resources yet.</p>';
         }
       }
 
       openDialog(detailDialog);
     } catch (err) {
       if (err.message !== 'Unauthorized') {
-        showToast('Lỗi khi mở chi tiết tài liệu');
+        showToast('Failed to open resource details');
       }
     }
   }
@@ -1008,13 +1008,13 @@
       const description = ($('#edit-description')?.value || '').trim();
 
       if (!title) {
-        showToast('Tiêu đề không được để trống.');
+        showToast('Title cannot be empty.');
         return;
       }
 
       if (editSubmitBtn) {
         editSubmitBtn.disabled = true;
-        editSubmitBtn.textContent = 'Đang lưu...';
+        editSubmitBtn.textContent = 'Saving...';
       }
 
       try {
@@ -1025,11 +1025,11 @@
 
         const data = await res.json();
         if (!res.ok) {
-          throw new Error(data.error || 'Cập nhật tài liệu thất bại');
+          throw new Error(data.error || 'Failed to update resource');
         }
 
         closeDialog(editDialog);
-        showToast('✓ Cập nhật tài liệu thành công!');
+        showToast('✓ Resource updated successfully!');
 
         // Cập nhật thông tin chi tiết hiện tại
         currentDetailResource.title = title;
@@ -1051,12 +1051,12 @@
         ]);
       } catch (err) {
         if (err.message !== 'Unauthorized') {
-          showToast(err.message || 'Lỗi khi cập nhật tài liệu.');
+          showToast(err.message || 'Failed to update resource.');
         }
       } finally {
         if (editSubmitBtn) {
           editSubmitBtn.disabled = false;
-          editSubmitBtn.textContent = 'Lưu thay đổi';
+          editSubmitBtn.textContent = 'Save Changes';
         }
       }
     });
@@ -1078,7 +1078,7 @@
       if (!currentDetailResource) return;
 
       confirmDeleteBtn.disabled = true;
-      confirmDeleteBtn.textContent = 'Đang xóa...';
+      confirmDeleteBtn.textContent = 'Deleting...';
 
       try {
         const res = await apiFetch(`${API_BASE}/${currentDetailResource.id}`, {
@@ -1087,12 +1087,12 @@
 
         const data = await res.json();
         if (!res.ok) {
-          throw new Error(data.error || 'Xóa tài liệu không thành công');
+          throw new Error(data.error || 'Failed to delete resource');
         }
 
         closeDialog(deleteDialog);
         closeDialog(detailDialog);
-        showToast('✓ Đã xóa tài liệu vĩnh viễn!');
+        showToast('✓ Resource deleted permanently!');
 
         // Làm mới lại kho tài liệu
         await Promise.all([
@@ -1102,11 +1102,11 @@
         ]);
       } catch (err) {
         if (err.message !== 'Unauthorized') {
-          showToast(err.message || 'Lỗi khi xóa tài liệu.');
+          showToast(err.message || 'Failed to delete resource.');
         }
       } finally {
         confirmDeleteBtn.disabled = false;
-        confirmDeleteBtn.textContent = 'Xóa vĩnh viễn';
+        confirmDeleteBtn.textContent = 'Delete Permanently';
       }
     });
   }
@@ -1125,7 +1125,7 @@
       const p = document.createElement('p');
       p.style.fontSize = '12px';
       p.style.color = '#94a3b8';
-      p.textContent = 'Chưa có môn học nào';
+      p.textContent = 'No subjects yet';
       fieldset.appendChild(p);
       return;
     }
@@ -1190,7 +1190,7 @@
 
     // 4. Reset tìm kiếm
     emptyActionButton?.addEventListener('click', () => {
-      if (emptyActionButton.textContent === 'Tải lên tài liệu ngay') {
+      if (emptyActionButton.textContent === 'Upload a Resource') {
         $('#open-upload-button')?.click();
         return;
       }
@@ -1335,11 +1335,22 @@
     const subjectMenu = $('#subject-dropdown-menu');
     const subjectOptionsList = $('#subject-options-list');
 
+    let canonicalCourseCodes = [];
+    if (window.Lib95 && window.Lib95.subjectTheme && window.Lib95.subjectTheme.fetchCourses) {
+      window.Lib95.subjectTheme.fetchCourses().then((courses) => {
+        canonicalCourseCodes = (courses || []).map((c) => c.code).filter(Boolean);
+      }).catch(() => {});
+    }
+
     function renderSubjectOptions(filterText = '') {
       if (!subjectOptionsList) return;
-      const allSubs = availableSubjects.length > 0 ? availableSubjects : [
-        'CSD203', 'CEA201', 'MAS291', 'CSI104', 'MAE101', 'Machine Learning', 'Mathematics', 'Programming', 'Data Science'
-      ];
+      const mergedSet = new Set();
+      canonicalCourseCodes.forEach((c) => mergedSet.add(c));
+      availableSubjects.forEach((s) => { if (s) mergedSet.add(s); });
+      if (mergedSet.size === 0) {
+        ['CEA201', 'DBI202', 'PFP191', 'CSD203', 'CSI106', 'MAD101', 'MAE101', 'JPD113', 'AIG202c'].forEach((c) => mergedSet.add(c));
+      }
+      const allSubs = Array.from(mergedSet);
       const query = filterText.trim().toLowerCase();
       const filtered = allSubs.filter((s) => !query || s.toLowerCase().includes(query));
 
@@ -1347,7 +1358,7 @@
       if (query && !allSubs.some((s) => s.toLowerCase() === query)) {
         html += `
           <li role="option" class="res-subject-opt is-custom-create" data-value="${filterText.trim()}">
-            <span class="res-sub-tag">✍️ Đặt tên môn:</span>
+            <span class="res-sub-tag">✍️ Custom subject:</span>
             <strong>"${filterText.trim()}"</strong>
           </li>`;
       }
@@ -1363,7 +1374,7 @@
             </li>`;
         }).join('');
       } else if (!html) {
-        html = '<li style="padding:10px; font-size:12px; color:#94a3b8; text-align:center;">Gõ tên môn học tùy ý và tải lên</li>';
+        html = '<li style="padding:10px; font-size:12px; color:#94a3b8; text-align:center;">Type any subject name and upload</li>';
       }
 
       subjectOptionsList.innerHTML = html;
@@ -1414,7 +1425,7 @@
     $('#open-upload-button')?.addEventListener('click', () => {
       const token = getAuthToken();
       if (!token) {
-        showToast('Vui lòng đăng nhập để tải tài liệu lên thư viện.');
+        showToast('Please sign in to upload resources.');
         setTimeout(() => {
           window.location.href = '/pages/auth/login.html';
         }, 1200);
@@ -1448,10 +1459,10 @@
         : `${(file.size / (1024 * 1024)).toFixed(2)} MB`;
 
       const typeLabels = {
-        document: 'Documents (Tài liệu)',
-        code: 'Code (Mã nguồn)',
-        template: 'Templates (Mẫu/Slide)',
-        dataset: 'Datasets (Tập dữ liệu)'
+        document: 'Documents',
+        code: 'Code',
+        template: 'Templates / Slides',
+        dataset: 'Datasets'
       };
 
       selectedFile.innerHTML = `
@@ -1461,9 +1472,9 @@
             <span style="color:#64748b; font-size:11px;">${sizeText}</span>
           </div>
           <div style="font-size:11px; color:#059669; font-weight:600; display:flex; align-items:center; gap:6px; flex-wrap:wrap; margin-top:2px;">
-            <span>✓ Tự động nhận diện:</span>
+            <span>✓ Auto-detected:</span>
             <span style="background:#d1fae5; padding:2px 6px; border-radius:4px; color:#065f46;">${typeLabels[detectedType] || detectedType}</span>
-            ${detectedSubject ? `<span style="background:#e0f2fe; padding:2px 6px; border-radius:4px; color:#0369a1;">Gợi ý môn: ${detectedSubject}</span>` : `<span style="background:#fef3c7; padding:2px 6px; border-radius:4px; color:#92400e;">✍️ Bạn có thể nhập môn học bên dưới</span>`}
+            ${detectedSubject ? `<span style="background:#e0f2fe; padding:2px 6px; border-radius:4px; color:#0369a1;">Suggested subject: ${detectedSubject}</span>` : `<span style="background:#fef3c7; padding:2px 6px; border-radius:4px; color:#92400e;">✍️ You can enter a subject below</span>`}
           </div>
         </div>
       `;
@@ -1495,14 +1506,14 @@
 
       const file = fileInput.files[0];
       if (!file) {
-        showToast('Vui lòng chọn một file để tải lên.');
+        showToast('Please select a file to upload.');
         return;
       }
 
       // 1. Kiểm tra Client-side: Dung lượng tối đa 20MB
       const MAX_SIZE = 20 * 1024 * 1024;
       if (file.size > MAX_SIZE) {
-        showToast('Dung lượng file vượt quá giới hạn 20MB. Vui lòng chọn file nhỏ hơn.');
+        showToast('File size exceeds the 20MB limit. Please choose a smaller file.');
         return;
       }
 
@@ -1510,13 +1521,13 @@
       const ext = file.name.split('.').pop().toLowerCase();
       const allowedExts = ['pdf', 'doc', 'docx', 'ppt', 'pptx', 'xls', 'xlsx', 'csv', 'zip', 'py', 'ipynb', 'txt', 'md'];
       if (!allowedExts.includes(ext)) {
-        showToast(`Định dạng .${ext} không được hỗ trợ. Vui lòng chọn tài liệu học tập.`);
+        showToast(`Format .${ext} is not supported. Please choose a valid study resource file.`);
         return;
       }
 
       const titleVal = ($('#upload-title')?.value || '').trim();
       if (!titleVal) {
-        showToast('Vui lòng nhập tiêu đề tài liệu.');
+        showToast('Please enter a resource title.');
         return;
       }
 
@@ -1535,12 +1546,12 @@
       // Khóa nút submit và hiện tiến trình
       if (submitBtn) {
         submitBtn.disabled = true;
-        submitBtn.textContent = 'Đang tải lên...';
+        submitBtn.textContent = 'Uploading...';
       }
       if (progressContainer) {
         progressContainer.hidden = false;
         if (progressBar) progressBar.style.width = '45%';
-        if (progressText) progressText.textContent = 'Đang gửi dữ liệu lên máy chủ...';
+        if (progressText) progressText.textContent = 'Uploading file to server...';
       }
 
       try {
@@ -1553,14 +1564,14 @@
 
         const data = await res.json();
         if (!res.ok) {
-          throw new Error(data.error || 'Tải lên không thành công');
+          throw new Error(data.error || 'Upload failed');
         }
 
         if (progressBar) progressBar.style.width = '100%';
-        if (progressText) progressText.textContent = 'Hoàn tất!';
+        if (progressText) progressText.textContent = 'Done!';
 
         // Thành công: Đóng dialog, reset form
-        showToast('✓ Tải lên tài liệu thành công!');
+        showToast('✓ Resource uploaded successfully!');
         form.reset();
         selectedFile.hidden = true;
         closeDialog(uploadDialog);
@@ -1577,7 +1588,7 @@
         ]);
       } catch (err) {
         if (err.message !== 'Unauthorized') {
-          showToast(err.message || 'Lỗi khi tải lên tài liệu.');
+          showToast(err.message || 'Failed to upload resource.');
         }
       } finally {
         if (submitBtn) {
@@ -1686,7 +1697,7 @@
     clearButton?.addEventListener('click', () => {
       $$('.notification-item.is-unread').forEach((item) => item.classList.remove('is-unread'));
       if (dot) dot.hidden = true;
-      bell?.setAttribute('aria-label', 'Notifications (không có thông báo mới)');
+      bell?.setAttribute('aria-label', 'Notifications (no unread)');
     });
 
     $('.search')?.addEventListener('submit', (event) => event.preventDefault());

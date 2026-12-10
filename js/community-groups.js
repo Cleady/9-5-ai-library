@@ -48,14 +48,14 @@
       var description = createGroupForm.elements.description.value.trim();
 
       if (!name) {
-        app.showToast('Vui lòng nhập tên nhóm');
+        app.showToast('Please enter a group name.');
         return;
       }
 
       var submitBtn = createGroupForm.querySelector('button[type="submit"]');
       if (submitBtn) {
         submitBtn.disabled = true;
-        submitBtn.textContent = 'Đang tạo...';
+        submitBtn.textContent = 'Creating...';
       }
 
       try {
@@ -71,7 +71,7 @@
           } else {
             createGroupModal.removeAttribute('open');
           }
-          app.showToast('Đã tạo nhóm thành công!');
+          app.showToast('Group created successfully!');
           loadGroups();
         }
       } catch (err) {
@@ -79,7 +79,7 @@
       } finally {
         if (submitBtn) {
           submitBtn.disabled = false;
-          submitBtn.textContent = 'Tạo nhóm';
+          submitBtn.textContent = 'Create Group';
         }
       }
     });
@@ -96,11 +96,11 @@
     top.append(icon, title);
     card.appendChild(top);
 
-    var desc = make('p', 'com-group-desc', group.description || 'Cùng học tập, chia sẻ và thảo luận.');
+    var desc = make('p', 'com-group-desc', group.description || 'Learn, share resources, and discuss together.');
     card.appendChild(desc);
 
     var footer = make('div', 'com-group-footer');
-    var count = make('span', 'com-group-members-count', group.memberCount + ' thành viên');
+    var count = make('span', 'com-group-members-count', group.memberCount + ' members');
     count.dataset.comGroupCount = group.id;
 
     var btn = make('button', 'com-button');
@@ -129,16 +129,16 @@
           group.memberCount += group.isMember ? 1 : -1;
           group.memberCount = Math.max(0, group.memberCount);
 
-          count.textContent = group.memberCount + ' thành viên';
+          count.textContent = group.memberCount + ' members';
 
           if (group.isMember) {
             btn.className = 'com-button com-btn-joined';
             btn.textContent = '✓ Joined';
-            app.showToast('Đã tham gia nhóm ' + group.name);
+            app.showToast('Joined group ' + group.name);
           } else {
             btn.className = 'com-button com-button--primary';
             btn.textContent = '+ Join';
-            app.showToast('Đã rời khỏi nhóm ' + group.name);
+            app.showToast('Left group ' + group.name);
           }
         }
       } catch (err) {
@@ -157,7 +157,7 @@
   // 5. Tải danh sách nhóm từ API
   async function loadGroups() {
     grid.replaceChildren();
-    var loading = make('p', 'com-discussion-empty', 'Đang tải danh sách nhóm...');
+    var loading = make('p', 'com-discussion-empty', 'Loading groups...');
     grid.appendChild(loading);
 
     try {
@@ -166,7 +166,7 @@
 
       var list = res.groups || [];
       if (list.length === 0) {
-        grid.appendChild(make('p', 'com-discussion-empty', 'Chưa có nhóm nào được tạo.'));
+        grid.appendChild(make('p', 'com-discussion-empty', 'No groups created yet.'));
         return;
       }
 
@@ -196,7 +196,7 @@
 
     } catch (err) {
       grid.replaceChildren();
-      grid.appendChild(make('p', 'com-discussion-empty', 'Lỗi khi tải danh sách nhóm.'));
+      grid.appendChild(make('p', 'com-discussion-empty', 'Failed to load groups.'));
     }
   }
 

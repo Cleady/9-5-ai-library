@@ -209,8 +209,8 @@
     if (!ytId) {
       if (ytContainer) ytContainer.style.display = 'none';
       if (ytError) {
-        if (ytErrorTitle) ytErrorTitle.textContent = 'Link video YouTube không hợp lệ';
-        if (ytErrorDesc) ytErrorDesc.textContent = 'Không thể trích xuất ID video từ đường link bài giảng.';
+        if (ytErrorTitle) ytErrorTitle.textContent = 'Invalid YouTube video URL';
+        if (ytErrorDesc) ytErrorDesc.textContent = 'Unable to extract video ID from the lecture URL.';
         if (ytErrorLink) ytErrorLink.style.display = 'none';
         ytError.style.display = 'flex';
       }
@@ -310,14 +310,14 @@
             if (ytError) {
               var code = event.data;
               if (code === 101 || code === 150) {
-                if (ytErrorTitle) ytErrorTitle.textContent = 'Chủ sở hữu đã tắt cho phép nhúng video';
-                if (ytErrorDesc) ytErrorDesc.textContent = 'Video này không cho phép phát trên các trang web bên ngoài. Vui lòng xem trực tiếp trên YouTube.';
+                if (ytErrorTitle) ytErrorTitle.textContent = 'Embedding disabled by video owner';
+                if (ytErrorDesc) ytErrorDesc.textContent = 'This video cannot be played on external websites. Please watch directly on YouTube.';
               } else if (code === 100) {
-                if (ytErrorTitle) ytErrorTitle.textContent = 'Video không tồn tại hoặc đã bị xóa';
-                if (ytErrorDesc) ytErrorDesc.textContent = 'Không tìm thấy video này trên YouTube.';
+                if (ytErrorTitle) ytErrorTitle.textContent = 'Video not found or removed';
+                if (ytErrorDesc) ytErrorDesc.textContent = 'This video could not be found on YouTube.';
               } else {
-                if (ytErrorTitle) ytErrorTitle.textContent = 'Không thể phát video YouTube này';
-                if (ytErrorDesc) ytErrorDesc.textContent = 'Đã xảy ra lỗi khi tải trình phát YouTube.';
+                if (ytErrorTitle) ytErrorTitle.textContent = 'Unable to play this YouTube video';
+                if (ytErrorDesc) ytErrorDesc.textContent = 'An error occurred while loading the YouTube player.';
               }
               ytError.style.display = 'flex';
             }
@@ -634,7 +634,7 @@
                 '<h4 class="lec-material-name">' + res.title + '</h4>' +
                 '<p class="lec-material-size">' + res.size + '</p>' +
               '</div>' +
-              '<a href="' + res.url + '" download class="lec-material-dl" aria-label="Tải xuống ' + res.title + '">' +
+              '<a href="' + res.url + '" download class="lec-material-dl" aria-label="Download ' + res.title + '">' +
                 '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4M7 10l5 5 5-5M12 15V3"/></svg>' +
               '</a>' +
             '</div>';
@@ -702,36 +702,39 @@
     // Nhắc nhở người dùng đăng nhập thân thiện nếu chưa có phiên
     if (!token) {
       if (inputEl) {
-        inputEl.placeholder = 'Vui lòng đăng nhập tài khoản để tham gia thảo luận bài giảng...';
+        inputEl.placeholder = 'Please sign in to join the lecture discussion...';
       }
       if (btnSubmit) {
-        btnSubmit.textContent = 'Đăng nhập để gửi';
+        btnSubmit.textContent = 'Sign in to post';
       }
     }
 
     function loadComments() {
-      fetch('/api/lms/lectures/' + lectureId + '/comments')
-        .then(function (res) { return res.json(); })
+      var authToken = localStorage.getItem('token');
+      fetch('/api/lms/lectures/' + lectureId + '/comments', {
+        headers: authToken ? { 'Authorization': 'Bearer ' + authToken } : {}
+      })
+        .then(function (res) { return res.ok ? res.json() : { success: false }; })
         .then(function (data) {
           if (data.success && Array.isArray(data.comments)) {
             renderComments(data.comments);
           }
         })
         .catch(function (err) {
-          console.warn('Lỗi load comments:', err);
+          console.warn('Failed to load comments:', err);
         });
     }
 
     function renderComments(comments) {
       if (!commentsListEl) return;
-      if (countEl) countEl.textContent = comments.length + ' bình luận';
+      if (countEl) countEl.textContent = comments.length + (comments.length === 1 ? ' comment' : ' comments');
 
       commentsListEl.innerHTML = '';
 
       if (comments.length === 0) {
         var emptyP = document.createElement('p');
         emptyP.style.cssText = 'color: #64748b; font-size: 14px; text-align: center; padding: 20px;';
-        emptyP.textContent = 'Chưa có bình luận nào. Hãy là người đầu tiên đặt câu hỏi hoặc chia sẻ ý kiến về bài học này!';
+        emptyP.textContent = 'No comments yet. Be the first to ask a question or share your thoughts!';
         commentsListEl.appendChild(emptyP);
         return;
       }
@@ -759,7 +762,7 @@
         var authorWrap = document.createElement('div');
         var strong = document.createElement('strong');
         strong.style.cssText = 'font-size: 14px; color: #0f172a;';
-        strong.textContent = c.user_name || 'Thành viên';
+        strong.textContent = c.user_name || 'Member';
         authorWrap.appendChild(strong);
 
         if (c.user_role === 'owner' || c.user_role === 'admin' || c.user_role === 'staff') {
@@ -782,10 +785,10 @@
           delBtn.type = 'button';
           delBtn.className = 'lec-btn-del-cmt';
           delBtn.style.cssText = 'background: none; border: none; color: #94a3b8; font-size: 12px; cursor: pointer;';
-          delBtn.title = 'Xóa bình luận';
+          delBtn.title = 'Delete comment';
           delBtn.textContent = '✕';
           delBtn.addEventListener('click', function () {
-            if (!confirm('Bạn có muốn xóa bình luận này?')) return;
+            if (!confirm('Are you sure you want to delete this comment?')) return;
             fetch('/api/lms/comments/' + c.id, {
               method: 'DELETE',
               headers: {
@@ -796,7 +799,7 @@
             .then(function (res) { return res.json(); })
             .then(function (d) {
               if (d.success) loadComments();
-              else alert(d.error || 'Lỗi khi xóa bình luận');
+              else alert(d.error || 'Failed to delete comment');
             });
           });
           header.appendChild(delBtn);
@@ -817,14 +820,14 @@
     if (btnSubmit) {
       btnSubmit.addEventListener('click', function () {
         if (!token) {
-          alert('Vui lòng đăng nhập để gửi bình luận thảo luận!');
+          alert('Please sign in to post a comment.');
           window.location.href = 'login.html';
           return;
         }
 
         var content = inputEl.value.trim();
         if (!content) {
-          alert('Vui lòng nhập nội dung bình luận!');
+          alert('Please enter a comment.');
           return;
         }
 
@@ -842,12 +845,12 @@
             inputEl.value = '';
             loadComments();
           } else {
-            alert('Lỗi: ' + (data.error || 'Không thể gửi bình luận'));
+            alert('Error: ' + (data.error || 'Unable to post comment'));
           }
         })
         .catch(function (err) {
           console.error(err);
-          alert('Lỗi kết nối khi gửi bình luận');
+          alert('Connection error while posting comment');
         });
       });
     }
@@ -866,8 +869,8 @@
 
       var subject = core.getSubjectById(lecture.subjectId) || {
         id: lecture.subjectId,
-        name: lecture.courseName || 'Khóa học',
-        title: lecture.courseTitle || 'Bài giảng',
+        name: lecture.courseName || 'Course',
+        title: lecture.courseTitle || 'Lecture',
         gradientFrom: lecture.gradientFrom || '#38bdf8',
         gradientTo: lecture.gradientTo || '#0284c7'
       };
@@ -925,7 +928,7 @@
           resHtml += '</div>';
           resTabContent.innerHTML = resHtml;
         } else {
-          resTabContent.innerHTML = '<p class="lec-empty-text">Chưa có tài liệu đính kèm cho bài giảng này.</p>';
+          resTabContent.innerHTML = '<p class="lec-empty-text">No attached resources for this lecture yet.</p>';
         }
       }
 
@@ -945,8 +948,8 @@
       /* Nếu chưa có trong cache tĩnh, hiển thị trạng thái đang tải, TUYỆT ĐỐI không xóa DOM thẻ video */
       var mainTitleEl = document.getElementById('lec-detail-title');
       var metaEl = document.getElementById('lec-detail-meta');
-      if (mainTitleEl) mainTitleEl.textContent = 'Đang tải bài giảng...';
-      if (metaEl) metaEl.textContent = 'Vui lòng đợi trong giây lát...';
+      if (mainTitleEl) mainTitleEl.textContent = 'Loading lecture...';
+      if (metaEl) metaEl.textContent = 'Please wait a moment...';
     }
 
     /* 2. Tải dữ liệu tươi từ Backend API */
@@ -960,9 +963,9 @@
           mainEl.innerHTML =
             '<div class="lec-empty" style="text-align: center; padding: 60px 20px;">' +
               '<div style="font-size: 48px; margin-bottom: 12px;">⚠️</div>' +
-              '<h2 style="font-size: 20px; font-weight: 700; color: #0f172a; margin-bottom: 8px;">Không tìm thấy bài giảng</h2>' +
-              '<p style="color: #64748b; font-size: 14px; margin-bottom: 20px;">Bài giảng bạn đang tìm không tồn tại hoặc đã bị xóa khỏi hệ thống.</p>' +
-              '<a href="lectures.html" class="button-primary" style="text-decoration: none; display: inline-block; padding: 8px 18px;">← Quay lại danh sách bài giảng</a>' +
+              '<h2 style="font-size: 20px; font-weight: 700; color: #0f172a; margin-bottom: 8px;">Lecture Not Found</h2>' +
+              '<p style="color: #64748b; font-size: 14px; margin-bottom: 20px;">The lecture you are looking for does not exist or has been removed.</p>' +
+              '<a href="lectures.html" class="button-primary" style="text-decoration: none; display: inline-block; padding: 8px 18px;">← Back to Lectures</a>' +
             '</div>';
         }
       }

@@ -2,7 +2,7 @@
 function createRateLimiter(options = {}) {
     const windowMs = options.windowMs || 15 * 60 * 1000; // Mặc định 15 phút
     const maxAttempts = options.maxAttempts || 10; // Tối đa 10 lần
-    const message = options.message || 'Quá nhiều lần thử yêu cầu. Vui lòng thử lại sau 15 phút.';
+    const message = options.message || 'Too many requests. Please try again in 15 minutes.';
 
     const store = new Map();
 
@@ -47,27 +47,37 @@ module.exports = {
     authRateLimiter: createRateLimiter({
         windowMs: 15 * 60 * 1000,
         maxAttempts: 10,
-        message: 'Quá nhiều lần thử đăng nhập hoặc đăng ký. Vui lòng thử lại sau 15 phút.'
+        message: 'Too many sign-in or sign-up attempts. Please try again in 15 minutes.'
     }),
     forgotPasswordRateLimiter: createRateLimiter({
         windowMs: 15 * 60 * 1000,
         maxAttempts: 5,
-        message: 'Bạn đã yêu cầu gửi mã OTP quá nhiều lần. Vui lòng thử lại sau 15 phút.'
+        message: 'Too many OTP requests. Please try again in 15 minutes.'
     }),
     verifyOtpRateLimiter: createRateLimiter({
         windowMs: 15 * 60 * 1000,
         maxAttempts: 10,
-        message: 'Bạn đã thử xác thực OTP quá nhiều lần. Vui lòng thử lại sau 15 phút.'
+        message: 'Too many OTP verification attempts. Please try again in 15 minutes.'
     }),
     resetPasswordRateLimiter: createRateLimiter({
         windowMs: 15 * 60 * 1000,
         maxAttempts: 10,
-        message: 'Bạn đã thử đặt lại mật khẩu quá nhiều lần. Vui lòng thử lại sau 15 phút.'
+        message: 'Too many password reset attempts. Please try again in 15 minutes.'
     }),
     searchRateLimiter: createRateLimiter({
         windowMs: 60 * 1000,
         maxAttempts: 120,
-        message: 'Bạn đã thực hiện quá nhiều lượt tìm kiếm. Vui lòng thử lại sau giây lát.'
+        message: 'Too many search requests. Please try again in a moment.'
+    }),
+    commentRateLimiter: createRateLimiter({
+        windowMs: 5 * 60 * 1000,
+        maxAttempts: 20,
+        message: 'You are commenting too quickly. Please wait a few minutes and try again.'
+    }),
+    feedbackWriteRateLimiter: createRateLimiter({
+        windowMs: 5 * 60 * 1000,
+        maxAttempts: 40,
+        message: 'Too many feedback requests. Please wait a moment and try again.'
     }),
     createRateLimiter
 };

@@ -34,16 +34,16 @@ function addDays(dateStr, days) {
 function calculateDelta(curr, prev) {
   if (prev === 0) {
     if (curr === 0) {
-      return { percent: 0, text: 'Không đổi', direction: 'neutral', noBaseline: false };
+      return { percent: 0, text: 'No change', direction: 'neutral', noBaseline: false };
     }
-    return { percent: null, text: `+${curr} mới`, direction: 'up', noBaseline: true };
+    return { percent: null, text: `+${curr} new`, direction: 'up', noBaseline: true };
   }
   const pct = Math.round(((curr - prev) / prev) * 100);
   const sign = pct > 0 ? '↑ ' : pct < 0 ? '↓ ' : '';
   const dir = pct > 0 ? 'up' : pct < 0 ? 'down' : 'neutral';
   return {
     percent: pct,
-    text: `${sign}${Math.abs(pct)}% so với kỳ trước`,
+    text: `${sign}${Math.abs(pct)}% vs previous period`,
     direction: dir,
     noBaseline: false
   };
@@ -57,7 +57,7 @@ exports.getDashboardStats = async (req, res) => {
 
     if (!daysMap[range]) {
       return res.status(400).json({
-        error: 'Khoảng thời gian không hợp lệ. Chỉ chấp nhận: 7d, 30d, 90d.'
+        error: 'Invalid range. Allowed values: 7d, 30d, 90d.'
       });
     }
 
@@ -250,7 +250,7 @@ exports.getDashboardStats = async (req, res) => {
         from: fromStr,
         to: todayStr,
         days: numDays,
-        label: `${fromStr.slice(5)} đến ${todayStr.slice(5)}`
+        label: `${fromStr.slice(5)} to ${todayStr.slice(5)}`
       },
       cards: {
         users: {
@@ -287,8 +287,8 @@ exports.getDashboardStats = async (req, res) => {
       }
     });
   } catch (error) {
-    console.error('Lỗi getDashboardStats:', error);
-    return res.status(500).json({ error: 'Lỗi máy chủ khi lấy dữ liệu dashboard' });
+    console.error('Error in getDashboardStats:', error);
+    return res.status(500).json({ error: 'Server error while loading dashboard stats' });
   }
 };
 
@@ -307,16 +307,16 @@ exports.getSystemActivity = async (req, res) => {
 
     // Subqueries định nghĩa hoạt động (sử dụng CAST để chuẩn hóa kiểu dữ liệu và collation tránh lỗi collation mix)
     const queries = [
-      `SELECT CAST('user_registered' AS CHAR(50)) as type, CAST(u.id AS SIGNED) as actor_id, CAST(COALESCE(u.full_name, SUBSTRING_INDEX(u.username, '@', 1)) AS CHAR(100)) as actor_name, CAST(u.avatar_url AS CHAR(255)) as actor_avatar, CAST('đã đăng ký tài khoản mới' AS CHAR(100)) as action_desc, CAST(NULL AS CHAR(255)) as target, CAST('/pages/admin/admin.html?tab=users' AS CHAR(100)) as href, u.created_at as at FROM users u`,
-      `SELECT CAST('course_created' AS CHAR(50)) as type, CAST(NULL AS SIGNED) as actor_id, CAST('Hệ thống' AS CHAR(100)) as actor_name, CAST(NULL AS CHAR(255)) as actor_avatar, CAST('đã tạo môn học mới' AS CHAR(100)) as action_desc, CAST(c.name AS CHAR(255)) as target, CAST('/pages/lectures/lectures.html' AS CHAR(100)) as href, c.created_at as at FROM courses c`,
-      `SELECT CAST('lecture_created' AS CHAR(50)) as type, CAST(NULL AS SIGNED) as actor_id, CAST('Hệ thống' AS CHAR(100)) as actor_name, CAST(NULL AS CHAR(255)) as actor_avatar, CAST('đã thêm bài giảng' AS CHAR(100)) as action_desc, CAST(l.title AS CHAR(255)) as target, CAST('/pages/lectures/lectures.html' AS CHAR(100)) as href, l.created_at as at FROM lectures l`,
-      `SELECT CAST('post_created' AS CHAR(50)) as type, CAST(u.id AS SIGNED) as actor_id, CAST(COALESCE(u.full_name, SUBSTRING_INDEX(u.username, '@', 1)) AS CHAR(100)) as actor_name, CAST(u.avatar_url AS CHAR(255)) as actor_avatar, CAST('đã đăng bài viết mới' AS CHAR(100)) as action_desc, CAST(SUBSTRING(p.content, 1, 60) AS CHAR(255)) as target, CAST('/pages/community/community_feed.html' AS CHAR(100)) as href, p.created_at as at FROM community_posts p JOIN users u ON p.user_id = u.id`,
-      `SELECT CAST('comment_created' AS CHAR(50)) as type, CAST(u.id AS SIGNED) as actor_id, CAST(COALESCE(u.full_name, SUBSTRING_INDEX(u.username, '@', 1)) AS CHAR(100)) as actor_name, CAST(u.avatar_url AS CHAR(255)) as actor_avatar, CAST('đã bình luận bài viết' AS CHAR(100)) as action_desc, CAST(SUBSTRING(c.content, 1, 60) AS CHAR(255)) as target, CAST('/pages/community/community_feed.html' AS CHAR(100)) as href, c.created_at as at FROM community_comments c JOIN users u ON c.user_id = u.id`,
-      `SELECT CAST('discussion_created' AS CHAR(50)) as type, CAST(u.id AS SIGNED) as actor_id, CAST(COALESCE(u.full_name, SUBSTRING_INDEX(u.username, '@', 1)) AS CHAR(100)) as actor_name, CAST(u.avatar_url AS CHAR(255)) as actor_avatar, CAST('đã tạo chủ đề thảo luận' AS CHAR(100)) as action_desc, CAST(SUBSTRING(d.title, 1, 60) AS CHAR(255)) as target, CAST('/pages/community/community_discussion.html' AS CHAR(100)) as href, d.created_at as at FROM community_discussions d JOIN users u ON d.user_id = u.id`,
-      `SELECT CAST('reply_created' AS CHAR(50)) as type, CAST(u.id AS SIGNED) as actor_id, CAST(COALESCE(u.full_name, SUBSTRING_INDEX(u.username, '@', 1)) AS CHAR(100)) as actor_name, CAST(u.avatar_url AS CHAR(255)) as actor_avatar, CAST('đã phản hồi thảo luận' AS CHAR(100)) as action_desc, CAST(SUBSTRING(r.content, 1, 60) AS CHAR(255)) as target, CAST('/pages/community/community_discussion.html' AS CHAR(100)) as href, r.created_at as at FROM community_discussion_replies r JOIN users u ON r.user_id = u.id`,
-      `SELECT CAST('group_joined' AS CHAR(50)) as type, CAST(u.id AS SIGNED) as actor_id, CAST(COALESCE(u.full_name, SUBSTRING_INDEX(u.username, '@', 1)) AS CHAR(100)) as actor_name, CAST(u.avatar_url AS CHAR(255)) as actor_avatar, CAST('đã tham gia nhóm' AS CHAR(100)) as action_desc, CAST(g.name AS CHAR(255)) as target, CAST('/pages/community/community_groups.html' AS CHAR(100)) as href, gm.joined_at as at FROM community_group_members gm JOIN users u ON gm.user_id = u.id JOIN community_groups g ON gm.group_id = g.id`,
-      `SELECT CAST('resource_uploaded' AS CHAR(50)) as type, CAST(u.id AS SIGNED) as actor_id, CAST(COALESCE(u.full_name, SUBSTRING_INDEX(u.username, '@', 1)) AS CHAR(100)) as actor_name, CAST(u.avatar_url AS CHAR(255)) as actor_avatar, CAST('đã tải lên tài liệu' AS CHAR(100)) as action_desc, CAST(r.title AS CHAR(255)) as target, CAST('/pages/resources/resources.html' AS CHAR(100)) as href, r.created_at as at FROM resources r LEFT JOIN users u ON r.user_id = u.id`,
-      `SELECT CAST('lecture_comment_created' AS CHAR(50)) as type, CAST(lc.user_id AS SIGNED) as actor_id, CAST(lc.user_name AS CHAR(100)) as actor_name, CAST(lc.user_avatar AS CHAR(255)) as actor_avatar, CAST('đã bình luận bài giảng' AS CHAR(100)) as action_desc, CAST(SUBSTRING(lc.content, 1, 60) AS CHAR(255)) as target, CAST('/pages/lectures/lectures.html' AS CHAR(100)) as href, lc.created_at as at FROM lecture_comments lc`
+      `SELECT CAST('user_registered' AS CHAR(50)) as type, CAST(u.id AS SIGNED) as actor_id, CAST(COALESCE(u.full_name, SUBSTRING_INDEX(u.username, '@', 1)) AS CHAR(100)) as actor_name, CAST(u.avatar_url AS CHAR(255)) as actor_avatar, CAST('registered a new account' AS CHAR(100)) as action_desc, CAST(NULL AS CHAR(255)) as target, CAST('/pages/admin/admin.html?tab=users' AS CHAR(100)) as href, u.created_at as at FROM users u`,
+      `SELECT CAST('course_created' AS CHAR(50)) as type, CAST(NULL AS SIGNED) as actor_id, CAST('System' AS CHAR(100)) as actor_name, CAST(NULL AS CHAR(255)) as actor_avatar, CAST('created a new course' AS CHAR(100)) as action_desc, CAST(c.name AS CHAR(255)) as target, CAST('/pages/lectures/lectures.html' AS CHAR(100)) as href, c.created_at as at FROM courses c`,
+      `SELECT CAST('lecture_created' AS CHAR(50)) as type, CAST(NULL AS SIGNED) as actor_id, CAST('System' AS CHAR(100)) as actor_name, CAST(NULL AS CHAR(255)) as actor_avatar, CAST('added a new lecture' AS CHAR(100)) as action_desc, CAST(l.title AS CHAR(255)) as target, CAST('/pages/lectures/lectures.html' AS CHAR(100)) as href, l.created_at as at FROM lectures l`,
+      `SELECT CAST('post_created' AS CHAR(50)) as type, CAST(u.id AS SIGNED) as actor_id, CAST(COALESCE(u.full_name, SUBSTRING_INDEX(u.username, '@', 1)) AS CHAR(100)) as actor_name, CAST(u.avatar_url AS CHAR(255)) as actor_avatar, CAST('published a new post' AS CHAR(100)) as action_desc, CAST(SUBSTRING(p.content, 1, 60) AS CHAR(255)) as target, CAST('/pages/community/community_feed.html' AS CHAR(100)) as href, p.created_at as at FROM community_posts p JOIN users u ON p.user_id = u.id`,
+      `SELECT CAST('comment_created' AS CHAR(50)) as type, CAST(u.id AS SIGNED) as actor_id, CAST(COALESCE(u.full_name, SUBSTRING_INDEX(u.username, '@', 1)) AS CHAR(100)) as actor_name, CAST(u.avatar_url AS CHAR(255)) as actor_avatar, CAST('commented on a post' AS CHAR(100)) as action_desc, CAST(SUBSTRING(c.content, 1, 60) AS CHAR(255)) as target, CAST('/pages/community/community_feed.html' AS CHAR(100)) as href, c.created_at as at FROM community_comments c JOIN users u ON c.user_id = u.id`,
+      `SELECT CAST('discussion_created' AS CHAR(50)) as type, CAST(u.id AS SIGNED) as actor_id, CAST(COALESCE(u.full_name, SUBSTRING_INDEX(u.username, '@', 1)) AS CHAR(100)) as actor_name, CAST(u.avatar_url AS CHAR(255)) as actor_avatar, CAST('started a discussion' AS CHAR(100)) as action_desc, CAST(SUBSTRING(d.title, 1, 60) AS CHAR(255)) as target, CAST('/pages/community/community_discussion.html' AS CHAR(100)) as href, d.created_at as at FROM community_discussions d JOIN users u ON d.user_id = u.id`,
+      `SELECT CAST('reply_created' AS CHAR(50)) as type, CAST(u.id AS SIGNED) as actor_id, CAST(COALESCE(u.full_name, SUBSTRING_INDEX(u.username, '@', 1)) AS CHAR(100)) as actor_name, CAST(u.avatar_url AS CHAR(255)) as actor_avatar, CAST('replied to a discussion' AS CHAR(100)) as action_desc, CAST(SUBSTRING(r.content, 1, 60) AS CHAR(255)) as target, CAST('/pages/community/community_discussion.html' AS CHAR(100)) as href, r.created_at as at FROM community_discussion_replies r JOIN users u ON r.user_id = u.id`,
+      `SELECT CAST('group_joined' AS CHAR(50)) as type, CAST(u.id AS SIGNED) as actor_id, CAST(COALESCE(u.full_name, SUBSTRING_INDEX(u.username, '@', 1)) AS CHAR(100)) as actor_name, CAST(u.avatar_url AS CHAR(255)) as actor_avatar, CAST('joined a group' AS CHAR(100)) as action_desc, CAST(g.name AS CHAR(255)) as target, CAST('/pages/community/community_groups.html' AS CHAR(100)) as href, gm.joined_at as at FROM community_group_members gm JOIN users u ON gm.user_id = u.id JOIN community_groups g ON gm.group_id = g.id`,
+      `SELECT CAST('resource_uploaded' AS CHAR(50)) as type, CAST(u.id AS SIGNED) as actor_id, CAST(COALESCE(u.full_name, SUBSTRING_INDEX(u.username, '@', 1)) AS CHAR(100)) as actor_name, CAST(u.avatar_url AS CHAR(255)) as actor_avatar, CAST('uploaded a resource' AS CHAR(100)) as action_desc, CAST(r.title AS CHAR(255)) as target, CAST('/pages/resources/resources.html' AS CHAR(100)) as href, r.created_at as at FROM resources r LEFT JOIN users u ON r.user_id = u.id`,
+      `SELECT CAST('lecture_comment_created' AS CHAR(50)) as type, CAST(lc.user_id AS SIGNED) as actor_id, CAST(lc.user_name AS CHAR(100)) as actor_name, CAST(lc.user_avatar AS CHAR(255)) as actor_avatar, CAST('commented on a lecture' AS CHAR(100)) as action_desc, CAST(SUBSTRING(lc.content, 1, 60) AS CHAR(255)) as target, CAST('/pages/lectures/lectures.html' AS CHAR(100)) as href, lc.created_at as at FROM lecture_comments lc`
     ];
 
     const unionAllSql = queries.join(' UNION ALL ');
@@ -343,7 +343,7 @@ exports.getSystemActivity = async (req, res) => {
       type: a.type,
       actor: {
         id: a.actor_id,
-        name: a.actor_name || 'Người dùng',
+        name: a.actor_name || 'User',
         avatarUrl: a.actor_avatar || null
       },
       actionDesc: a.action_desc,
@@ -361,7 +361,7 @@ exports.getSystemActivity = async (req, res) => {
       activities: formattedActivities
     });
   } catch (error) {
-    console.error('Lỗi getSystemActivity:', error);
-    return res.status(500).json({ error: 'Lỗi máy chủ khi lấy nhật ký hoạt động' });
+    console.error('Error in getSystemActivity:', error);
+    return res.status(500).json({ error: 'Server error while loading system activity' });
   }
 };

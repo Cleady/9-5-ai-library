@@ -20,6 +20,16 @@
 
   /* ====== PRACTICE HOME (practice.html) ====== */
 
+  function renderSubjectTile(sub, className, size, imgSize) {
+    if (window.Lib95 && window.Lib95.subjectTheme && window.Lib95.subjectTheme.renderTileHtml) {
+      var opts = { className: className || '' };
+      if (size) opts.size = size;
+      if (imgSize) opts.imgSize = imgSize;
+      return window.Lib95.subjectTheme.renderTileHtml(sub, opts);
+    }
+    return '<span class="prc-subject-icon-tile prc-icon-blue" aria-hidden="true"><span class="subject-icon ' + (sub.icon || 'subject1-icon') + '"></span></span>';
+  }
+
   /* Khởi tạo trang Practice Home */
   function initPracticeHome() {
     var page = document.getElementById('prc-home-page');
@@ -30,6 +40,16 @@
     renderContinuePracticing();
     renderSubjectCards();
 
+    // Đồng bộ metadata môn học (tên, icon, màu nền pastel) từ MySQL courses
+    if (window.Lib95 && window.Lib95.subjectTheme && window.Lib95.subjectTheme.fetchCourses) {
+      window.Lib95.subjectTheme.fetchCourses().then(function (courses) {
+        if (window.Lib95.subjectTheme.syncPracticeSubjectsMetadata(courses)) {
+          renderSubjectCards();
+          renderContinuePracticing();
+        }
+      });
+    }
+
     var viewAllBtn = document.querySelector('.prc-view-all');
     if (viewAllBtn) {
       viewAllBtn.addEventListener('click', function (e) {
@@ -38,10 +58,9 @@
         var listHtml = '<ul style="list-style:none; padding:0; margin:0; text-align:left; max-height:300px; overflow-y:auto;">';
         subjects.forEach(function(sub) {
           listHtml += '<li style="padding:12px; border-bottom:1px solid #e5e7eb;">' +
-                      '<a href="practice-subject.html?subject=' + sub.id + '" style="text-decoration:none; color:#1f2937; font-weight:500; display:flex; align-items:center; gap:12px;">' +
-                      '<div class="prc-subject-icon-tile ' + ({1:'prc-icon-blue',2:'prc-icon-teal',3:'prc-icon-blue',4:'prc-icon-green',5:'prc-icon-pink',6:'prc-icon-purple',7: 'prc-icon-rose', 8: 'prc-icon-pink', 9: 'prc-icon-indigo'}[sub.id]||'prc-icon-blue') + '" style="width:32px;height:32px;border-radius:6px;display:flex;align-items:center;justify-content:center;">' +
-                      '<span class="subject-icon ' + sub.icon + '" style="font-size:16px;"></span></div>' +
-                      '<span>' + sub.name + ' <span style="color:#6b7280; font-size:14px; margin-left:8px;">' + sub.title + '</span></span>' +
+                      '<a href="practice-subject.html?subject=' + sub.id + '" style="text-decoration:none; color:var(--color-text, #1f2937); font-weight:500; display:flex; align-items:center; gap:12px;">' +
+                      renderSubjectTile(sub, '', 36, 26) +
+                      '<span>' + sub.name + ' <span style="color:#6b7280; font-size:14px; margin-left:8px;">' + (sub.code || sub.title) + '</span></span>' +
                       '</a></li>';
         });
         listHtml += '</ul>';
@@ -176,7 +195,7 @@
             '<h3 class="prc-continue-title">' + quizInfo + '</h3>' +
             '<p class="prc-continue-meta">' + subjectName + ' · ' + inProgress.progress + '% completed</p>' +
             '<div class="prc-progress-row">' +
-              '<progress class="prc-progress" value="' + inProgress.progress + '" max="100" aria-label="Tiến độ">' + inProgress.progress + '%</progress>' +
+              '<progress class="prc-progress" value="' + inProgress.progress + '" max="100" aria-label="Progress">' + inProgress.progress + '%</progress>' +
               '<span class="prc-progress-label">' + inProgress.progress + '%</span>' +
             '</div>' +
           '</div>' +
@@ -214,36 +233,21 @@
         meta = flashcardCount + ' flashcards';
       }
 
-      /* Tính tông tỉnh sách icon cho subject */
-      var iconTints = {
-        1: 'prc-icon-blue',
-        2: 'prc-icon-teal',
-        3: 'prc-icon-blue',
-        4: 'prc-icon-green',
-        5: 'prc-icon-pink',
-        6: 'prc-icon-purple',
-        7: 'prc-icon-rose',
-        8: 'prc-icon-pink',
-        9: 'prc-icon-indigo'
-      };
-      var iconTint = iconTints[subject.id] || 'prc-icon-blue';
       var isFav = core.isSubjectFavorited ? core.isSubjectFavorited(subject.id) : false;
 
       html +=
         '<li>' +
           '<div style="position:relative;">' +
-            '<button type="button" class="subject-fav-btn ' + (isFav ? 'is-favorited' : '') + '" data-subject-id="' + subject.id + '" aria-label="Favorite ' + subject.name + '" title="' + (isFav ? 'Bỏ yêu thích' : 'Yêu thích môn học') + '">' +
+            '<button type="button" class="subject-fav-btn ' + (isFav ? 'is-favorited' : '') + '" data-subject-id="' + subject.id + '" aria-label="Favorite ' + subject.name + '" title="' + (isFav ? 'Remove from favorites' : 'Add to favorites') + '">' +
               '<svg class="star-icon" viewBox="0 0 24 24" aria-hidden="true">' +
                 '<polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/>' +
               '</svg>' +
             '</button>' +
             '<a href="practice-subject.html?subject=' + subject.id + '" class="prc-card prc-subject-card">' +
-              '<span class="prc-subject-icon-tile ' + iconTint + '" aria-hidden="true">' +
-                '<span class="subject-icon ' + subject.icon + '"></span>' +
-              '</span>' +
+              renderSubjectTile(subject, 'prc-subject-icon-tile') +
               '<div class="prc-subject-card-info">' +
                 '<h3 class="prc-subject-card-name">' + subject.name + '</h3>' +
-                '<p class="prc-subject-card-title">' + subject.title + '</p>' +
+                '<p class="prc-subject-card-title">' + (subject.code || subject.title) + '</p>' +
                 '<p class="prc-subject-card-meta">' + meta + '</p>' +
               '</div>' +
             '</a>' +
@@ -262,7 +266,7 @@
         if (core.toggleSubjectFavorite) {
           var nowFav = core.toggleSubjectFavorite(subId);
           btn.classList.toggle('is-favorited', nowFav);
-          btn.title = nowFav ? 'Bỏ yêu thích' : 'Yêu thích môn học';
+          btn.title = nowFav ? 'Remove from favorites' : 'Add to favorites';
         }
       });
     });
@@ -289,6 +293,15 @@
 
     renderSubjectHeader(subject);
     initSubjectTabs(subject);
+
+    if (window.Lib95 && window.Lib95.subjectTheme && window.Lib95.subjectTheme.fetchCourses) {
+      window.Lib95.subjectTheme.fetchCourses().then(function (courses) {
+        if (window.Lib95.subjectTheme.syncPracticeSubjectsMetadata(courses)) {
+          var updated = core.getSubjectById(subjectId);
+          if (updated) renderSubjectHeader(updated);
+        }
+      });
+    }
   }
 
   /* Displaying header của trang subject */
@@ -298,7 +311,7 @@
     if (titleEl) {
       var isFav = core.isSubjectFavorited ? core.isSubjectFavorited(subject.id) : false;
       titleEl.innerHTML = subject.name + ' – ' + subject.title + ' ' +
-        '<button type="button" class="subject-fav-btn ' + (isFav ? 'is-favorited' : '') + '" data-subject-id="' + subject.id + '" style="position:static;display:inline-flex;vertical-align:middle;margin-left:12px;width:30px;height:30px;" aria-label="Favorite ' + subject.name + '" title="' + (isFav ? 'Bỏ yêu thích' : 'Yêu thích môn học') + '">' +
+        '<button type="button" class="subject-fav-btn ' + (isFav ? 'is-favorited' : '') + '" data-subject-id="' + subject.id + '" style="position:static;display:inline-flex;vertical-align:middle;margin-left:12px;width:30px;height:30px;" aria-label="Favorite ' + subject.name + '" title="' + (isFav ? 'Remove from favorites' : 'Add to favorites') + '">' +
           '<svg class="star-icon" viewBox="0 0 24 24" aria-hidden="true" style="width:16px;height:16px;">' +
             '<polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/>' +
           '</svg>' +
@@ -312,7 +325,7 @@
           if (core.toggleSubjectFavorite) {
             var nowFav = core.toggleSubjectFavorite(subject.id);
             favBtn.classList.toggle('is-favorited', nowFav);
-            favBtn.title = nowFav ? 'Bỏ yêu thích' : 'Yêu thích môn học';
+            favBtn.title = nowFav ? 'Remove from favorites' : 'Add to favorites';
           }
         });
       }

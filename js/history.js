@@ -24,11 +24,11 @@
       }
 
       if (isMock) {
-        title = att.examTitle || ('Thi thử – ' + subjectName);
+        title = att.examTitle || ('Mock Exam – ' + subjectName);
         subtitle = subjectName + ' · Mock Exam';
         const totalQ = att.totalQuestions || (att.correct + att.incorrect) || 60;
         durationStr = totalQ + ' questions';
-        desc = 'Bài thi thử đánh giá năng lực môn ' + subjectName;
+        desc = 'Mock assessment exam for ' + subjectName;
         takeaways = [
           att.correct + ' questions answered correctly out of ' + totalQ,
           'Your score was ' + att.score + '% (' + (att.score / 10).toFixed(1) + ' / 10)'

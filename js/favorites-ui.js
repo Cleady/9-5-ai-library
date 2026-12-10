@@ -9,20 +9,7 @@
 
   const F = window.Lib95.favorites;
 
-  // Bản đồ chi tiết thông tin, icon và màu sắc đặc trưng của từng môn học thực hành
-  const SUBJECT_MAP = {
-    1: { code: 'CEA201', name: 'Computer Architecture', icon: '/assets/icon/chip.png', semester: 'Semester II', colorClass: '1' },
-    2: { code: 'DBI202', name: 'Database', icon: '/assets/icon/data.png', semester: 'Semester II', colorClass: '2' },
-    3: { code: 'PFP191', name: 'Programming Fundamentals', icon: '/assets/icon/program.png', semester: 'Semester I', colorClass: '3' },
-    4: { code: 'CSD203', name: 'Data Structure & Algorithm', icon: '/assets/icon/mas_green.png', semester: 'Semester II', colorClass: '4' },
-    5: { code: 'CSI106', name: 'Foundations of Computer Science', icon: '/assets/icon/soft.png', semester: 'Semester I', colorClass: '5' },
-    6: { code: 'MAD101', name: 'Discrete Mathematics', icon: '/assets/icon/math.png', semester: 'Semester I', colorClass: '2' },
-    7: { code: 'MAE101', name: 'Mathematics for Engineering', icon: '/assets/icon/math.png', semester: 'Semester I', colorClass: '1' },
-    8: { code: 'JPD113', name: 'Elementary Japanese 1- A1.1', icon: '/assets/icon/japanese_icon.png', semester: 'Semester II', colorClass: '5' },
-    9: { code: 'AIG202c', name: 'Artificial Intelligence Foundation IBM', icon: '/assets/icon/Better_Icon/artificial-intellegence.png', semester: 'Semester II', colorClass: '3' }
-  };
-
-  // SVG icon mặc định
+  // SVG icon mặc định cho Resource / fallback
   const ICONS = {
     subject: `<svg viewBox="0 0 24 24" width="28" height="28" fill="#f59e0b" stroke="#d97706" stroke-width="2"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>`,
     lecture: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>`,
@@ -55,14 +42,10 @@
   }
 
   function getSubjectIcon(code) {
-    const c = (code || '').toUpperCase();
-    if (c.indexOf('CSD') !== -1 || c.indexOf('ALGO') !== -1) return '/assets/icon/mas_green.png';
-    if (c.indexOf('JPD') !== -1 || c.indexOf('JAP') !== -1) return '/assets/icon/japanese_icon.png';
-    if (c.indexOf('DB') !== -1 || c.indexOf('DATA') !== -1) return '/assets/icon/data.png';
-    if (c.indexOf('PRO') !== -1 || c.indexOf('WEB') !== -1 || c.indexOf('PRJ') !== -1) return '/assets/icon/program.png';
-    if (c.indexOf('MAS') !== -1 || c.indexOf('MATH') !== -1) return '/assets/icon/math.png';
-    if (c.indexOf('AIG') !== -1 || c.indexOf('AI') !== -1 || c.indexOf('ML') !== -1) return '/assets/icon/Better_Icon/artificial-intellegence.png';
-    return '/assets/icon/chip.png';
+    if (window.Lib95 && window.Lib95.subjectTheme && window.Lib95.subjectTheme.resolve) {
+      return window.Lib95.subjectTheme.resolve(code).iconSrc;
+    }
+    return '/assets/icon/book.png';
   }
 
   F.getSubjectIcon = getSubjectIcon;
@@ -78,51 +61,49 @@
     const isResource = item.type === 'resource';
 
     const targetLink = item.link || '#';
-    let thumbHtml = '';
-    let thumbClass = `fav-thumb-${item.type}`;
+    let thumbBlockHtml = '';
     let badgeClass = `fav-badge-${item.type}`;
     let displayTitle = item.title || '';
     let displaySubtitle = '';
     let badgeText = LABELS[item.type] || 'Item';
 
-    if (isLecCourse) {
-      thumbClass = 'fav-thumb-lecture';
-      badgeClass = 'fav-badge-lecture';
-      badgeText = 'Lecture';
-      const iconUrl = item.icon || getSubjectIcon(item.subject || item.title);
-      thumbHtml = `<img src="${escapeHtml(iconUrl)}" alt="${escapeHtml(item.subject || 'Course')}" style="width: 34px; height: 34px; object-fit: contain;" />`;
-      displayTitle = item.title || item.subject || 'Course';
-      displaySubtitle = `${escapeHtml(item.subject || '')} · ${escapeHtml(item.meta || 'Lectures')}`;
-    } else if (isPrcSubject) {
-      const numId = Number(item.subjectId || item.rawId || 1);
-      const subInfo = SUBJECT_MAP[numId] || {
-        code: item.subject || 'SUB',
-        name: item.title || 'Course',
-        icon: (item.icon && item.icon.startsWith('/')) ? item.icon : '/assets/icon/chip.png',
-        semester: 'Semester II',
-        colorClass: '1'
+    if (isLecCourse || isPrcSubject) {
+      badgeClass = isLecCourse ? 'fav-badge-lecture' : 'fav-badge-subject';
+      badgeText = isLecCourse ? 'Lecture' : 'Practice';
+      const themeApi = window.Lib95 && window.Lib95.subjectTheme;
+      const subjectObj = {
+        code: item.code || item.subject || '',
+        icon: item.icon || '',
+        gradientFrom: item.gradientFrom || '',
+        gradientTo: item.gradientTo || ''
       };
-      thumbClass = `fav-thumb-subject fav-thumb-subject-${subInfo.colorClass}`;
-      badgeClass = `fav-badge-subject fav-badge-subject-${subInfo.colorClass}`;
-      badgeText = 'Practice';
-      const prcIconUrl = (item.icon && item.icon.startsWith('/')) ? item.icon : subInfo.icon;
-      thumbHtml = `<img src="${escapeHtml(prcIconUrl)}" alt="${escapeHtml(subInfo.code)}" style="width: 44px; height: 44px; object-fit: contain;" />`;
-      displayTitle = item.title || subInfo.name;
-      displaySubtitle = `${subInfo.code} · ${subInfo.semester}`;
+      if (themeApi && themeApi.renderTileHtml) {
+        thumbBlockHtml = themeApi.renderTileHtml(subjectObj, {
+          tag: 'div',
+          className: 'fav-card-thumb',
+          alt: item.code || item.subject || 'Subject'
+        });
+      } else {
+        const iconUrl = getSubjectIcon(item.code || item.subject);
+        thumbBlockHtml = `<div class="fav-card-thumb subject-icon-tile" style="background: linear-gradient(135deg, #dbeafe, #bfdbfe);"><img class="subject-tile-img" src="${escapeHtml(iconUrl)}" alt="${escapeHtml(item.subject || 'Subject')}" /></div>`;
+      }
+      displayTitle = item.title || item.subject || 'Course';
+      displaySubtitle = isLecCourse
+        ? `${escapeHtml(item.code || item.subject || '')} · ${escapeHtml(item.meta || 'Lectures')}`
+        : `${escapeHtml(item.code || item.subject || '')} · ${escapeHtml(item.term || 'Term 2')}`;
     } else if (isResource) {
-      thumbClass = 'fav-thumb-resource';
       badgeClass = 'fav-badge-resource';
       badgeText = 'Resource';
-      thumbHtml = ICONS.resource;
+      thumbBlockHtml = `<div class="fav-card-thumb fav-thumb-resource">${ICONS.resource}</div>`;
       displayTitle = item.title;
-      displaySubtitle = `${item.subject || 'Chung'} · ${item.meta || 'Document'}`;
+      displaySubtitle = `${escapeHtml(item.subject || 'Chung')} · ${escapeHtml(item.meta || 'Document')}`;
     } else {
-      thumbHtml = ICONS[item.type] || ICONS.resource;
+      thumbBlockHtml = `<div class="fav-card-thumb fav-thumb-${escapeHtml(item.type)}">${ICONS[item.type] || ICONS.resource}</div>`;
     }
 
     // Biểu tượng "đã yêu thích" thống nhất là NGÔI SAO cam cho mọi loại thẻ
     const actionBtnHtml = `
-      <button class="fav-btn-icon fav-bookmark is-active" aria-label="Bỏ yêu thích: ${escapeHtml(displayTitle)}" data-action="remove" data-id="${escapeHtml(item.id)}" title="Bỏ yêu thích">
+      <button class="fav-btn-icon fav-bookmark is-active" aria-label="Remove from favorites: ${escapeHtml(displayTitle)}" data-action="remove" data-id="${escapeHtml(item.id)}" title="Remove from favorites">
         <svg viewBox="0 0 24 24" fill="#f59e0b" stroke="#d97706" stroke-width="2" style="width:16px;height:16px;" aria-hidden="true">
           <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/>
         </svg>
@@ -139,33 +120,31 @@
 
     return `
       <article class="fav-card ${(isLecCourse || isPrcSubject) ? 'fav-card-subject-item' : ''}" data-id="${escapeHtml(item.id)}" data-link="${escapeHtml(targetLink)}">
-        <div class="fav-card-thumb ${thumbClass}">
-           ${thumbHtml}
-        </div>
+        ${thumbBlockHtml}
         <div class="fav-card-body">
            <div class="fav-card-header">
              <span class="fav-badge ${badgeClass}"><span class="fav-dot"></span> ${badgeText}</span>
              <div class="fav-dropdown">
-               <button class="fav-btn-icon fav-more-btn" aria-label="Tùy chọn khác" aria-haspopup="true" data-id="${escapeHtml(item.id)}">
+               <button class="fav-btn-icon fav-more-btn" aria-label="More options" aria-haspopup="true" data-id="${escapeHtml(item.id)}">
                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/><circle cx="5" cy="12" r="1"/></svg>
                </button>
                <ul class="fav-dropdown-menu" hidden>
                  <li>
                    <button type="button" data-action="open" data-link="${escapeHtml(targetLink)}">
                      <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>
-                     Mở trang
+                     Open page
                    </button>
                  </li>
                  <li>
                    <button type="button" data-action="copy-link" data-link="${escapeHtml(targetLink)}">
                      <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
-                     Sao chép liên kết
+                     Copy link
                    </button>
                  </li>
                  <li>
                    <button type="button" class="fav-text-danger" data-action="remove" data-id="${escapeHtml(item.id)}">
                      <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
-                     Bỏ yêu thích
+                     Remove favorite
                    </button>
                  </li>
                </ul>
@@ -222,9 +201,9 @@
             <div class="fav-search-empty-icon">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
             </div>
-            <h3 class="fav-search-empty-title">Không tìm thấy kết quả</h3>
-            <p class="fav-search-empty-desc">Không có mục yêu thích nào khớp với từ khóa "<strong>${escapeHtml(searchQuery || '')}</strong>".</p>
-            <button type="button" class="fav-btn-clear-search" id="fav-btn-clear-search">Xóa tìm kiếm</button>
+            <h3 class="fav-search-empty-title">No results found</h3>
+            <p class="fav-search-empty-desc">No favorites match "<strong>${escapeHtml(searchQuery || '')}</strong>".</p>
+            <button type="button" class="fav-btn-clear-search" id="fav-btn-clear-search">Clear search</button>
           </div>
         `;
       } else {
@@ -257,12 +236,10 @@
 
     if (isLecCourse) {
       displayTitle = item.title || item.subject || 'Course';
-      displaySubtitle = `${item.subject || ''} · ${item.meta || 'Lectures'}`;
+      displaySubtitle = `${item.code || item.subject || ''} · ${item.meta || 'Lectures'}`;
     } else if (isPrcSubject) {
-      const numId = Number(item.subjectId || item.rawId || 1);
-      const subInfo = SUBJECT_MAP[numId] || { code: item.subject || 'SUB', name: item.title, icon: '/assets/icon/chip.png', semester: 'Semester II' };
-      displayTitle = item.title || subInfo.name;
-      displaySubtitle = `${subInfo.code} · ${subInfo.semester} · ${item.meta || ''}`;
+      displayTitle = item.title || item.code || item.subject || 'Subject';
+      displaySubtitle = `${item.code || item.subject || ''} · ${item.term || 'Term 2'} · ${item.meta || ''}`;
     } else if (isResource) {
       displayTitle = item.title;
       displaySubtitle = `${item.subject || 'Chung'} · ${item.meta || 'Document'}`;
@@ -274,20 +251,22 @@
 
     const miniThumb = modal.querySelector(".fav-mini-thumb");
     if (miniThumb) {
-      if (isLecCourse) {
-        miniThumb.className = `fav-mini-thumb fav-thumb-lecture`;
-        const iconUrl = item.icon || getSubjectIcon(item.subject || item.title);
-        miniThumb.innerHTML = `<img src="${escapeHtml(iconUrl)}" alt="${escapeHtml(item.subject || 'Course')}" style="width: 24px; height: 24px; object-fit: contain;" />`;
-      } else if (isPrcSubject) {
-        const numId = Number(item.subjectId || item.rawId || 1);
-        const subInfo = SUBJECT_MAP[numId] || { code: item.subject, icon: '/assets/icon/chip.png', colorClass: '1' };
-        const prcIconUrl = (item.icon && item.icon.startsWith('/')) ? item.icon : subInfo.icon;
-        miniThumb.className = `fav-mini-thumb fav-thumb-subject fav-thumb-subject-${subInfo.colorClass || '1'}`;
-        miniThumb.innerHTML = `<img src="${escapeHtml(prcIconUrl)}" alt="${escapeHtml(subInfo.code)}" style="width: 24px; height: 24px; object-fit: contain;" />`;
+      if (isLecCourse || isPrcSubject) {
+        const themeApi = window.Lib95 && window.Lib95.subjectTheme;
+        const info = themeApi
+          ? themeApi.resolve({ code: item.code || item.subject, icon: item.icon, gradientFrom: item.gradientFrom, gradientTo: item.gradientTo })
+          : { iconSrc: getSubjectIcon(item.code || item.subject), iconFilter: 'none', gradientFrom: '#dbeafe', gradientTo: '#bfdbfe' };
+        miniThumb.className = 'fav-mini-thumb subject-icon-tile';
+        miniThumb.style.background = `linear-gradient(135deg, ${info.gradientFrom}, ${info.gradientTo})`;
+        const filterStyle = (info.iconFilter && info.iconFilter !== 'none') ? `; filter: ${info.iconFilter}` : '';
+        const scaleStyle = (info.iconScale && info.iconScale !== 1) ? `; transform: scale(${info.iconScale})` : '';
+        miniThumb.innerHTML = `<img class="subject-tile-img" src="${escapeHtml(info.iconSrc)}" alt="${escapeHtml(item.code || item.subject || 'Subject')}" style="width: 30px; height: 30px; object-fit: contain; object-position: center; display: block${filterStyle}${scaleStyle}" />`;
       } else if (isResource) {
+        miniThumb.style.background = '';
         miniThumb.className = `fav-mini-thumb fav-thumb-resource`;
         miniThumb.innerHTML = ICONS.resource;
       } else {
+        miniThumb.style.background = '';
         miniThumb.className = `fav-mini-thumb fav-thumb-${item.type}`;
         miniThumb.innerHTML = ICONS[item.type] || ICONS.resource;
       }
@@ -373,7 +352,7 @@
           return;
         }
 
-        // 2. Click "Mở trang" từ dropdown
+        // 2. Click "Open page" từ dropdown
         const openBtn = e.target.closest("[data-action='open']");
         if (openBtn) {
           e.preventDefault();
@@ -386,7 +365,7 @@
           return;
         }
 
-        // 3. Click "Sao chép liên kết" từ dropdown
+        // 3. Click "Copy link" từ dropdown
         const copyBtn = e.target.closest("[data-action='copy-link']");
         if (copyBtn) {
           e.preventDefault();
@@ -396,12 +375,12 @@
           const fullUrl = link.startsWith('http') ? link : (window.location.origin + link);
           if (navigator.clipboard && navigator.clipboard.writeText) {
             navigator.clipboard.writeText(fullUrl).then(() => {
-              F.showToast("Đã sao chép liên kết vào clipboard.");
+              F.showToast("Link copied to clipboard.");
             }).catch(() => {
-              F.showToast("Không thể sao chép liên kết.");
+              F.showToast("Unable to copy link.");
             });
           } else {
-            F.showToast("Đã sao chép liên kết: " + fullUrl);
+            F.showToast("Copied link: " + fullUrl);
           }
           return;
         }

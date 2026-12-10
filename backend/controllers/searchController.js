@@ -31,7 +31,7 @@ function getQuizzesIndex() {
       }
     }
   } catch (e) {
-    console.warn('⚠️ Cảnh báo: Lỗi đọc quizzes-index.json:', e.message);
+    console.warn('⚠️ Warning: Failed to read quizzes-index.json:', e.message);
   }
   return cachedQuizzesIndex;
 }
@@ -40,120 +40,128 @@ function getQuizzesIndex() {
 const NAVIGATION_ITEMS = [
   {
     id: 'nav-dashboard',
-    title: 'Trang chủ (Dashboard)',
-    subtitle: 'Bảng điều khiển học tập • Tiến độ cá nhân',
+    title: 'Home Dashboard',
+    subtitle: 'Personal learning dashboard & progress overview',
     url: '/home_page/home_page.html',
     icon: 'home',
     keywords: 'trang chu bang dieu khien dashboard home tong quan tong hop'
   },
   {
+    id: 'nav-subjects',
+    title: 'Subject Center',
+    subtitle: 'Explore all subjects, video lectures, practice quizzes, and resources',
+    url: '/pages/subjects/subjects.html',
+    icon: 'lectures',
+    keywords: 'mon hoc subject center subjects khoa hoc chuong trinh hoc tap'
+  },
+  {
     id: 'nav-lectures',
-    title: 'Bài giảng & Khóa học (LMS)',
-    subtitle: 'Thư viện bài giảng video và lộ trình khóa học',
+    title: 'Video Lectures (LMS)',
+    subtitle: 'Video lecture library and course paths',
     url: '/pages/lectures/lectures.html',
     icon: 'lectures',
     keywords: 'bai giang khoa hoc lms lectures courses video lo trinh hoc tap'
   },
   {
     id: 'nav-practice',
-    title: 'Luyện tập & Thi thử (Practice)',
-    subtitle: 'Ngân hàng đề trắc nghiệm chia theo môn học và chương',
+    title: 'Practice & Mock Exams',
+    subtitle: 'Multiple-choice quiz bank organized by subject and chapter',
     url: '/pages/practice/practice.html',
     icon: 'practice',
     keywords: 'luyen tap thi thu quiz practice trac nghiem de thi trac nghiem chuong'
   },
   {
     id: 'nav-resources',
-    title: 'Thư viện Tài nguyên (Resources)',
-    subtitle: 'Tài liệu, giáo trình, slide bài giảng tải về',
+    title: 'Resource Library',
+    subtitle: 'Downloadable study guides, slides, code, and datasets',
     url: '/pages/lectures/resources.html',
     icon: 'resources',
     keywords: 'tai nguyen tai lieu giao trinh slide download sach tham khao'
   },
   {
     id: 'nav-favorites',
-    title: 'Mục Yêu thích (Favorites)',
-    subtitle: 'Danh sách bài giảng và câu hỏi đã đánh dấu sao',
+    title: 'Favorites',
+    subtitle: 'Your bookmarked subjects, courses, and resources',
     url: '/pages/favorites.html',
     icon: 'favorite',
     keywords: 'yeu thich da luu favorites bookmark danh dau sao'
   },
   {
     id: 'nav-history',
-    title: 'Lịch sử học tập (History)',
-    subtitle: 'Nhật ký bài giảng đã xem và đề thi đã làm',
+    title: 'Learning History',
+    subtitle: 'Recently watched lectures and completed quizzes',
     url: '/pages/history.html',
     icon: 'history',
     keywords: 'lich su da xem history gan day nhat ky tien do'
   },
   {
     id: 'nav-community-feed',
-    title: 'Bảng tin Cộng đồng (Community Feed)',
-    subtitle: 'Cập nhật tin tức, bài viết và chia sẻ từ bạn học',
+    title: 'Community Feed',
+    subtitle: 'Posts, updates, and discussions from fellow members',
     url: '/pages/community/community-feed.html',
     icon: 'community',
     keywords: 'bang tin cong dong dien dan community feed bai dang chia se'
   },
   {
     id: 'nav-discussions',
-    title: 'Thảo luận & Hỏi đáp (Discussions)',
-    subtitle: 'Diễn đàn trao đổi học thuật và giải đáp thắc mắc',
+    title: 'Discussions & Q&A',
+    subtitle: 'Academic Q&A forum and topic discussions',
     url: '/pages/community/community-discussions.html',
     icon: 'discussion',
     keywords: 'thao luan hoi dap dien dan discussions forum cau hoi thac mac'
   },
   {
     id: 'nav-groups',
-    title: 'Nhóm học tập (Study Groups)',
-    subtitle: 'Hội nhóm ôn thi và cùng nhau học nhóm',
+    title: 'Study Groups',
+    subtitle: 'Collaborative study and research groups',
     url: '/pages/community/community-groups.html',
     icon: 'group',
     keywords: 'nhom hoc tap hoi nhom study groups on thi trao doi'
   },
   {
     id: 'nav-settings',
-    title: 'Cài đặt hệ thống (Settings)',
-    subtitle: 'Trung tâm thiết lập tài khoản và tuỳ biến trải nghiệm',
+    title: 'Account Settings',
+    subtitle: 'Manage your profile, appearance, and account preferences',
     url: '/pages/settings/settings.html',
     icon: 'settings',
     keywords: 'cai dat cau hinh thiet lap settings options he thong'
   },
   {
     id: 'nav-settings-profile',
-    title: 'Cài đặt Hồ sơ cá nhân',
-    subtitle: 'Chỉnh sửa họ tên, tiểu sử bio và avatar',
+    title: 'Profile Settings',
+    subtitle: 'Edit your display name, bio, and avatar',
     url: '/pages/settings/settings.html#profile',
     icon: 'user',
     keywords: 'ho so ca nhan profile avatar bio doi ten thong tin ca nhan'
   },
   {
     id: 'nav-settings-security',
-    title: 'Bảo mật & Mật khẩu',
-    subtitle: 'Đổi mật khẩu tài khoản và phiên đăng nhập',
+    title: 'Security & Password',
+    subtitle: 'Change your password and manage account security',
     url: '/pages/settings/settings.html#security',
     icon: 'security',
     keywords: 'bao mat mat khau security password doi pass doi mat khau phien'
   },
   {
     id: 'nav-settings-appearance',
-    title: 'Giao diện & Màu sắc (Appearance)',
-    subtitle: 'Tuỳ chỉnh Light/Dark mode và 5 màu nhấn Accent',
+    title: 'Appearance & Theme',
+    subtitle: 'Customize Light/Dark mode, colors, and background',
     url: '/pages/settings/settings.html#appearance',
     icon: 'palette',
     keywords: 'giao dien mau sac appearance theme dark mode che do toi mau nhan accent'
   },
   {
     id: 'nav-settings-privacy',
-    title: 'Quyền riêng tư & Dữ liệu',
-    subtitle: 'Thiết lập hiển thị tài khoản và lịch sử tìm kiếm',
+    title: 'Privacy & Data',
+    subtitle: 'Manage visibility and cached data preferences',
     url: '/pages/settings/settings.html#privacy',
     icon: 'privacy',
     keywords: 'quyen rieng tu du lieu privacy an danh lich su xoa du lieu'
   },
   {
     id: 'nav-admin',
-    title: 'Trang Quản trị (Admin Portal)',
-    subtitle: 'Kiểm duyệt nội dung, quản lý người dùng và số liệu',
+    title: 'Admin Dashboard',
+    subtitle: 'Manage LMS, moderation, feedback center, users, and settings',
     url: '/pages/admin/admin.html',
     icon: 'admin',
     keywords: 'quan tri vien admin portal dashboard kiem duyet nguoi dung he thong',
@@ -161,8 +169,8 @@ const NAVIGATION_ITEMS = [
   },
   {
     id: 'action-toggle-theme',
-    title: 'Bật / Tắt Giao diện tối (Toggle Dark Mode)',
-    subtitle: 'Chuyển đổi tức thì giữa chế độ Sáng và Tối',
+    title: 'Toggle Dark Mode',
+    subtitle: 'Switch instantly between Light and Dark themes',
     url: 'action:toggle_theme',
     icon: 'theme',
     keywords: 'bat tat che do toi dark mode toggle theme sang toi che do sang light mode'
@@ -266,7 +274,7 @@ exports.globalSearch = async (req, res) => {
             category: 'courses',
             type: 'lms_course',
             title: itemTitle,
-            subtitle: `Khóa học LMS • Mã môn: ${row.code}`,
+            subtitle: `Course • Code: ${row.code}`,
             url: `/pages/lectures/subject.html?id=${row.id}`,
             icon: row.icon || 'subject1-icon',
             status: row.status,
@@ -274,7 +282,7 @@ exports.globalSearch = async (req, res) => {
           });
         }
       } catch (err) {
-        console.error('Lỗi tìm kiếm courses DB:', err.message);
+        console.error('Error searching courses DB:', err.message);
       }
 
       // B. Môn học trong chỉ mục Quiz (practice subjects)
@@ -291,7 +299,7 @@ exports.globalSearch = async (req, res) => {
                 category: 'courses',
                 type: 'practice_subject',
                 title: sub.name,
-                subtitle: `Luyện tập • Mã môn: ${sub.code}`,
+                subtitle: `Practice • Code: ${sub.code}`,
                 url: `/pages/practice/practice-subject.html?subject=${sub.id}`,
                 icon: sub.icon || 'subject1-icon',
                 score
@@ -336,7 +344,7 @@ exports.globalSearch = async (req, res) => {
             id: row.id,
             category: 'lectures',
             title: row.title,
-            subtitle: `${row.course_code || 'LMS'} • ${row.duration_min ? row.duration_min + ' phút' : 'Bài giảng video'}`,
+            subtitle: `${row.course_code || 'LMS'} • ${row.duration_min ? row.duration_min + ' min' : 'Video lecture'}`,
             url: `/pages/lectures/lecture.html?id=${row.id}`,
             icon: 'video',
             thumbnail: row.thumbnail_url || null,
@@ -348,7 +356,7 @@ exports.globalSearch = async (req, res) => {
         results.sort((a, b) => b.score - a.score);
         return results;
       } catch (err) {
-        console.error('Lỗi tìm kiếm lectures DB:', err.message);
+        console.error('Error searching lectures DB:', err.message);
         return [];
       }
     };
@@ -376,7 +384,7 @@ exports.globalSearch = async (req, res) => {
             id: qz.id,
             category: 'quizzes',
             title: qz.title,
-            subtitle: `${qz.subjectCode} • ${qz.questionCount} câu • ${qz.durationMin} phút`,
+            subtitle: `${qz.subjectCode} • ${qz.questionCount} questions • ${qz.durationMin} min`,
             url: `/pages/practice/practice-quiz-intro.html?quiz=${qz.id}`,
             icon: 'quiz',
             score
@@ -428,7 +436,7 @@ exports.globalSearch = async (req, res) => {
         results.sort((a, b) => b.score - a.score);
         return results;
       } catch (err) {
-        console.error('Lỗi tìm kiếm resources DB:', err.message);
+        console.error('Error searching resources DB:', err.message);
         return [];
       }
     };
@@ -460,7 +468,7 @@ exports.globalSearch = async (req, res) => {
         for (const p of posts) {
           // Cắt ngắn nội dung làm snippet
           const snippet = p.content.length > 80 ? p.content.slice(0, 80) + '...' : p.content;
-          const authorName = p.full_name || p.username || 'Thành viên';
+          const authorName = p.full_name || p.username || 'Member';
           const score = calculateRelevance(p.content, safeQuery, {
             isPinned: p.is_pinned === 1
           });
@@ -469,7 +477,7 @@ exports.globalSearch = async (req, res) => {
             category: 'community',
             type: 'post',
             title: snippet,
-            subtitle: `Bài đăng • Tác giả: ${authorName}${p.is_hidden ? ' [Đã ẩn]' : ''}`,
+            subtitle: `Post • Author: ${authorName}${p.is_hidden ? ' [Hidden]' : ''}`,
             url: `/pages/community/community-feed.html#post-${p.id}`,
             icon: 'post',
             avatar: p.avatar_url || null,
@@ -492,7 +500,7 @@ exports.globalSearch = async (req, res) => {
         );
 
         for (const d of discussions) {
-          const authorName = d.full_name || d.username || 'Thành viên';
+          const authorName = d.full_name || d.username || 'Member';
           const score = calculateRelevance(d.title, safeQuery, {
             description: d.body,
             code: d.tag
@@ -502,7 +510,7 @@ exports.globalSearch = async (req, res) => {
             category: 'community',
             type: 'discussion',
             title: d.title,
-            subtitle: `Thảo luận • Tác giả: ${authorName}${d.tag ? ' • #' + d.tag : ''}${d.is_hidden ? ' [Đã ẩn]' : ''}`,
+            subtitle: `Discussion • Author: ${authorName}${d.tag ? ' • #' + d.tag : ''}${d.is_hidden ? ' [Hidden]' : ''}`,
             url: `/pages/community/discussion-detail.html?id=${d.id}`,
             icon: 'discussion',
             score
@@ -528,7 +536,7 @@ exports.globalSearch = async (req, res) => {
             category: 'community',
             type: 'group',
             title: g.name,
-            subtitle: `Nhóm học tập • ${g.description ? g.description.slice(0, 50) : 'Cùng học tập'}`,
+            subtitle: `Study Group • ${g.description ? g.description.slice(0, 50) : 'Collaborative learning'}`,
             url: `/pages/community/community-groups.html?id=${g.id}`,
             icon: 'group',
             score
@@ -538,7 +546,7 @@ exports.globalSearch = async (req, res) => {
         results.sort((a, b) => b.score - a.score);
         return results;
       } catch (err) {
-        console.error('Lỗi tìm kiếm community DB:', err.message);
+        console.error('Error searching community DB:', err.message);
         return [];
       }
     };
@@ -582,7 +590,7 @@ exports.globalSearch = async (req, res) => {
         results.sort((a, b) => b.score - a.score);
         return results;
       } catch (err) {
-        console.error('Lỗi tìm kiếm users DB:', err.message);
+        console.error('Error searching users DB:', err.message);
         return [];
       }
     };
@@ -671,9 +679,9 @@ exports.globalSearch = async (req, res) => {
       tookMs
     });
   } catch (error) {
-    console.error('Lỗi hệ thống trong globalSearch:', error);
+    console.error('System error in globalSearch:', error);
     return res.status(500).json({
-      error: 'Đã xảy ra lỗi máy chủ trong quá trình tìm kiếm',
+      error: 'Server error occurred during search',
       tookMs: Date.now() - startTime
     });
   }

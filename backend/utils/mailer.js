@@ -1,39 +1,100 @@
 const nodemailer = require('nodemailer');
 
 let cachedTransporter = null;
+let cachedSignature = '';
+
+function getSmtpConfig() {
+  const host = String(process.env.SMTP_HOST || '').trim();
+  const port = Number(process.env.SMTP_PORT || 587);
+  const secure =
+    String(process.env.SMTP_SECURE || '').trim().toLowerCase() === 'true' || port === 465;
+  const user = String(process.env.SMTP_USER || '').trim();
+  // Tự động loại bỏ khoảng trắng trong Gmail App Password (VD: "xxxx xxxx xxxx xxxx")
+  const pass = String(process.env.SMTP_PASS || '').replace(/\s+/g, '');
+  const from = String(process.env.SMTP_FROM || '').trim() || user || '9.5 AI Club <no-reply@95ai.io.vn>';
+
+  return { host, port, secure, user, pass, from };
+}
+
+function getMissingSmtpVars() {
+  const cfg = getSmtpConfig();
+  const missing = [];
+  if (!cfg.host) missing.push('SMTP_HOST');
+  if (!cfg.user) missing.push('SMTP_USER');
+  if (!cfg.pass) missing.push('SMTP_PASS');
+  return missing;
+}
 
 function isSmtpConfigured() {
-  return Boolean(
-    process.env.SMTP_HOST &&
-    process.env.SMTP_PORT &&
-    process.env.SMTP_USER &&
-    process.env.SMTP_PASS
-  );
+  return getMissingSmtpVars().length === 0;
 }
 
 function getTransporter() {
-  if (!isSmtpConfigured()) {
-    return null;
+  const missing = getMissingSmtpVars();
+  if (missing.length > 0) {
+    const err = new Error(
+      `SMTP email service is not configured. Missing environment variable(s): ${missing.join(', ')}`
+    );
+    err.code = 'SMTP_NOT_CONFIGURED';
+    err.missing = missing;
+    throw err;
   }
-  if (cachedTransporter) {
+
+  const cfg = getSmtpConfig();
+  const sig = `${cfg.host}|${cfg.port}|${cfg.secure}|${cfg.user}|${cfg.pass.length}`;
+  if (cachedTransporter && cachedSignature === sig) {
     return cachedTransporter;
   }
 
-  const port = parseInt(process.env.SMTP_PORT, 10) || 587;
-  const secure =
-    String(process.env.SMTP_SECURE || '').toLowerCase() === 'true' || port === 465;
-
   cachedTransporter = nodemailer.createTransport({
-    host: process.env.SMTP_HOST,
-    port,
-    secure,
+    host: cfg.host,
+    port: cfg.port,
+    secure: cfg.secure,
     auth: {
-      user: process.env.SMTP_USER,
-      pass: process.env.SMTP_PASS
-    }
+      user: cfg.user,
+      pass: cfg.pass
+    },
+    connectionTimeout: 10000,
+    greetingTimeout: 10000,
+    socketTimeout: 15000
   });
+  cachedSignature = sig;
 
   return cachedTransporter;
+}
+
+/**
+ * Kiểm tra kết nối thực tới máy chủ SMTP (gọi khi khởi động server hoặc từ script kiểm tra)
+ */
+async function verifySmtpConnection() {
+  const missing = getMissingSmtpVars();
+  if (missing.length > 0) {
+    const msg = `SMTP is NOT ready — missing environment variable(s): ${missing.join(', ')}`;
+    console.error(`❌ [Mailer] ${msg}`);
+    return { ok: false, code: 'SMTP_NOT_CONFIGURED', missing, error: msg };
+  }
+
+  const cfg = getSmtpConfig();
+  try {
+    const transporter = getTransporter();
+    await transporter.verify();
+    console.log(`✅ [Mailer] SMTP connection verified (${cfg.host}:${cfg.port}, secure=${cfg.secure})`);
+    return { ok: true, host: cfg.host, port: cfg.port, secure: cfg.secure };
+  } catch (err) {
+    console.error(
+      `❌ [Mailer] SMTP verification failed (host=${cfg.host}:${cfg.port}, code=${err.code || 'UNKNOWN'}, responseCode=${err.responseCode || 'N/A'}):`,
+      err.message
+    );
+    return {
+      ok: false,
+      host: cfg.host,
+      port: cfg.port,
+      secure: cfg.secure,
+      code: err.code || 'SMTP_VERIFY_FAILED',
+      responseCode: err.responseCode || null,
+      error: err.message
+    };
+  }
 }
 
 function escapeHtml(str) {
@@ -46,43 +107,29 @@ function escapeHtml(str) {
 }
 
 /**
- * Gửi email chứa mã OTP đặt lại mật khẩu (hiệu lực 10 phút)
- * @param {string} toEmail
- * @param {string} otp - Mã OTP 6 chữ số
- * @param {string} [fullName]
- * @returns {Promise<{ sent: boolean, fallback?: boolean }>}
+ * Gửi email chứa mã OTP đặt lại mật khẩu (hiệu lực 10 phút).
+ * Ném lỗi rõ ràng nếu thiếu cấu hình SMTP hoặc gửi mail thất bại — KHÔNG trả về thành công giả.
  */
 async function sendPasswordResetOtp(toEmail, otp, fullName) {
   const transporter = getTransporter();
-  const displayName = escapeHtml(fullName || toEmail.split('@')[0] || 'bạn');
-  const fromAddress = process.env.SMTP_FROM || process.env.SMTP_USER || '9.5 AI Club <no-reply@95ai.io.vn>';
+  const cfg = getSmtpConfig();
+  const displayName = escapeHtml(fullName || (toEmail ? toEmail.split('@')[0] : 'there'));
 
-  if (!transporter) {
-    console.warn(
-      '⚠️ [Mailer] Thiếu cấu hình SMTP (SMTP_HOST/SMTP_PORT/SMTP_USER/SMTP_PASS). Không thể gửi email thật tới:',
-      toEmail
-    );
-    if (process.env.NODE_ENV !== 'production') {
-      console.warn(`📩 [Mailer DEV] OTP đặt lại mật khẩu cho ${toEmail}: ${otp} (hết hạn sau 10 phút)`);
-    }
-    return { sent: false, fallback: true };
-  }
-
-  const subject = '[9.5 AI Club] Mã OTP đặt lại mật khẩu của bạn';
+  const subject = '[9.5 AI Club] Your Password Reset OTP Code';
   const text = [
-    `Xin chào ${fullName || 'bạn'},`,
+    `Hello ${fullName || 'there'},`,
     '',
-    'Bạn vừa yêu cầu đặt lại mật khẩu tài khoản 9.5 AI Club.',
-    `Mã xác thực OTP của bạn là: ${otp}`,
-    'Mã có hiệu lực trong 10 phút và chỉ sử dụng được một lần.',
+    'We received a request to reset the password for your 9.5 AI Club account.',
+    `Your 6-digit verification code is: ${otp}`,
+    'This code expires in 10 minutes and can only be used once.',
     '',
-    'Nếu bạn không thực hiện yêu cầu này, vui lòng bỏ qua email này.',
-    '— Đội ngũ 9.5 AI Club'
+    'If you did not request a password reset, you can safely ignore this email.',
+    '— 9.5 AI Club Team'
   ].join('\n');
 
   const html = `
 <!DOCTYPE html>
-<html lang="vi">
+<html lang="en">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
@@ -100,21 +147,21 @@ async function sendPasswordResetOtp(toEmail, otp, fullName) {
           </tr>
           <tr>
             <td style="padding:28px;">
-              <h1 style="margin:0 0 12px;font-size:20px;color:#0f1b3d;">Đặt lại mật khẩu</h1>
+              <h1 style="margin:0 0 12px;font-size:20px;color:#0f1b3d;">Reset Your Password</h1>
               <p style="margin:0 0 16px;font-size:14px;line-height:1.6;color:#334155;">
-                Xin chào <strong>${displayName}</strong>,<br/>
-                Chúng tôi nhận được yêu cầu đặt lại mật khẩu cho tài khoản <strong>9.5 AI Club</strong> của bạn. Vui lòng nhập mã OTP 6 số dưới đây để xác nhận:
+                Hello <strong>${displayName}</strong>,<br/>
+                We received a request to reset the password for your <strong>9.5 AI Club</strong> account. Enter the 6-digit OTP code below to continue:
               </p>
               <div style="margin:24px 0;padding:18px;background:#eff6ff;border:1px dashed #60a5fa;border-radius:12px;text-align:center;">
                 <span style="display:inline-block;font-size:32px;font-weight:800;letter-spacing:10px;color:#1d4ed8;font-family:monospace;">${escapeHtml(otp)}</span>
               </div>
               <p style="margin:0 0 12px;font-size:13px;line-height:1.6;color:#475569;">
-                • Mã OTP có hiệu lực trong <strong>10 phút</strong>.<br/>
-                • Nhập sai tối đa <strong>5 lần</strong>.<br/>
-                • Không chia sẻ mã này cho bất kỳ ai.
+                • This OTP code is valid for <strong>10 minutes</strong>.<br/>
+                • Maximum <strong>5 verification attempts</strong> allowed.<br/>
+                • Never share this code with anyone.
               </p>
               <p style="margin:18px 0 0;font-size:12px;color:#64748b;border-top:1px solid #e2e8f0;padding-top:14px;">
-                Nếu bạn không yêu cầu đặt lại mật khẩu, hãy bỏ qua email này — tài khoản của bạn vẫn an toàn.
+                If you did not request a password reset, please ignore this email — your account remains secure.
               </p>
             </td>
           </tr>
@@ -126,18 +173,22 @@ async function sendPasswordResetOtp(toEmail, otp, fullName) {
 </html>
   `.trim();
 
-  await transporter.sendMail({
-    from: fromAddress,
+  const info = await transporter.sendMail({
+    from: cfg.from,
     to: toEmail,
     subject,
     text,
     html
   });
 
-  return { sent: true };
+  return { sent: true, messageId: info && info.messageId ? info.messageId : null };
 }
 
 module.exports = {
+  getSmtpConfig,
+  getMissingSmtpVars,
   isSmtpConfigured,
+  getTransporter,
+  verifySmtpConnection,
   sendPasswordResetOtp
 };

@@ -30,7 +30,7 @@ const fileFilter = (req, file, cb) => {
   if (allowedMime.includes(file.mimetype)) {
     cb(null, true);
   } else {
-    cb(new Error('Chỉ chấp nhận các định dạng ảnh: JPG, PNG, WEBP, GIF'), false);
+    cb(new Error('Only JPG, PNG, WEBP, and GIF image formats are allowed'), false);
   }
 };
 
@@ -45,9 +45,9 @@ function handleUpload(req, res, next) {
   upload.single('image')(req, res, (err) => {
     if (err instanceof multer.MulterError) {
       if (err.code === 'LIMIT_FILE_SIZE') {
-        return res.status(400).json({ error: 'Dung lượng ảnh vượt quá giới hạn cho phép (tối đa 5MB)' });
+        return res.status(400).json({ error: 'Image file size exceeds the allowed limit (max 5MB)' });
       }
-      return res.status(400).json({ error: 'Lỗi tải ảnh: ' + err.message });
+      return res.status(400).json({ error: 'Image upload error: ' + err.message });
     } else if (err) {
       return res.status(400).json({ error: err.message });
     }
@@ -58,7 +58,7 @@ function handleUpload(req, res, next) {
 // === 1. UPLOAD ẢNH ===
 router.post('/upload-image', verifyToken, canWriteCommunity, handleUpload, (req, res) => {
   if (!req.file) {
-    return res.status(400).json({ error: 'Không có tệp hình ảnh nào được gửi lên' });
+    return res.status(400).json({ error: 'No image file was uploaded' });
   }
 
   const relativeUrl = '/document/uploads/community/' + req.file.filename;
@@ -66,7 +66,7 @@ router.post('/upload-image', verifyToken, canWriteCommunity, handleUpload, (req,
 
   res.json({
     success: true,
-    message: 'Tải lên hình ảnh thành công!',
+    message: 'Image uploaded successfully!',
     url: relativeUrl,
     filename: req.file.originalname,
     size: sizeMB
