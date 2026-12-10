@@ -19,7 +19,8 @@ function createRateLimiter(options = {}) {
 
     return (req, res, next) => {
         const ip = req.ip || req.headers['x-forwarded-for'] || req.socket.remoteAddress || 'unknown';
-        const identifier = (req.body && req.body.username ? String(req.body.username).trim().toLowerCase() : 'anonymous');
+        const rawIdentifier = req.body && (req.body.username || req.body.email);
+        const identifier = rawIdentifier ? String(rawIdentifier).trim().toLowerCase() : 'anonymous';
         const key = `${ip}_${identifier}`;
 
         const now = Date.now();
@@ -47,6 +48,21 @@ module.exports = {
         windowMs: 15 * 60 * 1000,
         maxAttempts: 10,
         message: 'Quá nhiều lần thử đăng nhập hoặc đăng ký. Vui lòng thử lại sau 15 phút.'
+    }),
+    forgotPasswordRateLimiter: createRateLimiter({
+        windowMs: 15 * 60 * 1000,
+        maxAttempts: 5,
+        message: 'Bạn đã yêu cầu gửi mã OTP quá nhiều lần. Vui lòng thử lại sau 15 phút.'
+    }),
+    verifyOtpRateLimiter: createRateLimiter({
+        windowMs: 15 * 60 * 1000,
+        maxAttempts: 10,
+        message: 'Bạn đã thử xác thực OTP quá nhiều lần. Vui lòng thử lại sau 15 phút.'
+    }),
+    resetPasswordRateLimiter: createRateLimiter({
+        windowMs: 15 * 60 * 1000,
+        maxAttempts: 10,
+        message: 'Bạn đã thử đặt lại mật khẩu quá nhiều lần. Vui lòng thử lại sau 15 phút.'
     }),
     searchRateLimiter: createRateLimiter({
         windowMs: 60 * 1000,

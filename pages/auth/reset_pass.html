@@ -67,21 +67,20 @@
             <h2 class="auth-title" id="login-title">Create new password</h2>
             <p class="auth-subtitle">Enter your new password.</p>
 
-            <form class="auth-form" action="#" method="post" novalidate>
+            <form class="auth-form" id="reset-pass-form" action="#" method="post" novalidate>
 
                 <!-- nhập Password -->
                 <div class="input-container">
                     <span class="icon-left password-icon"></span>
                     <div class="input-content">
                         <label for="password">Password</label>
-                        <input type="password" id="password" name="password" placeholder="Create a password" required>
+                        <input type="password" id="password" name="password" placeholder="Create a password" autocomplete="new-password" required>
                     </div>
-                    <button type="button" class="btn-toggle-password"></button>
 
                     <!-- nút ẩn/hiện mật khẩu -->
-                    <button type="button" class="btn-toggle-password" id="togglePassword">
+                    <button type="button" class="btn-toggle-password" aria-label="Toggle password visibility">
                         <!-- SVG Mắt mở mặc định -->
-                        <svg id="eyeIcon" xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24"
+                        <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24"
                             fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
                             stroke-linejoin="round">
                             <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
@@ -94,16 +93,15 @@
                 <div class="input-container">
                     <span class="icon-left password-icon"></span>
                     <div class="input-content">
-                        <label for="password">Confirm Password</label>
-                        <input type="password" id="password" name="password" placeholder="Confirm your password"
+                        <label for="confirm-password">Confirm Password</label>
+                        <input type="password" id="confirm-password" name="confirmPassword" placeholder="Confirm your password" autocomplete="new-password"
                             required>
                     </div>
-                    <button type="button" class="btn-toggle-password"></button>
 
                     <!-- nút ẩn/hiện mật khẩu -->
-                    <button type="button" class="btn-toggle-password" id="togglePassword">
+                    <button type="button" class="btn-toggle-password" aria-label="Toggle confirm password visibility">
                         <!-- SVG Mắt mở mặc định -->
-                        <svg id="eyeIcon" xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24"
+                        <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24"
                             fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
                             stroke-linejoin="round">
                             <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
@@ -112,7 +110,9 @@
                     </button>
                 </div>
 
-                <!-- Nút Log in -->
+                <p id="auth-message" class="auth-status" role="alert" aria-live="polite" hidden></p>
+
+                <!-- Nút Reset password -->
                 <button type="submit" class="btn-login">
                     Reset password
                     <span class="icon-arrow">→</span>
@@ -125,6 +125,7 @@
         </section>
     </main>
     <script src="/js/signup.js"></script>
+    <script src="/js/password-recovery.js" defer></script>
     <script src="../../js/syncProfile.js"></script>
 </body>
 

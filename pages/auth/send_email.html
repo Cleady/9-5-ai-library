@@ -30,26 +30,47 @@
             <h2 class="auth-title" id="email-title">Check your email</h2>
 
             <!-- NỘI DUNG: Mô tả hành động đã thực hiện -->
-            <p class="auth-subtitle">We've sent a password reset link to</p>
+            <p class="auth-subtitle">We've sent a 6-digit OTP code to</p>
 
             <!-- EMAIL: Địa chỉ email động, giữ id/class cho JS nếu cần, không đổi tên -->
             <p class="email-address" id="email-display">alex@gmail.com</p>
 
-            <!-- NÚT CHÍNH: Quay lại trang đăng nhập, không có arrow, dùng button cho action -->
-            <a href="login.html" class="btn-primary" id="back-btn" style="text-decoration: none;">
-                Back to login
-            </a>
+            <!-- FORM NHẬP MÃ OTP 6 SỐ -->
+            <form class="otp-form" id="verify-otp-form" action="#" method="post" novalidate>
+                <label for="otp-input" class="otp-label">Enter 6-digit OTP code</label>
+                <input
+                    type="text"
+                    id="otp-input"
+                    name="otp"
+                    class="otp-input"
+                    inputmode="numeric"
+                    autocomplete="one-time-code"
+                    maxlength="6"
+                    placeholder="000000"
+                    required
+                />
+                <p id="auth-message" class="auth-status" role="alert" aria-live="polite" hidden></p>
+                <button type="submit" class="btn-primary" id="verify-otp-btn">
+                    Verify OTP
+                </button>
+            </form>
 
             <!-- KHỐI GỬI LẠI: Mô tả và link gửi lại email -->
-            <p class="resend-hint">Didn't receive the email?</p>
+            <p class="resend-hint">Didn't receive the OTP code?</p>
 
             <!-- Resend block với id dành cho JS đếm ngược, không đổi tên -->
             <p class="resend-block">
-                <span id="resend-timer">60</span>s
-                <a href="#" class="resend-link" id="resend-btn" aria-disabled="true">Resend</a>
+                <span id="resend-timer-wrap"><span id="resend-timer">60</span>s</span>
+                <a href="#" class="resend-link" id="resend-btn" aria-disabled="true">Resend OTP</a>
             </p>
+
+            <!-- NÚT QUAY LẠI ĐĂNG NHẬP -->
+            <a href="login.html" class="back-login-link" id="back-btn">
+                ← Back to login
+            </a>
         </section>
     </main>
+    <script src="/js/password-recovery.js" defer></script>
     <script src="../../js/syncProfile.js"></script>
 </body>
 

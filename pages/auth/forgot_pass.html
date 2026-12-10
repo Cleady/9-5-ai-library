@@ -63,9 +63,9 @@
         <!--login-->
         <section class="card auth-card" aria-labelledby="login-title">
             <h2 class="auth-title" id="login-title">Reset password</h2>
-            <p class="auth-subtitle">Enter your email address and we'll send you a link to reset your password.</p>
+            <p class="auth-subtitle">Enter your email address and we'll send you a 6-digit OTP code to reset your password.</p>
 
-            <form class="auth-form" action="#" method="post" novalidate>
+            <form class="auth-form" id="forgot-pass-form" action="#" method="post" novalidate>
 
                 <!-- nhập Email -->
                 <div class="input-container">
@@ -76,9 +76,11 @@
                     </div>
                 </div>
 
-                <!-- Nút Log in -->
+                <p id="auth-message" class="auth-status" role="alert" aria-live="polite" hidden></p>
+
+                <!-- Nút gửi OTP -->
                 <button type="submit" class="btn-login">
-                    Send reset link
+                    Send OTP code
                     <span class="icon-arrow">→</span>
                 </button>
             </form>
@@ -89,6 +91,7 @@
         </section>
     </main>
     <script src="/js/login.js"></script>
+    <script src="/js/password-recovery.js" defer></script>
     <script src="../../js/syncProfile.js"></script>
 </body>
 
