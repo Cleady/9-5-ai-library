@@ -104,8 +104,8 @@ exports.getPublicSettings = async (req, res) => {
     const publicData = {
       website_name: map.website_name || '9.5 AI CLUB',
       short_description: map.short_description || 'AI Learning Platform & Community for Students',
-      logo_url: map.logo_url || '/assets/icon/cool_book.png',
-      favicon_url: map.favicon_url || '/assets/icon/cool_book.png',
+      logo_url: map.logo_url || '/assets/icon/cool_book_128.png',
+      favicon_url: map.favicon_url || '/assets/icon/favicon-32.png',
       social_links: socialLinks,
       default_theme: map.default_theme || 'system',
       default_accent: map.default_accent || 'blue',
@@ -154,8 +154,8 @@ exports.getAdminSettings = async (req, res) => {
     const response = {
       website_name: map.website_name || '9.5 AI CLUB',
       short_description: map.short_description || 'AI Learning Platform & Community for Students',
-      logo_url: map.logo_url || '/assets/icon/cool_book.png',
-      favicon_url: map.favicon_url || '/assets/icon/cool_book.png',
+      logo_url: map.logo_url || '/assets/icon/cool_book_128.png',
+      favicon_url: map.favicon_url || '/assets/icon/favicon-32.png',
       social_links: socialLinks,
       default_theme: map.default_theme || 'system',
       default_accent: map.default_accent || 'blue',
