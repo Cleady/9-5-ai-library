@@ -155,7 +155,8 @@ document.addEventListener("DOMContentLoaded", () => {
                 display: inline-flex;
                 align-items: center;
                 gap: 6px;
-                flex-wrap: wrap;
+                white-space: nowrap;
+                flex-wrap: nowrap;
             }
             .btn-user-action {
                 display: inline-flex;
@@ -234,6 +235,89 @@ document.addEventListener("DOMContentLoaded", () => {
                 background: #059669;
                 color: #ffffff;
                 border-color: #10b981;
+            }
+            .btn-user-delete {
+                background: rgba(185, 28, 28, 0.12);
+                color: #b91c1c;
+                border: 1.5px solid rgba(185, 28, 28, 0.42);
+            }
+            .btn-user-delete:hover:not(:disabled) {
+                background: #b91c1c;
+                color: #ffffff;
+                border-color: #b91c1c;
+                box-shadow: 0 4px 12px rgba(185, 28, 28, 0.3);
+                transform: translateY(-1px);
+            }
+            html[data-theme="dark"] .btn-user-delete {
+                color: #fca5a5;
+                background: rgba(185, 28, 28, 0.22);
+                border-color: rgba(248, 113, 113, 0.46);
+            }
+            html[data-theme="dark"] .btn-user-delete:hover:not(:disabled) {
+                background: #dc2626;
+                color: #ffffff;
+                border-color: #ef4444;
+            }
+            .admin-delete-modal {
+                border-color: rgba(220, 38, 38, 0.36);
+            }
+            html[data-theme="dark"] .admin-delete-modal {
+                border-color: rgba(248, 113, 113, 0.45);
+            }
+            .admin-delete-modal-icon {
+                background: rgba(220, 38, 38, 0.16);
+                color: #b91c1c;
+                border-color: rgba(220, 38, 38, 0.34);
+            }
+            html[data-theme="dark"] .admin-delete-modal-icon {
+                background: rgba(220, 38, 38, 0.28);
+                color: #fecaca;
+                border-color: rgba(248, 113, 113, 0.44);
+            }
+            .admin-delete-ban-reason {
+                margin: -6px 0 14px;
+                padding: 10px 12px;
+                border-radius: 10px;
+                font-size: 12.5px;
+                line-height: 1.45;
+                background: rgba(248, 250, 252, 0.9);
+                border: 1px solid rgba(148, 163, 184, 0.26);
+                color: #334155;
+            }
+            .admin-delete-ban-reason strong {
+                color: #0f172a;
+                margin-right: 4px;
+            }
+            html[data-theme="dark"] .admin-delete-ban-reason {
+                background: rgba(30, 41, 59, 0.72);
+                border-color: rgba(148, 163, 184, 0.22);
+                color: #cbd5e1;
+            }
+            html[data-theme="dark"] .admin-delete-ban-reason strong {
+                color: #f8fafc;
+            }
+            .admin-delete-warning-box {
+                padding: 12px 14px;
+                border-radius: 11px;
+                margin-bottom: 14px;
+                font-size: 12.5px;
+                line-height: 1.5;
+                font-weight: 500;
+                background: rgba(239, 68, 68, 0.1);
+                border: 1px solid rgba(239, 68, 68, 0.28);
+                color: #991b1b;
+            }
+            html[data-theme="dark"] .admin-delete-warning-box {
+                background: rgba(239, 68, 68, 0.16);
+                border-color: rgba(248, 113, 113, 0.34);
+                color: #fecaca;
+            }
+            .admin-delete-btn-confirm {
+                background: linear-gradient(135deg, #b91c1c 0%, #dc2626 100%);
+                box-shadow: 0 6px 16px rgba(185, 28, 28, 0.32);
+            }
+            .admin-delete-btn-confirm:hover:not(:disabled) {
+                box-shadow: 0 9px 22px rgba(185, 28, 28, 0.42);
             }
 
             /* Confirm Ban Modal */
@@ -589,6 +673,8 @@ document.addEventListener("DOMContentLoaded", () => {
     let currentSearchQuery = '';
     let pendingBanTarget = null;
     let banSubmitBusy = false;
+    let pendingDeleteTarget = null;
+    let deleteSubmitBusy = false;
 
     try {
         currentUser = JSON.parse(localStorage.getItem('user'));
@@ -644,6 +730,12 @@ document.addEventListener("DOMContentLoaded", () => {
         const myWeight = ROLE_WEIGHT[currentUser.role] || 0;
         const targetWeight = ROLE_WEIGHT[targetUser.role || 'member'] || 1;
         return myWeight > targetWeight;
+    }
+
+    function canDeleteBannedUser(targetUser) {
+        if (!targetUser || targetUser.status !== 'banned') return false;
+        if (targetUser.role === 'owner') return false;
+        return canManageUser(targetUser);
     }
 
     async function loadUsers() {
@@ -819,9 +911,14 @@ document.addEventListener("DOMContentLoaded", () => {
                     roleDisplayHtml = `<span style="font-weight: 600; color: #475569;">${escapeHtml(rText)}</span>`;
 
                     if (canChangeThisUser) {
+                        const showDelete = canDeleteBannedUser(u);
+                        const deleteBtnHtml = showDelete
+                            ? `<button type="button" class="btn-user-action btn-user-delete" data-id="${u.id}" title="Permanently delete account" aria-label="Permanently delete ${safeName}"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"></path><path d="M10 11v6"></path><path d="M14 11v6"></path><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"></path></svg>Delete</button>`
+                            : '';
                         actionHtml = `
                             <div class="user-actions-group">
                                 <button type="button" class="btn-user-action btn-user-unban" data-id="${u.id}" title="${safeTooltip}">Unban</button>
+                                ${deleteBtnHtml}
                             </div>
                         `;
                     } else if (isSelf) {
@@ -934,11 +1031,156 @@ document.addEventListener("DOMContentLoaded", () => {
             if (e.target === banModalOverlay) closeBanModal();
         });
     }
+
+    // === CONFIRM PERMANENT DELETION MODAL CONTROLS ===
+    const deleteModalOverlay = document.getElementById('admin-delete-modal-overlay');
+    const deleteModalClose = document.getElementById('admin-delete-modal-close');
+    const deleteModalCancel = document.getElementById('admin-delete-cancel-btn');
+    const deleteModalConfirm = document.getElementById('admin-delete-confirm-btn');
+    const deleteModalTarget = document.getElementById('admin-delete-target-info');
+    const deleteBanReasonBox = document.getElementById('admin-delete-ban-reason');
+    const deleteModalError = document.getElementById('admin-delete-modal-error');
+
+    function openDeleteModal(user) {
+        if (!user || !deleteModalOverlay) return;
+        pendingDeleteTarget = user;
+
+        const displayName = user.full_name || (user.username ? user.username.split('@')[0] : 'Unknown');
+        const initial = displayName.charAt(0).toUpperCase();
+        const roleLabel = user.role || 'member';
+
+        if (deleteModalTarget) {
+            const avatarStyle = user.avatar_url
+                ? `style="background-image:url('${escapeHtml(user.avatar_url)}');"`
+                : '';
+            const avatarContent = user.avatar_url ? '' : escapeHtml(initial);
+            deleteModalTarget.innerHTML = `
+                <div class="admin-ban-target-avatar" ${avatarStyle}>${avatarContent}</div>
+                <div class="admin-ban-target-meta">
+                    <div class="admin-ban-target-name">${escapeHtml(displayName)}</div>
+                    <div class="admin-ban-target-email">${escapeHtml(user.username || '')}</div>
+                </div>
+                <span class="admin-ban-target-role">${escapeHtml(roleLabel)}</span>
+            `;
+        }
+
+        if (deleteBanReasonBox) {
+            const reasonText = (user.ban_reason && String(user.ban_reason).trim())
+                ? String(user.ban_reason).trim()
+                : '';
+            if (reasonText) {
+                deleteBanReasonBox.innerHTML = `<strong>Ban reason:</strong> ${escapeHtml(reasonText)}`;
+                deleteBanReasonBox.hidden = false;
+            } else {
+                deleteBanReasonBox.innerHTML = '';
+                deleteBanReasonBox.hidden = true;
+            }
+        }
+
+        if (deleteModalError) {
+            deleteModalError.hidden = true;
+            deleteModalError.textContent = '';
+        }
+
+        if (deleteModalConfirm) {
+            deleteModalConfirm.disabled = false;
+            deleteModalConfirm.textContent = 'Delete Permanently';
+        }
+        if (deleteModalCancel) deleteModalCancel.disabled = false;
+        if (deleteModalClose) deleteModalClose.disabled = false;
+
+        deleteModalOverlay.hidden = false;
+        setTimeout(() => {
+            if (deleteModalCancel) deleteModalCancel.focus();
+        }, 30);
+    }
+
+    function closeDeleteModal() {
+        if (deleteSubmitBusy) return;
+        pendingDeleteTarget = null;
+        if (deleteModalOverlay) deleteModalOverlay.hidden = true;
+    }
+
+    if (deleteModalClose) deleteModalClose.addEventListener('click', closeDeleteModal);
+    if (deleteModalCancel) deleteModalCancel.addEventListener('click', closeDeleteModal);
+    if (deleteModalOverlay) {
+        deleteModalOverlay.addEventListener('click', (e) => {
+            if (e.target === deleteModalOverlay) closeDeleteModal();
+        });
+    }
     document.addEventListener('keydown', (e) => {
-        if (e.key === 'Escape' && banModalOverlay && !banModalOverlay.hidden) {
-            closeBanModal();
+        if (e.key === 'Escape') {
+            if (deleteModalOverlay && !deleteModalOverlay.hidden) {
+                closeDeleteModal();
+                return;
+            }
+            if (banModalOverlay && !banModalOverlay.hidden) {
+                closeBanModal();
+            }
         }
     });
+
+    async function executePermanentDelete(targetUser) {
+        const token = localStorage.getItem('token');
+        if (!token || !targetUser) return false;
+
+        deleteSubmitBusy = true;
+        if (deleteModalConfirm) {
+            deleteModalConfirm.disabled = true;
+            deleteModalConfirm.textContent = 'Deleting...';
+        }
+        if (deleteModalCancel) deleteModalCancel.disabled = true;
+        if (deleteModalClose) deleteModalClose.disabled = true;
+        if (deleteModalError) {
+            deleteModalError.hidden = true;
+            deleteModalError.textContent = '';
+        }
+
+        try {
+            const res = await fetch('/api/admin/users/' + encodeURIComponent(targetUser.id), {
+                method: 'DELETE',
+                headers: {
+                    'Authorization': 'Bearer ' + token
+                }
+            });
+            const data = await res.json().catch(() => ({}));
+
+            if (res.ok) {
+                deleteSubmitBusy = false;
+                closeDeleteModal();
+                allUsersData = allUsersData.filter(u => String(u.id) !== String(targetUser.id));
+                applyFilters();
+                showToast('Permanently deleted ' + (targetUser.username || 'user'), 'success');
+                return true;
+            } else {
+                if (deleteModalError) {
+                    deleteModalError.textContent = data.error || 'Failed to delete user account.';
+                    deleteModalError.hidden = false;
+                }
+            }
+        } catch (err) {
+            if (deleteModalError) {
+                deleteModalError.textContent = 'Server connection error.';
+                deleteModalError.hidden = false;
+            }
+        } finally {
+            deleteSubmitBusy = false;
+            if (deleteModalConfirm) {
+                deleteModalConfirm.disabled = false;
+                deleteModalConfirm.textContent = 'Delete Permanently';
+            }
+            if (deleteModalCancel) deleteModalCancel.disabled = false;
+            if (deleteModalClose) deleteModalClose.disabled = false;
+        }
+        return false;
+    }
+
+    if (deleteModalConfirm) {
+        deleteModalConfirm.addEventListener('click', () => {
+            if (!pendingDeleteTarget || deleteSubmitBusy) return;
+            executePermanentDelete(pendingDeleteTarget);
+        });
+    }
 
     async function executeBan(targetUser, reason) {
         const token = localStorage.getItem('token');
@@ -1103,6 +1345,16 @@ document.addEventListener("DOMContentLoaded", () => {
             const id = rowUnbanBtn.getAttribute('data-id');
             const targetUser = allUsersData.find(u => String(u.id) === String(id));
             if (targetUser) executeUnban(targetUser, rowUnbanBtn);
+            return;
+        }
+
+        const rowDeleteBtn = e.target.closest('.btn-user-delete');
+        if (rowDeleteBtn) {
+            const id = rowDeleteBtn.getAttribute('data-id');
+            const targetUser = allUsersData.find(u => String(u.id) === String(id));
+            if (targetUser && canDeleteBannedUser(targetUser)) {
+                openDeleteModal(targetUser);
+            }
             return;
         }
 

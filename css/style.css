@@ -1362,9 +1362,24 @@ html[data-theme="dark"] .user-menu-list a.menu-dashboard-link {
 /* ba hàng thẻ */
 .overview {
     display: grid;
-    grid-template-columns: minmax(0, 3.2fr) minmax(0, 1.8fr) minmax(0, 1fr);
+    grid-template-columns: minmax(0, 2.7fr) minmax(0, 1.65fr) minmax(188px, 1.15fr);
     gap: 16px;
     margin-bottom: 14px;
+}
+
+@media (max-width: 900px) {
+    .overview {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+    .overview .card-continue {
+        grid-column: 1 / -1;
+    }
+}
+
+@media (max-width: 640px) {
+    .overview {
+        grid-template-columns: 1fr;
+    }
 }
 
 /* continue learning */
@@ -1568,11 +1583,14 @@ html[data-theme="dark"] .user-menu-list a.menu-dashboard-link {
     border-radius: 999px;
 }
 
-/* chuỗi học tập */
+/* Learning Streak Card */
 .card-streak {
     display: flex;
     flex-direction: column;
+    justify-content: space-between;
     gap: 8px;
+    min-width: 0;
+    overflow: hidden;
 }
 
 .card-streak p {
@@ -1582,14 +1600,18 @@ html[data-theme="dark"] .user-menu-list a.menu-dashboard-link {
 .streak-date {
     display: flex;
     align-items: center;
-    gap: 8px;
-    font-size: 14px;
+    gap: 7px;
+    font-size: 13px;
     color: var(--color-text-muted);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
 }
 
 .streak-date-icon {
-    width: 20px;
-    height: 20px;
+    width: 18px;
+    height: 18px;
+    flex-shrink: 0;
     border-radius: 4px;
     background-image: url("../assets/icon/Better_Icon/calendar2.png");
     background-size: contain;
@@ -1600,38 +1622,157 @@ html[data-theme="dark"] .user-menu-list a.menu-dashboard-link {
 .streak-main {
     display: flex;
     align-items: center;
-    gap: 12px;
+    gap: 11px;
+    min-width: 0;
 }
 
-.streak-icon {
-    width: 32px;
-    height: 32px;
-    flex-shrink: 0;
-    border-radius: 50%;
-    background-image: url("../assets/icon/Better_Icon/flame.png");
-    background-size: contain;
-    background-repeat: no-repeat;
-    background-position: center;
-    background-color: #ffedd5;
+.streak-icon-wrap {
+    width: 46px;
+    height: 46px;
+    flex: 0 0 46px;
+    border-radius: 14px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    position: relative;
+    transition: transform 0.2s ease, box-shadow 0.25s ease, background 0.25s ease;
 }
 
+.streak-icon-wrap svg {
+    width: 38px;
+    height: 38px;
+    display: block;
+    overflow: visible;
+}
+
+.card-streak:hover .streak-icon-wrap {
+    transform: translateY(-1px) scale(1.03);
+}
+
+/* Tier-specific soft badge fills & subtle glows (Light Mode) */
+.streak-icon-wrap[data-tier="sprout"] {
+    background: linear-gradient(135deg, rgba(134, 239, 172, 0.28), rgba(74, 222, 128, 0.16));
+    box-shadow: 0 4px 14px rgba(22, 163, 74, 0.16), inset 0 0 0 1px rgba(34, 197, 94, 0.22);
+}
+
+.streak-icon-wrap[data-tier="flame"] {
+    background: linear-gradient(135deg, rgba(254, 215, 170, 0.42), rgba(251, 146, 60, 0.2));
+    box-shadow: 0 4px 16px rgba(239, 68, 68, 0.2), inset 0 0 0 1px rgba(249, 115, 22, 0.26);
+    animation: streak-flame-glow 3s ease-in-out infinite;
+}
+
+.streak-icon-wrap[data-tier="crown"] {
+    background: linear-gradient(135deg, rgba(254, 240, 138, 0.44), rgba(245, 158, 11, 0.2));
+    box-shadow: 0 4px 16px rgba(245, 158, 11, 0.24), inset 0 0 0 1px rgba(245, 158, 11, 0.3);
+}
+
+.streak-icon-wrap[data-tier="trophy"] {
+    background: linear-gradient(135deg, rgba(250, 204, 21, 0.28), rgba(168, 85, 247, 0.22));
+    box-shadow: 0 4px 18px rgba(168, 85, 247, 0.24), inset 0 0 0 1px rgba(192, 132, 252, 0.34);
+    animation: streak-trophy-glow 3.4s ease-in-out infinite;
+}
+
+@keyframes streak-flame-glow {
+    0%, 100% {
+        box-shadow: 0 4px 14px rgba(249, 115, 22, 0.18), inset 0 0 0 1px rgba(249, 115, 22, 0.26);
+    }
+    50% {
+        box-shadow: 0 5px 20px rgba(239, 68, 68, 0.3), inset 0 0 0 1px rgba(251, 146, 60, 0.4);
+    }
+}
+
+@keyframes streak-trophy-glow {
+    0%, 100% {
+        box-shadow: 0 4px 16px rgba(168, 85, 247, 0.22), inset 0 0 0 1px rgba(192, 132, 252, 0.32);
+    }
+    50% {
+        box-shadow: 0 5px 22px rgba(250, 204, 21, 0.32), inset 0 0 0 1px rgba(250, 204, 21, 0.45);
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .streak-icon-wrap[data-tier="flame"],
+    .streak-icon-wrap[data-tier="trophy"] {
+        animation: none !important;
+    }
+}
+
+/* Dark Mode tier badges & divider */
+html[data-theme="dark"] .streak-icon-wrap[data-tier="sprout"] {
+    background: linear-gradient(135deg, rgba(34, 197, 94, 0.2), rgba(22, 163, 74, 0.12));
+    box-shadow: 0 4px 16px rgba(34, 197, 94, 0.2), inset 0 0 0 1px rgba(74, 222, 128, 0.26);
+}
+
+html[data-theme="dark"] .streak-icon-wrap[data-tier="flame"] {
+    background: linear-gradient(135deg, rgba(251, 146, 60, 0.22), rgba(239, 68, 68, 0.15));
+    box-shadow: 0 4px 18px rgba(249, 115, 22, 0.28), inset 0 0 0 1px rgba(251, 146, 60, 0.32);
+}
+
+html[data-theme="dark"] .streak-icon-wrap[data-tier="crown"] {
+    background: linear-gradient(135deg, rgba(250, 204, 21, 0.22), rgba(245, 158, 11, 0.14));
+    box-shadow: 0 4px 18px rgba(250, 204, 21, 0.26), inset 0 0 0 1px rgba(253, 224, 71, 0.32);
+}
+
+html[data-theme="dark"] .streak-icon-wrap[data-tier="trophy"] {
+    background: linear-gradient(135deg, rgba(250, 204, 21, 0.2), rgba(168, 85, 247, 0.24));
+    box-shadow: 0 4px 20px rgba(168, 85, 247, 0.32), inset 0 0 0 1px rgba(192, 132, 252, 0.38);
+}
+
+html[data-theme="dark"] .streak-quote {
+    border-top-color: rgba(148, 163, 184, 0.16);
+}
+
+.streak-stats {
+    min-width: 0;
+    flex: 1;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    gap: 1px;
+}
 
 .streak-count {
-    font-size: 16px;
+    font-size: 16.5px;
     font-weight: 700;
+    line-height: 1.2;
+    color: var(--color-text);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
 }
 
 .streak-label {
-    font-size: 13px;
+    font-size: 12.5px;
+    line-height: 1.25;
     color: var(--color-text-muted);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.streak-best {
+    font-size: 11px;
+    font-weight: 600;
+    line-height: 1.25;
+    color: var(--color-text-muted);
+    opacity: 0.85;
+    margin-top: 2px !important;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
 }
 
 .streak-quote {
-    padding-top: 12px;
-    font-size: 13px;
+    padding-top: 10px;
+    font-size: 12.5px;
+    line-height: 1.4;
     font-style: italic;
     color: var(--color-text-muted);
     border-top: 1px solid rgba(15, 23, 42, 0.08);
+    display: -webkit-box;
+    -webkit-line-clamp: 3;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
 }
 
 /* your subjects */
@@ -3084,6 +3225,7 @@ html[data-theme="dark"] .topbar {
         justify-content: flex-end;
         gap: 8px;
     }
+    html[data-theme="dark"] .topbar-left,
     html[data-theme="dark"] .topbar .search {
         display: none !important;
     }
@@ -3095,61 +3237,49 @@ html[data-theme="dark"] .topbar {
 }
 
 /* ==========================================================================
-   SIDEBAR TOGGLE (Thu / Hiện Sidebar)
+   SIDEBAR TOGGLE (Top Bar Button, Left of Search)
    ========================================================================== */
-:root {
-    --sidebar-toggle-top: 26px;
-    --sidebar-toggle-left: 48px;
-    --sidebar-toggle-collapsed-top: 10px;
-    --sidebar-toggle-collapsed-left: 24px;
+
+/* Left cluster in topbar holding sidebar toggle + search bar */
+.topbar-left {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex: 1;
+    min-width: 0;
 }
 
-/* Ẩn logo khi rê chuột vào header sidebar ở trạng thái mở */
-html:not(.sidebar-collapsed).sidebar-toggle-active .sidebar .brand-logo {
-    opacity: 0;
-}
-
-/* Nút toggle thu/hiện sidebar */
+/* Sidebar toggle button placed in topbar beside search */
 .sidebar-toggle-btn {
-    position: fixed;
-    top: var(--sidebar-toggle-top, 26px);
-    left: var(--sidebar-toggle-left, 48px);
-    width: 36px;
-    height: 36px;
+    position: relative;
+    width: 40px;
+    height: 40px;
+    flex: 0 0 40px;
     padding: 0;
     margin: 0;
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    border-radius: 10px;
-    background: var(--card-bg);
+    border-radius: 13px;
+    background: var(--topbar-surface-bg, var(--default-topbar-bg));
     backdrop-filter: var(--card-blur);
     -webkit-backdrop-filter: var(--card-blur);
-    border: var(--card-border);
-    box-shadow: var(--card-shadow-sm, 0 2px 8px rgba(0, 0, 0, 0.08));
-    color: var(--color-text);
+    border: var(--default-topbar-border);
+    box-shadow: var(--card-shadow-sm, 0 2px 8px rgba(0, 0, 0, 0.06));
+    color: #8494a7;
     cursor: pointer;
-    z-index: 120;
-    opacity: 0;
-    pointer-events: none;
-    transition: opacity 0.22s cubic-bezier(0.4, 0, 0.2, 1), transform 0.15s ease, background-color 0.2s, border-color 0.2s, color 0.2s;
-}
-
-/* Hiện nút khi hover vào header/nút/hotzone hoặc khi có focus bàn phím */
-html.sidebar-toggle-active .sidebar-toggle-btn,
-.sidebar-toggle-btn:focus-visible {
-    opacity: 1;
-    pointer-events: auto;
+    transition: transform 0.15s ease, background-color 0.2s, border-color 0.2s, color 0.2s, box-shadow 0.2s;
 }
 
 .sidebar-toggle-btn:hover {
-    background: var(--card-bg-elevated, var(--card-bg));
+    background: var(--topbar-surface-elevated, var(--default-topbar-elevated));
     color: var(--color-primary);
-    transform: scale(1.04);
+    border-color: var(--color-primary-light, rgba(59, 130, 246, 0.35));
+    box-shadow: 0 4px 12px rgba(29, 78, 216, 0.1);
 }
 
 .sidebar-toggle-btn:active {
-    transform: scale(0.96);
+    transform: scale(0.95);
 }
 
 .sidebar-toggle-btn:focus-visible {
@@ -3157,30 +3287,13 @@ html.sidebar-toggle-active .sidebar-toggle-btn,
     outline-offset: 2px;
 }
 
-/* Vị trí nút khi sidebar đã thu gọn */
+/* Subtle active accent when sidebar is collapsed */
 html.sidebar-collapsed .sidebar-toggle-btn {
-    top: var(--sidebar-toggle-collapsed-top, 10px);
-    left: var(--sidebar-toggle-collapsed-left, 24px);
+    color: var(--color-primary);
+    border-color: rgba(37, 99, 235, 0.28);
 }
 
-/* Vùng hot-zone vô hình ở góc trên trái khi sidebar thu gọn */
-.sidebar-hotzone {
-    display: none;
-    position: fixed;
-    top: 0;
-    left: 0;
-    width: 68px;
-    height: 56px;
-    z-index: 119;
-    cursor: pointer;
-    background: transparent;
-}
-
-html.sidebar-collapsed .sidebar-hotzone {
-    display: block;
-}
-
-/* Trạng thái thu gọn của Sidebar */
+/* Collapsed sidebar layout */
 html.sidebar-collapsed .sidebar {
     width: 0 !important;
     padding-left: 0 !important;
@@ -3195,12 +3308,7 @@ html.sidebar-collapsed .app {
     gap: 0 !important;
 }
 
-html.sidebar-collapsed .topbar,
-html[data-theme="dark"].sidebar-collapsed .topbar {
-    padding-left: 48px !important;
-}
-
-/* Mở rộng nội dung chính khi sidebar thu gọn */
+/* Expand main content smoothly when sidebar is collapsed */
 html.sidebar-collapsed .main {
     width: 100%;
     max-width: 100%;
@@ -3217,7 +3325,7 @@ html.sidebar-collapsed .sub-page {
     max-width: 100% !important;
 }
 
-/* Hiệu ứng chuyển động mượt mà (chỉ chạy sau khi DOM đã sẵn sàng qua class sidebar-anim-ready) */
+/* Smooth transitions (enabled after initial paint via sidebar-anim-ready) */
 html.sidebar-anim-ready .sidebar {
     transition: width 0.3s cubic-bezier(0.4, 0, 0.2, 1),
                 padding 0.3s cubic-bezier(0.4, 0, 0.2, 1),
@@ -3229,49 +3337,41 @@ html.sidebar-anim-ready .app {
     transition: gap 0.3s cubic-bezier(0.4, 0, 0.2, 1);
 }
 
-html.sidebar-anim-ready .topbar {
-    transition: padding-left 0.3s cubic-bezier(0.4, 0, 0.2, 1);
-}
-
-html.sidebar-anim-ready .sidebar-toggle-btn {
-    transition: top 0.3s cubic-bezier(0.4, 0, 0.2, 1),
-                left 0.3s cubic-bezier(0.4, 0, 0.2, 1),
-                opacity 0.22s cubic-bezier(0.4, 0, 0.2, 1),
-                transform 0.15s ease,
-                background-color 0.2s,
-                border-color 0.2s,
-                color 0.2s;
-}
-
-/* Giảm chuyển động theo cài đặt hệ điều hành */
+/* Respect OS reduced-motion setting */
 @media (prefers-reduced-motion: reduce) {
     html.sidebar-anim-ready .sidebar,
     html.sidebar-anim-ready .app,
-    html.sidebar-anim-ready .topbar,
-    html.sidebar-anim-ready .sidebar-toggle-btn {
+    .sidebar-toggle-btn {
         transition: none !important;
     }
 }
 
-/* Dark theme overrides cho nút toggle */
+/* Dark theme overrides for topbar sidebar toggle */
 html[data-theme="dark"] .sidebar-toggle-btn {
-    background: rgba(15, 23, 42, 0.85);
+    background: var(--topbar-surface-bg, rgba(15, 23, 42, 0.72));
     border: 1px solid rgba(255, 255, 255, 0.12);
-    color: #f1f5f9;
-    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.35);
+    color: #94a3b8;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.25);
 }
 
 html[data-theme="dark"] .sidebar-toggle-btn:hover {
-    background: rgba(30, 41, 59, 0.95);
+    background: var(--topbar-surface-elevated, rgba(30, 41, 59, 0.92));
     color: #38bdf8;
     border-color: rgba(56, 189, 248, 0.4);
 }
 
-/* Ẩn hoàn toàn nút và hotzone trên mobile <= 768px */
+html[data-theme="dark"].sidebar-collapsed .sidebar-toggle-btn {
+    color: #38bdf8;
+    border-color: rgba(56, 189, 248, 0.38);
+}
+
+/* Hide toggle button on mobile <= 768px where sidebar is hidden */
 @media (max-width: 768px) {
-    .sidebar-toggle-btn,
-    .sidebar-hotzone {
+    .sidebar-toggle-btn {
         display: none !important;
+    }
+    .topbar-left {
+        gap: 0;
     }
 }
 
@@ -3371,6 +3471,15 @@ html[data-custom-icons="true"] .set-storage-icon {
     color: var(--color-icon) !important;
     background: var(--color-icon-soft) !important;
     border-color: transparent !important;
+}
+
+/* Preserve tier-specific gamification colors on Learning Streak icons when Custom Icons is enabled */
+html[data-custom-icons="true"] .streak-icon-wrap,
+html[data-custom-icons="true"] .streak-icon-wrap svg,
+html[data-theme="dark"][data-custom-icons="true"] .streak-icon-wrap,
+html[data-theme="dark"][data-custom-icons="true"] .streak-icon-wrap svg {
+    filter: none !important;
+    color: inherit !important;
 }
 
 /* --- D. Component 2: Sidebar --- */

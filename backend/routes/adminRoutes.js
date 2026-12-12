@@ -11,6 +11,9 @@ router.get('/users', verifyToken, isStaffAdminOwner, adminController.getAllUsers
 // Chỉ Admin, Owner mới có thể thay đổi trạng thái hoặc vai trò
 router.put('/users/:id', verifyToken, isAdminOrOwner, adminController.updateUser);
 
+// Chỉ Admin, Owner mới có thể xóa vĩnh viễn tài khoản đã bị Ban
+router.delete('/users/:id', verifyToken, isAdminOrOwner, adminController.deleteBannedUser);
+
 // Staff, Admin, Owner có thể xem nhật ký thao tác quản trị
 router.get('/audit', verifyToken, isStaffAdminOwner, async (req, res) => {
   try {

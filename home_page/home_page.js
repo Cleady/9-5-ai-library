@@ -20,8 +20,9 @@
     renderContinueLearning();
     renderLatestScore();
     renderRecentActivity();
+    initLearningStreak();
 
-    // Đồng bộ metadata (tên, icon, màu nền pastel) từ MySQL courses
+    // Sync subject metadata (names, icons, pastel colors) from MySQL courses
     if (window.Lib95 && window.Lib95.subjectTheme && window.Lib95.subjectTheme.fetchCourses) {
       window.Lib95.subjectTheme.fetchCourses().then(function (courses) {
         if (window.Lib95.subjectTheme.syncPracticeSubjectsMetadata(courses)) {
@@ -511,6 +512,245 @@
 
     tbody.innerHTML = html;
   }
+
+  // --- Learning Streak (Real MySQL UTC+7 Streak + 4 Custom SVG Tiers) ---
+  const STREAK_TIERS = {
+    sprout: {
+      label: 'Sprout',
+      nextName: 'Flame',
+      quote: '"Every great habit starts with a single day."',
+      svg:
+        '<svg class="streak-svg streak-svg--sprout" viewBox="0 0 40 40" width="38" height="38" fill="none" aria-hidden="true">' +
+          '<defs>' +
+            '<linearGradient id="streak-sprout-left" x1="8" y1="12" x2="20" y2="26" gradientUnits="userSpaceOnUse">' +
+              '<stop offset="0%" stop-color="#86efac"/>' +
+              '<stop offset="55%" stop-color="#4ade80"/>' +
+              '<stop offset="100%" stop-color="#16a34a"/>' +
+            '</linearGradient>' +
+            '<linearGradient id="streak-sprout-right" x1="33" y1="8" x2="20" y2="25" gradientUnits="userSpaceOnUse">' +
+              '<stop offset="0%" stop-color="#4ade80"/>' +
+              '<stop offset="100%" stop-color="#15803d"/>' +
+            '</linearGradient>' +
+            '<linearGradient id="streak-sprout-stem" x1="20" y1="18" x2="20" y2="34" gradientUnits="userSpaceOnUse">' +
+              '<stop offset="0%" stop-color="#22c55e"/>' +
+              '<stop offset="100%" stop-color="#15803d"/>' +
+            '</linearGradient>' +
+          '</defs>' +
+          '<path d="M11 33.5C13.8 31.3 16.8 30.5 20 30.5C23.2 30.5 26.2 31.3 29 33.5" stroke="#16a34a" stroke-opacity="0.35" stroke-width="2.4" stroke-linecap="round"/>' +
+          '<path d="M19.5 23.5C13 23.5 8.5 19.2 8.5 13.2C14.3 12.7 19.3 16.4 19.8 22.8" fill="url(#streak-sprout-left)"/>' +
+          '<path d="M11.6 15.8C14.2 17.4 16.8 19.6 18.8 22.2" stroke="#dcfce7" stroke-width="1.35" stroke-linecap="round" opacity="0.85"/>' +
+          '<path d="M20.2 21.8C20.4 14.5 25.5 9.5 32.2 9.5C32.2 16.4 27.6 21.6 20.6 22.1" fill="url(#streak-sprout-right)"/>' +
+          '<path d="M29.2 12.6C26.4 14.8 23.5 17.6 21.2 20.8" stroke="#dcfce7" stroke-width="1.35" stroke-linecap="round" opacity="0.85"/>' +
+          '<path d="M20 31.5V21.5" stroke="url(#streak-sprout-stem)" stroke-width="2.6" stroke-linecap="round"/>' +
+        '</svg>'
+    },
+    flame: {
+      label: 'Flame',
+      nextName: 'Crown',
+      quote: '"You\'re on fire! Consistency turns goals into results."',
+      svg:
+        '<svg class="streak-svg streak-svg--flame" viewBox="0 0 40 40" width="38" height="38" fill="none" aria-hidden="true">' +
+          '<defs>' +
+            '<linearGradient id="streak-flame-outer" x1="20" y1="5" x2="20" y2="35" gradientUnits="userSpaceOnUse">' +
+              '<stop offset="0%" stop-color="#fdba74"/>' +
+              '<stop offset="35%" stop-color="#fb923c"/>' +
+              '<stop offset="78%" stop-color="#f97316"/>' +
+              '<stop offset="100%" stop-color="#ef4444"/>' +
+            '</linearGradient>' +
+            '<linearGradient id="streak-flame-inner" x1="20" y1="16" x2="20" y2="33" gradientUnits="userSpaceOnUse">' +
+              '<stop offset="0%" stop-color="#fef9c3"/>' +
+              '<stop offset="55%" stop-color="#fde047"/>' +
+              '<stop offset="100%" stop-color="#fb923c"/>' +
+            '</linearGradient>' +
+          '</defs>' +
+          '<path d="M21.2 5.2C21.6 10.2 17.4 12.8 16.2 16.5C15.5 18.6 16.4 20.4 17.4 21.1C15.2 20.4 14 18.4 14.3 15.8C11.1 18.2 9.4 21.8 9.8 25.8C10.3 31.1 14.8 34.8 20.3 34.8C26.3 34.8 30.6 30.4 30.6 24.4C30.6 18.1 26.8 13.7 24.3 10.6C23.1 9.1 21.8 7.4 21.2 5.2Z" fill="url(#streak-flame-outer)"/>' +
+          '<path d="M20.3 17.2C20.7 20.4 23.8 22.3 24.2 26.1C24.5 29.4 22.4 31.8 19.7 31.8C16.9 31.8 15.1 29.5 15.3 26.7C15.5 24 17.3 22.1 18.2 20.6C18.9 19.4 19.7 18.4 20.3 17.2Z" fill="url(#streak-flame-inner)"/>' +
+        '</svg>'
+    },
+    crown: {
+      label: 'Crown',
+      nextName: 'Trophy',
+      quote: '"A full month of dedication. Truly unstoppable!"',
+      svg:
+        '<svg class="streak-svg streak-svg--crown" viewBox="0 0 40 40" width="38" height="38" fill="none" aria-hidden="true">' +
+          '<defs>' +
+            '<linearGradient id="streak-crown-body" x1="20" y1="9" x2="20" y2="30" gradientUnits="userSpaceOnUse">' +
+              '<stop offset="0%" stop-color="#fef08a"/>' +
+              '<stop offset="45%" stop-color="#fde047"/>' +
+              '<stop offset="100%" stop-color="#f59e0b"/>' +
+            '</linearGradient>' +
+            '<linearGradient id="streak-crown-band" x1="8" y1="30" x2="32" y2="30" gradientUnits="userSpaceOnUse">' +
+              '<stop offset="0%" stop-color="#d97706"/>' +
+              '<stop offset="50%" stop-color="#f59e0b"/>' +
+              '<stop offset="100%" stop-color="#d97706"/>' +
+            '</linearGradient>' +
+          '</defs>' +
+          '<path d="M7.5 15.2L13.4 21.2L20 11.4L26.6 21.2L32.5 15.2L29.8 28.4H10.2L7.5 15.2Z" fill="url(#streak-crown-body)" stroke="#d97706" stroke-width="1.2" stroke-linejoin="round"/>' +
+          '<rect x="9.6" y="28.2" width="20.8" height="3.8" rx="1.9" fill="url(#streak-crown-band)"/>' +
+          '<circle cx="7.4" cy="13.8" r="2.1" fill="#fde047" stroke="#d97706" stroke-width="0.9"/>' +
+          '<circle cx="20" cy="9.6" r="2.5" fill="#fef08a" stroke="#d97706" stroke-width="0.9"/>' +
+          '<circle cx="32.6" cy="13.8" r="2.1" fill="#fde047" stroke="#d97706" stroke-width="0.9"/>' +
+          '<path d="M20 20.5L22.2 23.2L20 25.9L17.8 23.2L20 20.5Z" fill="#fffbeb"/>' +
+          '<circle cx="14.4" cy="24.2" r="1.15" fill="#fef9c3"/>' +
+          '<circle cx="25.6" cy="24.2" r="1.15" fill="#fef9c3"/>' +
+        '</svg>'
+    },
+    trophy: {
+      label: 'Trophy',
+      nextName: null,
+      quote: '"Legendary discipline. You\'ve mastered the art of showing up."',
+      svg:
+        '<svg class="streak-svg streak-svg--trophy" viewBox="0 0 40 40" width="38" height="38" fill="none" aria-hidden="true">' +
+          '<defs>' +
+            '<linearGradient id="streak-trophy-cup" x1="10" y1="7" x2="30" y2="30" gradientUnits="userSpaceOnUse">' +
+              '<stop offset="0%" stop-color="#facc15"/>' +
+              '<stop offset="52%" stop-color="#e879f9"/>' +
+              '<stop offset="100%" stop-color="#a855f7"/>' +
+            '</linearGradient>' +
+            '<linearGradient id="streak-trophy-base" x1="13" y1="29" x2="27" y2="35" gradientUnits="userSpaceOnUse">' +
+              '<stop offset="0%" stop-color="#eab308"/>' +
+              '<stop offset="100%" stop-color="#9333ea"/>' +
+            '</linearGradient>' +
+          '</defs>' +
+          '<path d="M12.2 11.2H8.5C7.7 11.2 7.2 11.9 7.3 12.7C7.9 17 10.2 19.6 13.6 20.2" stroke="url(#streak-trophy-cup)" stroke-width="2.1" stroke-linecap="round"/>' +
+          '<path d="M27.8 11.2H31.5C32.3 11.2 32.8 11.9 32.7 12.7C32.1 17 29.8 19.6 26.4 20.2" stroke="url(#streak-trophy-cup)" stroke-width="2.1" stroke-linecap="round"/>' +
+          '<path d="M11.6 8.8H28.4V16.8C28.4 21.8 24.7 25.6 20 25.6C15.3 25.6 11.6 21.8 11.6 16.8V8.8Z" fill="url(#streak-trophy-cup)"/>' +
+          '<path d="M20 25.6V29.8" stroke="url(#streak-trophy-base)" stroke-width="2.8" stroke-linecap="round"/>' +
+          '<path d="M14.2 30.2H25.8L27 33.8H13L14.2 30.2Z" fill="url(#streak-trophy-base)"/>' +
+          '<path d="M20 12.4L21.35 15.1L24.3 15.52L22.15 17.6L22.66 20.52L20 19.12L17.34 20.52L17.85 17.6L15.7 15.52L18.65 15.1L20 12.4Z" fill="#fef9c3"/>' +
+          '<path d="M7.5 6.8L8.1 8.2L9.5 8.8L8.1 9.4L7.5 10.8L6.9 9.4L5.5 8.8L6.9 8.2L7.5 6.8Z" fill="#facc15"/>' +
+          '<path d="M32.8 6.2L33.3 7.4L34.5 7.9L33.3 8.4L32.8 9.6L32.3 8.4L31.1 7.9L32.3 7.4L32.8 6.2Z" fill="#c084fc"/>' +
+          '<circle cx="34.2" cy="21.5" r="1.1" fill="#fde047"/>' +
+        '</svg>'
+    }
+  };
+
+  function formatStreakDays(count) {
+    const n = Math.max(0, Number(count) || 0);
+    return n === 1 ? '1 day' : n + ' days';
+  }
+
+  function formatDisplayDate(isoDateStr) {
+    if (isoDateStr && /^\d{4}-\d{2}-\d{2}$/.test(isoDateStr)) {
+      const parts = isoDateStr.split('-').map(Number);
+      const utcDate = new Date(Date.UTC(parts[0], parts[1] - 1, parts[2], 12, 0, 0));
+      return utcDate.toLocaleDateString('en-US', {
+        weekday: 'short',
+        month: 'short',
+        day: 'numeric',
+        year: 'numeric',
+        timeZone: 'UTC'
+      });
+    }
+    return new Date().toLocaleDateString('en-US', {
+      weekday: 'short',
+      month: 'short',
+      day: 'numeric',
+      year: 'numeric'
+    });
+  }
+
+  function resolveTierFromCount(days, providedTier) {
+    if (providedTier && STREAK_TIERS[providedTier]) return providedTier;
+    if (days >= 100) return 'trophy';
+    if (days >= 30) return 'crown';
+    if (days >= 7) return 'flame';
+    return 'sprout';
+  }
+
+  function renderLearningStreak(data) {
+    const card = document.getElementById('streak-card');
+    if (!card) return;
+
+    const dateEl = document.getElementById('streak-date-text');
+    const iconEl = document.getElementById('streak-icon');
+    const countEl = document.getElementById('streak-count');
+    const bestEl = document.getElementById('streak-best');
+    const quoteEl = document.getElementById('streak-quote');
+
+    const current = Math.max(1, Number(data && data.currentStreak) || 1);
+    const longest = Math.max(current, Number(data && data.longestStreak) || current);
+    const tierKey = resolveTierFromCount(current, data && data.tier);
+    const tierMeta = STREAK_TIERS[tierKey] || STREAK_TIERS.sprout;
+    const serverDate = (data && data.serverDate) ? String(data.serverDate) : getLocalDateString();
+    const nextMilestone = (data && data.nextMilestone !== undefined)
+      ? data.nextMilestone
+      : (tierKey === 'sprout' ? 7 : tierKey === 'flame' ? 30 : tierKey === 'crown' ? 100 : null);
+
+    card.setAttribute('data-streak-tier', tierKey);
+
+    if (dateEl) {
+      dateEl.setAttribute('datetime', serverDate);
+      dateEl.textContent = formatDisplayDate(serverDate);
+    }
+
+    if (iconEl) {
+      iconEl.setAttribute('data-tier', tierKey);
+      iconEl.innerHTML = tierMeta.svg;
+    }
+
+    if (countEl) {
+      countEl.textContent = formatStreakDays(current);
+    }
+
+    if (bestEl) {
+      bestEl.textContent = 'Best: ' + formatStreakDays(longest);
+      bestEl.hidden = false;
+    }
+
+    if (quoteEl) {
+      quoteEl.textContent = tierMeta.quote;
+    }
+
+    // Tooltip with personal record and next tier milestone hint
+    const tooltipParts = ['Best: ' + formatStreakDays(longest)];
+    if (nextMilestone && tierMeta.nextName && nextMilestone > current) {
+      const remaining = nextMilestone - current;
+      tooltipParts.push(formatStreakDays(remaining) + ' to unlock ' + tierMeta.nextName);
+    } else if (tierKey === 'trophy') {
+      tooltipParts.push('Top tier unlocked');
+    }
+    card.setAttribute('title', tooltipParts.join(' · '));
+  }
+
+  function initLearningStreak() {
+    const card = document.getElementById('streak-card');
+    if (!card) return;
+
+    // Immediately show real current date & default sprout badge while API loads
+    const localDate = getLocalDateString();
+    renderLearningStreak({
+      currentStreak: 1,
+      longestStreak: 1,
+      totalActiveDays: 1,
+      tier: 'sprout',
+      nextMilestone: 7,
+      serverDate: localDate
+    });
+
+    const token = localStorage.getItem('token');
+    if (!token) return;
+
+    fetch('/api/users/streak', {
+      method: 'GET',
+      headers: { 'Authorization': 'Bearer ' + token }
+    })
+      .then(function (res) {
+        if (!res.ok) throw new Error('Streak fetch failed: ' + res.status);
+        return res.json();
+      })
+      .then(function (data) {
+        if (data && typeof data.currentStreak === 'number') {
+          renderLearningStreak(data);
+        }
+      })
+      .catch(function (err) {
+        console.warn('Could not load learning streak:', err && err.message ? err.message : err);
+      });
+  }
+
+  window.Lib95.home = window.Lib95.home || {};
+  window.Lib95.home.renderLearningStreak = renderLearningStreak;
 
   window.addEventListener('DOMContentLoaded', initDashboard);
 

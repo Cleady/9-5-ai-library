@@ -1,66 +1,49 @@
 /**
  * File: js/sidebar-toggle.js
- * Tính năng: Thu/hiện thanh bên (Sidebar Toggle) cho 9.5 AI Club.
- * - Nút toggle nằm đè đúng vị trí logo (.brand-logo) khi mở.
- * - Chỉ hiện khi rê chuột vào khu vực header sidebar (.sidebar-brand) hoặc nút/hot-zone.
- * - Lưu trạng thái vào localStorage ('lib95:sidebar_collapsed').
- * - Phím tắt Ctrl+B (hoặc Cmd+B).
- * - Không can thiệp màn hình mobile (<= 768px).
+ * Sidebar Toggle for 9.5 AI Club:
+ * - Renders a clean glassmorphic toggle button inside `.topbar` to the left of `.search`.
+ * - Never overlaps or hides the sidebar brand logo.
+ * - Persists state in localStorage ('lib95:sidebar_collapsed').
+ * - Supports Ctrl+B / Cmd+B shortcut.
+ * - Hidden on mobile viewports (<= 768px).
  */
 
 (function () {
   'use strict';
 
   var STORAGE_KEY = 'lib95:sidebar_collapsed';
-  var hideTimer = null;
   var toggleBtn = null;
-  var hotzone = null;
+
+  var ICON_OPEN =
+    '<svg class="sidebar-toggle-icon" viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
+    '<rect x="3" y="3" width="18" height="18" rx="2.5"></rect>' +
+    '<path d="M9 3v18"></path>' +
+    '<path d="M15.5 9.5L13 12l2.5 2.5"></path>' +
+    '</svg>';
+
+  var ICON_COLLAPSED =
+    '<svg class="sidebar-toggle-icon" viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
+    '<rect x="3" y="3" width="18" height="18" rx="2.5"></rect>' +
+    '<path d="M9 3v18"></path>' +
+    '<path d="M13.5 9.5L16 12l-2.5 2.5"></path>' +
+    '</svg>';
 
   function isMobile() {
     return window.innerWidth <= 768;
   }
 
-  function updateAriaState(isCollapsed) {
+  function updateButtonState(isCollapsed) {
     if (!toggleBtn) return;
     if (isCollapsed) {
       toggleBtn.setAttribute('aria-label', 'Expand sidebar');
       toggleBtn.setAttribute('title', 'Expand sidebar (Ctrl+B)');
       toggleBtn.setAttribute('aria-expanded', 'false');
+      toggleBtn.innerHTML = ICON_COLLAPSED;
     } else {
       toggleBtn.setAttribute('aria-label', 'Collapse sidebar');
       toggleBtn.setAttribute('title', 'Collapse sidebar (Ctrl+B)');
       toggleBtn.setAttribute('aria-expanded', 'true');
-    }
-  }
-
-  function showButton() {
-    if (isMobile()) return;
-    if (hideTimer) {
-      clearTimeout(hideTimer);
-      hideTimer = null;
-    }
-    document.documentElement.classList.add('sidebar-toggle-active');
-  }
-
-  function hideButton() {
-    if (hideTimer) clearTimeout(hideTimer);
-    hideTimer = setTimeout(function () {
-      if (toggleBtn && document.activeElement === toggleBtn) return;
-      document.documentElement.classList.remove('sidebar-toggle-active');
-    }, 40);
-  }
-
-  function updatePositions() {
-    if (isMobile()) return;
-    var brandLogo = document.querySelector('.sidebar .brand-logo');
-    if (brandLogo && !document.documentElement.classList.contains('sidebar-collapsed')) {
-      var rect = brandLogo.getBoundingClientRect();
-      if (rect.width > 0 && rect.height > 0) {
-        var top = Math.round(rect.top + (rect.height - 36) / 2);
-        var left = Math.round(rect.left + (rect.width - 36) / 2);
-        document.documentElement.style.setProperty('--sidebar-toggle-top', top + 'px');
-        document.documentElement.style.setProperty('--sidebar-toggle-left', left + 'px');
-      }
+      toggleBtn.innerHTML = ICON_OPEN;
     }
   }
 
@@ -75,66 +58,48 @@
       console.warn('sidebar-toggle: save error', e);
     }
 
-    updateAriaState(isCollapsed);
-
-    if (!isCollapsed) {
-      setTimeout(updatePositions, 320);
-    }
+    updateButtonState(isCollapsed);
   }
 
   function createToggleButton() {
     if (document.querySelector('.sidebar-toggle-btn')) return;
 
-    // 1. Tạo nút toggle chính
+    var topbar = document.querySelector('.topbar');
+    if (!topbar) return;
+
     toggleBtn = document.createElement('button');
     toggleBtn.className = 'sidebar-toggle-btn';
     toggleBtn.type = 'button';
-    toggleBtn.setAttribute('aria-controls', 'main-sidebar');
 
-    toggleBtn.innerHTML =
-      '<svg class="sidebar-toggle-icon" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
-      '<rect x="3" y="3" width="18" height="18" rx="2"></rect>' +
-      '<path d="M9 3v18"></path>' +
-      '</svg>';
+    var sidebar = document.querySelector('.sidebar');
+    if (sidebar) {
+      if (!sidebar.id) sidebar.id = 'main-sidebar';
+      toggleBtn.setAttribute('aria-controls', sidebar.id);
+    }
 
-    // 2. Tạo vùng hot-zone vô hình ở góc trên bên trái khi sidebar thu gọn
-    hotzone = document.createElement('div');
-    hotzone.className = 'sidebar-hotzone';
-    hotzone.setAttribute('aria-hidden', 'true');
+    var isCollapsed = document.documentElement.classList.contains('sidebar-collapsed');
+    updateButtonState(isCollapsed);
 
-    var html = document.documentElement;
-    var isCollapsed = html.classList.contains('sidebar-collapsed');
-    updateAriaState(isCollapsed);
-
-    // Gắn sự kiện cho nút toggle
     toggleBtn.addEventListener('click', function (e) {
       e.stopPropagation();
       toggleSidebar();
     });
-    toggleBtn.addEventListener('mouseenter', showButton);
-    toggleBtn.addEventListener('mouseleave', hideButton);
-    toggleBtn.addEventListener('focus', showButton);
-    toggleBtn.addEventListener('blur', hideButton);
 
-    // Gắn sự kiện cho vùng hot-zone khi thu gọn
-    hotzone.addEventListener('mouseenter', showButton);
-    hotzone.addEventListener('mouseleave', hideButton);
-    hotzone.addEventListener('click', function () {
-      toggleSidebar();
-      showButton();
-    });
+    // Place toggle button immediately to the left of the search bar inside .topbar-left
+    var existingLeft = topbar.querySelector('.topbar-left');
+    var searchEl = topbar.querySelector('.search');
 
-    // Rê chuột vào khu vực header logo (.sidebar-brand)
-    var sidebarBrand = document.querySelector('.sidebar .sidebar-brand');
-    if (sidebarBrand) {
-      sidebarBrand.addEventListener('mouseenter', showButton);
-      sidebarBrand.addEventListener('mouseleave', hideButton);
+    if (existingLeft) {
+      existingLeft.insertBefore(toggleBtn, existingLeft.firstChild);
+    } else if (searchEl && searchEl.parentNode === topbar) {
+      var leftGroup = document.createElement('div');
+      leftGroup.className = 'topbar-left';
+      topbar.insertBefore(leftGroup, searchEl);
+      leftGroup.appendChild(toggleBtn);
+      leftGroup.appendChild(searchEl);
+    } else {
+      topbar.insertBefore(toggleBtn, topbar.firstChild);
     }
-
-    document.body.appendChild(hotzone);
-    document.body.appendChild(toggleBtn);
-
-    updatePositions();
   }
 
   function initKeyboardShortcut() {
@@ -149,28 +114,23 @@
         }
         event.preventDefault();
         toggleSidebar();
-        showButton();
       }
     });
   }
 
   function init() {
     var sidebar = document.querySelector('.sidebar');
-    // Không làm gì nếu trang không có .sidebar hoặc là trang Admin (đã có toggle riêng)
+    // Skip pages without a student sidebar or Admin page (which has its own toggle)
     if (!sidebar || document.querySelector('.admin-app')) return;
 
     createToggleButton();
     initKeyboardShortcut();
 
-    // Kích hoạt transition sau 2 frame đầu tiên để tránh chớp nháy khi vừa tải trang
+    // Enable smooth CSS transitions after initial paint to avoid FOUC jitter
     requestAnimationFrame(function () {
       requestAnimationFrame(function () {
         document.documentElement.classList.add('sidebar-anim-ready');
       });
-    });
-
-    window.addEventListener('resize', function () {
-      updatePositions();
     });
   }
 

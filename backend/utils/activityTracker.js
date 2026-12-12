@@ -1,13 +1,15 @@
 const db = require('../config/db');
 
-// Bộ nhớ đệm throttle: lưu thời điểm ghi nhận gần nhất theo userId (tối đa 1 lần/5 phút)
+// In-memory throttle map: tracks { ts, date } per userId (max 1 API write per 5 minutes per day)
 const throttleMap = new Map();
-const THROTTLE_MS = 5 * 60 * 1000; // 5 phút
+const THROTTLE_MS = 5 * 60 * 1000; // 5 minutes
+const VIETNAM_TIMEZONE = 'Asia/Ho_Chi_Minh';
 
-// Dọn dẹp throttleMap định kỳ mỗi 30 phút để tránh rò rỉ bộ nhớ
+// Periodic cleanup every 30 minutes to prevent memory leaks
 setInterval(() => {
   const now = Date.now();
-  for (const [userId, lastTime] of throttleMap.entries()) {
+  for (const [userId, entry] of throttleMap.entries()) {
+    const lastTime = typeof entry === 'number' ? entry : (entry && entry.ts ? entry.ts : 0);
     if (now - lastTime > THROTTLE_MS * 2) {
       throttleMap.delete(userId);
     }
@@ -15,62 +17,89 @@ setInterval(() => {
 }, 30 * 60 * 1000).unref();
 
 /**
- * Ghi nhận hoạt động đăng nhập (authController.login)
- * Cập nhật users.last_login_at và upsert user_activity_daily
+ * Returns the current date string (YYYY-MM-DD) in Vietnam timezone (Asia/Ho_Chi_Minh, UTC+7).
+ * Prevents midnight–07:00 date drift when the server or MySQL session runs in UTC.
+ */
+function getVietnamDateString(date = new Date()) {
+  const d = date instanceof Date ? date : new Date(date);
+  const parts = new Intl.DateTimeFormat('en-US', {
+    timeZone: VIETNAM_TIMEZONE,
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit'
+  }).formatToParts(d);
+
+  const map = {};
+  for (const p of parts) {
+    if (p.type !== 'literal') map[p.type] = p.value;
+  }
+  return `${map.year}-${map.month}-${map.day}`;
+}
+
+/**
+ * Idempotently records daily activity for a user on the current Vietnam date (UTC+7).
+ * Returns the recorded YYYY-MM-DD date string.
+ */
+async function trackDailyActivity(userId) {
+  if (!userId) return getVietnamDateString();
+  const vnDate = getVietnamDateString();
+
+  await db.query(`
+    INSERT INTO user_activity_daily (user_id, activity_date, first_seen_at, last_seen_at, hits)
+    VALUES (?, ?, NOW(), NOW(), 1)
+    ON DUPLICATE KEY UPDATE
+      last_seen_at = NOW(),
+      hits = hits + 1
+  `, [userId, vnDate]);
+
+  throttleMap.set(Number(userId), { ts: Date.now(), date: vnDate });
+  return vnDate;
+}
+
+/**
+ * Records login activity (authController.login):
+ * Updates users.last_login_at and upserts today's UTC+7 row in user_activity_daily.
  */
 async function recordLogin(userId) {
   if (!userId) return;
   try {
-    // 1. Cập nhật last_login_at trong bảng users
     await db.query('UPDATE users SET last_login_at = NOW() WHERE id = ?', [userId]);
-
-    // 2. Upsert hoạt động theo ngày
-    await db.query(`
-      INSERT INTO user_activity_daily (user_id, activity_date, first_seen_at, last_seen_at, hits)
-      VALUES (?, CURRENT_DATE(), NOW(), NOW(), 1)
-      ON DUPLICATE KEY UPDATE
-        last_seen_at = NOW(),
-        hits = hits + 1
-    `, [userId]);
-
-    // Cập nhật mốc throttle
-    throttleMap.set(Number(userId), Date.now());
+    await trackDailyActivity(userId);
   } catch (error) {
-    // Không bao giờ để lỗi tracking làm gián đoạn luồng chính
+    // Never interrupt primary login flow due to tracking errors
     console.error('Error in recordLogin (non-fatal):', error.message);
   }
 }
 
 /**
- * Ghi nhận hoạt động API có xác thực (fire-and-forget trong verifyToken)
- * Chỉ ghi cho tài khoản active, có throttle 5 phút/người dùng
+ * Records authenticated API activity (fire-and-forget inside verifyToken).
+ * Tracks active accounts only, throttled to once per 5 minutes within the same UTC+7 day.
  */
 function recordApiActivity(user) {
   if (!user || !user.id) return;
-  if (user.status !== 'active') return; // Không ghi nhận tài khoản banned hoặc pending
+  if (user.status !== 'active') return;
 
   const userId = Number(user.id);
   const now = Date.now();
-  const lastRecorded = throttleMap.get(userId);
+  const vnDate = getVietnamDateString();
+  const last = throttleMap.get(userId);
 
-  // Kiểm tra throttle
-  if (lastRecorded && now - lastRecorded < THROTTLE_MS) {
-    return; // Đã ghi trong vòng 5 phút qua -> bỏ qua
+  if (last && last.date === vnDate && (now - last.ts) < THROTTLE_MS) {
+    return;
   }
 
-  // Cập nhật throttle ngay lập tức để chặn các request đồng thời
-  throttleMap.set(userId, now);
+  // Set throttle immediately to prevent concurrent duplicate writes
+  throttleMap.set(userId, { ts: now, date: vnDate });
 
-  // Thực thi bất đồng bộ fire-and-forget (không await, bắt lỗi an toàn)
   setImmediate(async () => {
     try {
       await db.query(`
         INSERT INTO user_activity_daily (user_id, activity_date, first_seen_at, last_seen_at, hits)
-        VALUES (?, CURRENT_DATE(), NOW(), NOW(), 1)
+        VALUES (?, ?, NOW(), NOW(), 1)
         ON DUPLICATE KEY UPDATE
           last_seen_at = NOW(),
           hits = hits + 1
-      `, [userId]);
+      `, [userId, vnDate]);
     } catch (err) {
       console.error('Error in recordApiActivity (non-fatal):', err.message);
     }
@@ -78,6 +107,8 @@ function recordApiActivity(user) {
 }
 
 module.exports = {
+  getVietnamDateString,
+  trackDailyActivity,
   recordLogin,
   recordApiActivity,
   throttleMap,

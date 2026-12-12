@@ -58,6 +58,7 @@ function handleBackgroundUpload(req, res, next) {
 }
 
 router.get('/me', verifyToken, userController.getMe);
+router.get('/streak', verifyToken, userController.getStreak);
 router.put('/profile', verifyToken, userController.updateProfile);
 router.post('/background', verifyToken, handleBackgroundUpload, userController.uploadBackground);
 router.delete('/background', verifyToken, userController.deleteBackground);

@@ -1644,8 +1644,45 @@
         </div>
     </div>
 
+    <!-- Confirm Permanent Deletion Modal (User Management) -->
+    <div id="admin-delete-modal-overlay" class="admin-ban-modal-overlay" hidden role="dialog" aria-modal="true" aria-labelledby="admin-delete-modal-title">
+        <div class="admin-ban-modal admin-delete-modal">
+            <div class="admin-ban-modal-head">
+                <div class="admin-ban-modal-head-left">
+                    <span class="admin-ban-modal-icon admin-delete-modal-icon" aria-hidden="true">
+                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"></path>
+                            <line x1="12" y1="9" x2="12" y2="13"></line>
+                            <line x1="12" y1="17" x2="12.01" y2="17"></line>
+                        </svg>
+                    </span>
+                    <div>
+                        <h3 id="admin-delete-modal-title" class="admin-ban-modal-title">Permanently Delete Account</h3>
+                        <p class="admin-ban-modal-sub">Irreversible action — only available for banned accounts.</p>
+                    </div>
+                </div>
+                <button type="button" id="admin-delete-modal-close" class="admin-ban-modal-close" aria-label="Close">✕</button>
+            </div>
+
+            <div class="admin-ban-target" id="admin-delete-target-info"></div>
+
+            <div class="admin-delete-ban-reason" id="admin-delete-ban-reason" hidden></div>
+
+            <div class="admin-delete-warning-box" role="alert">
+                This action cannot be undone. The account and all associated posts, comments, activity history, and personal files will be permanently removed from the system.
+            </div>
+
+            <p id="admin-delete-modal-error" class="admin-ban-error" hidden></p>
+
+            <div class="admin-ban-modal-actions">
+                <button type="button" id="admin-delete-cancel-btn" class="admin-ban-btn-cancel">Cancel</button>
+                <button type="button" id="admin-delete-confirm-btn" class="admin-ban-btn-confirm admin-delete-btn-confirm">Delete Permanently</button>
+            </div>
+        </div>
+    </div>
+
     <script src="../../js/syncProfile.js?v=4"></script>
-    <script src="../../js/admin-users.js?v=16"></script>
+    <script src="../../js/admin-users.js?v=17"></script>
     <script src="../../js/youtube-utils.js"></script>
     <script src="/js/subject-theme.js"></script>
     <script src="../../js/admin-lms.js"></script>

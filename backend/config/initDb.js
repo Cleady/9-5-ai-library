@@ -216,10 +216,10 @@ async function initDatabase() {
         id INT AUTO_INCREMENT PRIMARY KEY,
         name VARCHAR(100) NOT NULL,
         description TEXT NULL,
-        created_by INT NOT NULL,
+        created_by INT NULL,
         created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
         INDEX idx_com_groups_creator (created_by),
-        CONSTRAINT fk_com_groups_creator FOREIGN KEY (created_by) REFERENCES users(id) ON DELETE CASCADE
+        CONSTRAINT fk_com_groups_creator FOREIGN KEY (created_by) REFERENCES users(id) ON DELETE SET NULL
       ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
     `);
 
@@ -581,7 +581,7 @@ async function initDatabase() {
     await db.query(`
       CREATE TABLE IF NOT EXISTS audit_logs (
         id INT AUTO_INCREMENT PRIMARY KEY,
-        actor_id INT NOT NULL,
+        actor_id INT NULL,
         action VARCHAR(64) NOT NULL,
         target_type VARCHAR(64) NOT NULL,
         target_id INT NULL,
@@ -591,7 +591,7 @@ async function initDatabase() {
         INDEX idx_audit_actor (actor_id),
         INDEX idx_audit_action (action),
         INDEX idx_audit_created_at (created_at),
-        CONSTRAINT fk_audit_actor FOREIGN KEY (actor_id) REFERENCES users(id) ON DELETE CASCADE
+        CONSTRAINT fk_audit_actor FOREIGN KEY (actor_id) REFERENCES users(id) ON DELETE SET NULL
       ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
     `);
 
@@ -1081,6 +1081,44 @@ async function initDatabase() {
         CONSTRAINT fk_practice_override_user FOREIGN KEY (updated_by) REFERENCES users(id) ON DELETE SET NULL
       ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
     `);
+
+    // 18.1. Allow NULL + ON DELETE SET NULL on historical reference columns (audit_logs.actor_id, community_groups.created_by)
+    const nullableFkMigrations = [
+      { table: 'audit_logs', column: 'actor_id', fkName: 'fk_audit_actor' },
+      { table: 'community_groups', column: 'created_by', fkName: 'fk_com_groups_creator' }
+    ];
+    for (const mig of nullableFkMigrations) {
+      const [colRows] = await db.query(`
+        SELECT IS_NULLABLE FROM INFORMATION_SCHEMA.COLUMNS
+        WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = ? AND COLUMN_NAME = ?
+      `, [mig.table, mig.column]);
+      const [rcRows] = await db.query(`
+        SELECT DELETE_RULE FROM INFORMATION_SCHEMA.REFERENTIAL_CONSTRAINTS
+        WHERE CONSTRAINT_SCHEMA = DATABASE() AND TABLE_NAME = ? AND CONSTRAINT_NAME = ?
+      `, [mig.table, mig.fkName]);
+
+      const needsNull = colRows.length > 0 && colRows[0].IS_NULLABLE === 'NO';
+      const hasFk = rcRows.length > 0;
+      const needsFkUpdate = hasFk && rcRows[0].DELETE_RULE !== 'SET NULL';
+
+      if (needsNull || needsFkUpdate) {
+        try {
+          if (hasFk) {
+            await db.query(`ALTER TABLE ${mig.table} DROP FOREIGN KEY ${mig.fkName}`);
+          }
+          if (needsNull) {
+            await db.query(`ALTER TABLE ${mig.table} MODIFY COLUMN ${mig.column} INT NULL`);
+          }
+          await db.query(`
+            ALTER TABLE ${mig.table}
+            ADD CONSTRAINT ${mig.fkName} FOREIGN KEY (${mig.column}) REFERENCES users(id) ON DELETE SET NULL
+          `);
+          console.log(`✅ Updated ${mig.table}.${mig.column} to NULL with ON DELETE SET NULL`);
+        } catch (migErr) {
+          console.warn(`Notice migrating ${mig.table}.${mig.column}:`, migErr.message);
+        }
+      }
+    }
 
     // 19. Đồng bộ toàn bộ 9 môn học chuẩn & các môn phát sinh từ quizzes-index.json vào bảng courses
     await syncCoursesFromQuizzesAndPresets();

@@ -3,6 +3,7 @@ const bcrypt = require('bcrypt');
 const fs = require('fs');
 const path = require('path');
 const { getSettingValue } = require('./settingsController');
+const { getVietnamDateString, trackDailyActivity } = require('../utils/activityTracker');
 
 const BG_UPLOAD_DIR = path.join(__dirname, '../../document/uploads/backgrounds');
 const BG_URL_PREFIX = '/document/uploads/backgrounds/';
@@ -61,6 +62,90 @@ exports.getMe = async (req, res) => {
     } catch (error) {
         console.error("Error loading profile:", error);
         res.status(500).json({ error: 'Internal server error' });
+    }
+};
+
+function dateStrToUtcDayNumber(dateStr) {
+    if (!dateStr || typeof dateStr !== 'string') return null;
+    const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(dateStr.trim());
+    if (!match) return null;
+    const y = Number(match[1]);
+    const m = Number(match[2]);
+    const d = Number(match[3]);
+    return Math.floor(Date.UTC(y, m - 1, d) / 86400000);
+}
+
+function resolveStreakTier(streakDays) {
+    if (streakDays >= 100) return { tier: 'trophy', nextMilestone: null };
+    if (streakDays >= 30) return { tier: 'crown', nextMilestone: 100 };
+    if (streakDays >= 7) return { tier: 'flame', nextMilestone: 30 };
+    return { tier: 'sprout', nextMilestone: 7 };
+}
+
+exports.getStreak = async (req, res) => {
+    const userId = req.user.id;
+    try {
+        // 1. Idempotently record today's activity in Vietnam timezone (UTC+7)
+        const serverDate = await trackDailyActivity(userId);
+        const todayNum = dateStrToUtcDayNumber(serverDate) || dateStrToUtcDayNumber(getVietnamDateString());
+
+        // 2. Fetch distinct active dates for this user
+        const [rows] = await db.query(
+            `SELECT DATE_FORMAT(activity_date, '%Y-%m-%d') AS d
+             FROM user_activity_daily
+             WHERE user_id = ?
+             ORDER BY activity_date DESC`,
+            [userId]
+        );
+
+        const daySet = new Set();
+        for (const row of rows) {
+            const num = dateStrToUtcDayNumber(row.d);
+            if (num !== null) daySet.add(num);
+        }
+        if (todayNum !== null) {
+            daySet.add(todayNum);
+        }
+
+        // 3. Calculate currentStreak counting consecutive days backward from today (UTC+7)
+        let currentStreak = 0;
+        let cursor = todayNum;
+        while (cursor !== null && daySet.has(cursor)) {
+            currentStreak += 1;
+            cursor -= 1;
+        }
+        if (currentStreak === 0) currentStreak = 1;
+
+        // 4. Calculate longestStreak across full history
+        const sortedDays = Array.from(daySet).sort((a, b) => a - b);
+        let longestStreak = 0;
+        let run = 0;
+        let prev = null;
+        for (const dayNum of sortedDays) {
+            if (prev !== null && dayNum === prev + 1) {
+                run += 1;
+            } else {
+                run = 1;
+            }
+            if (run > longestStreak) longestStreak = run;
+            prev = dayNum;
+        }
+        longestStreak = Math.max(longestStreak, currentStreak);
+
+        const totalActiveDays = daySet.size;
+        const { tier, nextMilestone } = resolveStreakTier(currentStreak);
+
+        return res.json({
+            currentStreak,
+            longestStreak,
+            totalActiveDays,
+            tier,
+            nextMilestone,
+            serverDate
+        });
+    } catch (error) {
+        console.error('Error calculating learning streak:', error);
+        return res.status(500).json({ error: 'Server error while loading learning streak' });
     }
 };
 
