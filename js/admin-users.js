@@ -535,28 +535,43 @@ document.addEventListener("DOMContentLoaded", () => {
             .admin-ban-modal {
                 width: 100%;
                 max-width: 470px;
-                padding: 24px;
+                max-height: 88vh;
+                padding: 0;
+                display: flex;
+                flex-direction: column;
+                overflow: hidden;
                 border-radius: 18px;
-                background: rgba(255, 255, 255, 0.94);
-                backdrop-filter: blur(20px);
-                -webkit-backdrop-filter: blur(20px);
-                border: 1px solid rgba(239, 68, 68, 0.25);
-                box-shadow: 0 22px 54px rgba(15, 23, 42, 0.22);
+                background: #ffffff;
+                border: 1px solid rgba(15, 23, 42, 0.08);
+                box-shadow: 0 24px 56px rgba(15, 23, 42, 0.22);
                 color: #0f172a;
                 animation: dropdownFadeIn 0.2s ease;
             }
             html[data-theme="dark"] .admin-ban-modal {
-                background: rgba(15, 23, 42, 0.94);
-                border-color: rgba(248, 113, 113, 0.34);
+                background: #0f172a;
+                border-color: rgba(148, 163, 184, 0.2);
                 box-shadow: 0 26px 64px rgba(0, 0, 0, 0.56);
                 color: #f1f5f9;
             }
             .admin-ban-modal-head {
+                flex-shrink: 0;
                 display: flex;
                 align-items: flex-start;
                 justify-content: space-between;
                 gap: 12px;
-                margin-bottom: 16px;
+                padding: 20px 24px 14px;
+                margin-bottom: 0;
+                border-bottom: 1px solid rgba(15, 23, 42, 0.08);
+            }
+            html[data-theme="dark"] .admin-ban-modal-head {
+                border-bottom-color: rgba(255, 255, 255, 0.08);
+            }
+            .admin-ban-modal-body {
+                flex: 1 1 auto;
+                overflow-y: auto;
+                overflow-x: hidden;
+                overscroll-behavior: contain;
+                padding: 16px 24px;
             }
             .admin-ban-modal-head-left {
                 display: flex;
@@ -779,10 +794,20 @@ document.addEventListener("DOMContentLoaded", () => {
                 background: rgba(239, 68, 68, 0.2);
             }
             .admin-ban-modal-actions {
+                flex-shrink: 0;
                 display: flex;
                 align-items: center;
                 justify-content: flex-end;
                 gap: 10px;
+                padding: 14px 24px;
+                margin-top: 0;
+                border-top: 1px solid rgba(15, 23, 42, 0.08);
+                background: #f8fafc;
+            }
+            html[data-theme="dark"] .admin-ban-modal-actions {
+                border-top-color: rgba(255, 255, 255, 0.08);
+                background: rgba(15, 23, 42, 0.92);
+            }
                 margin-top: 16px;
             }
             .admin-ban-btn-cancel {

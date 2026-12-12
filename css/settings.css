@@ -577,11 +577,15 @@ input:checked+.set-slider:before {
 
 .set-modal-content {
   position: relative;
-  background: var(--color-white);
+  background: #ffffff;
   width: 100%;
   max-width: 480px;
+  max-height: 88vh;
+  display: flex;
+  flex-direction: column;
+  border: 1px solid rgba(15, 23, 42, 0.08);
   border-radius: 20px;
-  box-shadow: 0 20px 40px rgba(0, 0, 0, 0.15);
+  box-shadow: 0 24px 56px rgba(15, 23, 42, 0.2);
   animation: set-slide-up 0.3s cubic-bezier(0.16, 1, 0.3, 1);
   overflow: hidden;
 }
@@ -599,6 +603,7 @@ input:checked+.set-slider:before {
 }
 
 .set-modal-header {
+  flex-shrink: 0;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -636,12 +641,17 @@ input:checked+.set-slider:before {
 }
 
 .set-modal-body {
+  flex: 1 1 auto;
+  overflow-y: auto;
+  overflow-x: hidden;
+  overscroll-behavior: contain;
   padding: 24px;
 }
 
 .set-modal-footer {
+  flex-shrink: 0;
   padding: 16px 24px;
-  background: rgba(15, 23, 42, 0.02);
+  background: #f8fafc;
   border-top: 1px solid var(--set-border-color);
   display: flex;
   justify-content: flex-end;

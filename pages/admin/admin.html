@@ -55,52 +55,140 @@
         }
         .lesson-form input,
         .lesson-form select,
-        .lesson-form textarea,
-        #modal-course input,
-        #modal-course select,
-        #modal-course textarea {
+        .lesson-form textarea {
             font-weight: 400 !important;
             color: var(--color-text, #1e293b);
             background: var(--card-bg, #ffffff);
         }
+        #modal-course input[type="text"],
+        #modal-course select,
+        #modal-course textarea {
+            font-weight: 400 !important;
+            color: var(--color-text, #0f172a);
+            background: #ffffff;
+            border: 1px solid #e2e8f0 !important;
+            border-radius: 10px !important;
+            padding: 9px 12px !important;
+            box-sizing: border-box;
+            transition: border-color 0.16s ease, box-shadow 0.16s ease;
+        }
+        #modal-course input[type="text"]:focus,
+        #modal-course textarea:focus {
+            outline: none;
+            border-color: var(--color-primary-light, #3b82f6) !important;
+            box-shadow: 0 0 0 3px var(--color-primary-glow, rgba(59, 130, 246, 0.18));
+        }
+        #modal-course textarea {
+            resize: vertical;
+            min-height: 64px;
+            max-height: 180px;
+        }
         .lms-course-modal-panel {
             width: 100%;
             max-width: 580px;
-            max-height: 92vh;
-            overflow-y: auto;
-            background: var(--card-bg, #ffffff);
+            max-height: 88vh;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+            background: #ffffff;
             color: var(--color-text, #0f172a);
-            border: 1px solid var(--card-border-color, rgba(148,163,184,0.25));
+            border: 1px solid rgba(15, 23, 42, 0.08);
             border-radius: 18px;
-            box-shadow: 0 24px 48px rgba(15,23,42,0.24);
-            padding: 22px 24px;
+            box-shadow: 0 24px 56px rgba(15, 23, 42, 0.22);
+            padding: 0;
             position: relative;
+        }
+        .lms-course-modal-header {
+            flex-shrink: 0;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 18px 24px 14px;
+            border-bottom: 1px solid rgba(15, 23, 42, 0.08);
+        }
+        .lms-course-modal-close {
+            width: 32px;
+            height: 32px;
+            border-radius: 9px;
+            border: none;
+            background: transparent;
+            color: #64748b;
+            font-size: 18px;
+            line-height: 1;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            transition: background-color 0.15s ease, color 0.15s ease;
+        }
+        .lms-course-modal-close:hover {
+            background: #f1f5f9;
+            color: #0f172a;
+        }
+        .lms-course-modal-form {
+            display: flex;
+            flex-direction: column;
+            flex: 1 1 auto;
+            min-height: 0;
+            overflow: hidden;
+        }
+        .lms-course-modal-body {
+            flex: 1 1 auto;
+            overflow-y: auto;
+            overflow-x: hidden;
+            overscroll-behavior: contain;
+            padding: 18px 24px;
+        }
+        .lms-course-modal-footer {
+            flex-shrink: 0;
+            display: flex;
+            justify-content: flex-end;
+            align-items: center;
+            gap: 10px;
+            padding: 14px 24px;
+            border-top: 1px solid rgba(15, 23, 42, 0.08);
+            background: #f8fafc;
         }
         html[data-theme="dark"] .lms-course-modal-panel {
             background: #0f172a;
             color: #f8fafc;
-            border-color: rgba(148,163,184,0.22);
+            border-color: rgba(148, 163, 184, 0.2);
+            box-shadow: 0 28px 64px rgba(0, 0, 0, 0.6);
         }
-        html[data-theme="dark"] #modal-course input,
+        html[data-theme="dark"] .lms-course-modal-header {
+            border-bottom-color: rgba(255, 255, 255, 0.08);
+        }
+        html[data-theme="dark"] .lms-course-modal-close {
+            color: #94a3b8;
+        }
+        html[data-theme="dark"] .lms-course-modal-close:hover {
+            background: rgba(255, 255, 255, 0.08);
+            color: #f8fafc;
+        }
+        html[data-theme="dark"] .lms-course-modal-footer {
+            background: rgba(15, 23, 42, 0.92);
+            border-top-color: rgba(255, 255, 255, 0.08);
+        }
+        html[data-theme="dark"] #modal-course input[type="text"],
         html[data-theme="dark"] #modal-course select,
         html[data-theme="dark"] #modal-course textarea {
             background: #1e293b;
             color: #f8fafc;
-            border-color: rgba(148,163,184,0.28) !important;
+            border-color: rgba(148, 163, 184, 0.26) !important;
         }
         .lms-live-preview {
             display: flex;
             align-items: center;
             gap: 14px;
             padding: 12px 14px;
-            border-radius: 14px;
-            background: rgba(245,248,255,0.9);
-            border: 1px solid rgba(59,130,246,0.18);
-            margin-bottom: 14px;
+            border-radius: 12px;
+            background: #f8fafc;
+            border: 1px solid #e2e8f0;
+            margin-bottom: 16px;
         }
         html[data-theme="dark"] .lms-live-preview {
-            background: rgba(30,41,59,0.75);
-            border-color: rgba(96,165,250,0.24);
+            background: rgba(30, 41, 59, 0.75);
+            border-color: rgba(148, 163, 184, 0.2);
         }
         .lms-icon-picker-grid {
             display: grid;
@@ -116,27 +204,32 @@
             gap: 4px;
             padding: 8px 4px;
             border-radius: 11px;
-            border: 1.5px solid rgba(148,163,184,0.28);
-            background: rgba(248,250,252,0.85);
+            border: 1px solid #e2e8f0;
+            background: #ffffff;
             cursor: pointer;
             transition: all 0.16s ease;
             font-size: 10px;
             color: #475569;
         }
         html[data-theme="dark"] .lms-icon-option {
-            background: rgba(30,41,59,0.75);
-            border-color: rgba(148,163,184,0.22);
+            background: rgba(30, 41, 59, 0.75);
+            border-color: rgba(148, 163, 184, 0.22);
             color: #cbd5e1;
         }
         .lms-icon-option:hover {
-            border-color: #3b82f6;
+            border-color: #93c5fd;
+            background: #f8fafc;
             transform: translateY(-1px);
         }
+        html[data-theme="dark"] .lms-icon-option:hover {
+            border-color: #38bdf8;
+            background: rgba(30, 41, 59, 0.95);
+        }
         .lms-icon-option.is-selected {
-            border-color: #1d4ed8;
-            background: rgba(219,234,254,0.7);
-            box-shadow: 0 0 0 2px rgba(59,130,246,0.22);
-            color: #1d4ed8;
+            border-color: var(--color-primary, #1d4ed8);
+            background: var(--color-primary-soft, #eff6ff);
+            box-shadow: 0 0 0 2px rgba(59, 130, 246, 0.2);
+            color: var(--color-primary, #1d4ed8);
             font-weight: 700;
         }
         html[data-theme="dark"] .lms-icon-option.is-selected {
@@ -1467,92 +1560,94 @@
     </div>
 
     <!-- Add / Edit Course Modal -->
-    <div id="modal-course" style="display: none; position: fixed; inset: 0; background: rgba(15,23,42,0.55); backdrop-filter: blur(5px); z-index: 999; align-items: center; justify-content: center; padding: 16px;">
-        <div class="panel lms-course-modal-panel">
-            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px;">
+    <div id="modal-course" style="display: none; position: fixed; inset: 0; background: rgba(15,23,42,0.52); backdrop-filter: blur(5px); z-index: 999; align-items: center; justify-content: center; padding: 16px;">
+        <div class="lms-course-modal-panel" role="dialog" aria-modal="true" aria-labelledby="modal-course-title">
+            <div class="lms-course-modal-header">
                 <h2 id="modal-course-title" style="margin: 0; font-size: 18px; font-weight: 700;">Add New Course</h2>
-                <button type="button" id="modal-course-close" style="background: none; border: none; font-size: 20px; cursor: pointer; color: #64748b;" aria-label="Close">✕</button>
+                <button type="button" id="modal-course-close" class="lms-course-modal-close" aria-label="Close">✕</button>
             </div>
 
-            <!-- Live Preview -->
-            <div class="lms-live-preview" id="modal-course-live-preview">
-                <div id="modal-course-preview-tile"></div>
-                <div style="min-width: 0; flex: 1;">
-                    <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
-                        <strong id="modal-course-preview-code" style="font-size: 13px; color: var(--color-primary, #1d4ed8);">CEA201</strong>
-                        <span id="modal-course-preview-term" class="tag" style="font-size: 11px;">Term 2</span>
-                        <span id="modal-course-preview-status" class="status active" style="font-size: 11px;">Active</span>
-                    </div>
-                    <div id="modal-course-preview-title" style="font-size: 14.5px; font-weight: 700; margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">Course Title Preview</div>
-                </div>
-            </div>
-
-            <form id="modal-course-form" onsubmit="return false;">
+            <form id="modal-course-form" class="lms-course-modal-form" onsubmit="return false;">
                 <input type="hidden" id="modal-course-id" value="">
                 <input type="hidden" id="modal-course-icon" value="book">
 
-                <div style="display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 10px; margin-bottom: 12px;">
-                    <div>
-                        <label for="modal-course-code" style="font-size: 12px; font-weight: 600; display: block; margin-bottom: 4px;">Subject Code</label>
-                        <input type="text" id="modal-course-code" placeholder="e.g., CEA201" required style="width: 100%; padding: 8px 11px; border-radius: 8px; border: 1px solid #cbd5e1;">
-                    </div>
-                    <div>
-                        <label for="modal-course-term" style="font-size: 12px; font-weight: 600; display: block; margin-bottom: 4px;">Term</label>
-                        <select id="modal-course-term" style="width: 100%; padding: 8px 10px; border-radius: 8px; border: 1px solid #cbd5e1;">
-                            <option value="Term 1">Term 1</option>
-                            <option value="Term 2" selected>Term 2</option>
-                            <option value="Term 3">Term 3</option>
-                            <option value="Term 4">Term 4</option>
-                            <option value="Term 5">Term 5</option>
-                            <option value="Term 6">Term 6</option>
-                            <option value="Term 7">Term 7</option>
-                            <option value="Term 8">Term 8</option>
-                            <option value="Term 9">Term 9</option>
-                        </select>
-                    </div>
-                    <div>
-                        <label for="modal-course-status" style="font-size: 12px; font-weight: 600; display: block; margin-bottom: 4px;">Status</label>
-                        <select id="modal-course-status" style="width: 100%; padding: 8px 10px; border-radius: 8px; border: 1px solid #cbd5e1;">
-                            <option value="active" selected>Active</option>
-                            <option value="draft">Draft</option>
-                            <option value="hidden">Hidden</option>
-                        </select>
-                    </div>
-                </div>
-
-                <div style="margin-bottom: 12px;">
-                    <label for="modal-course-title-input" style="font-size: 12px; font-weight: 600; display: block; margin-bottom: 4px;">Course Title</label>
-                    <input type="text" id="modal-course-title-input" placeholder="e.g., Computer Organization and Architecture" required style="width: 100%; padding: 8px 12px; border-radius: 8px; border: 1px solid #cbd5e1;">
-                </div>
-
-                <div style="margin-bottom: 12px;">
-                    <label for="modal-course-desc" style="font-size: 12px; font-weight: 600; display: block; margin-bottom: 4px;">Course Description</label>
-                    <textarea id="modal-course-desc" rows="2" placeholder="Briefly describe this course..." style="width: 100%; padding: 8px 12px; border-radius: 8px; border: 1px solid #cbd5e1;"></textarea>
-                </div>
-
-                <!-- Icon Picker -->
-                <div style="margin-bottom: 12px;">
-                    <label style="font-size: 12px; font-weight: 600; display: block; margin-bottom: 4px;">Select Subject Icon</label>
-                    <div id="modal-course-icon-grid" class="lms-icon-picker-grid" role="radiogroup" aria-label="Subject icon"></div>
-                </div>
-
-                <!-- Color Presets + Custom Gradient Pickers -->
-                <div style="margin-bottom: 16px;">
-                    <label style="font-size: 12px; font-weight: 600; display: block; margin-bottom: 6px;">Pastel Background Preset (or Custom)</label>
-                    <div id="modal-course-color-presets" class="lms-color-presets"></div>
-                    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px;">
-                        <div>
-                            <label for="modal-course-grad-from" style="font-size: 11.5px; font-weight: 600; display: block; margin-bottom: 4px;">Gradient Start</label>
-                            <input type="color" id="modal-course-grad-from" value="#dbeafe" style="width: 100%; height: 36px; padding: 2px; border-radius: 8px; border: 1px solid #cbd5e1; cursor: pointer;">
-                        </div>
-                        <div>
-                            <label for="modal-course-grad-to" style="font-size: 11.5px; font-weight: 600; display: block; margin-bottom: 4px;">Gradient End</label>
-                            <input type="color" id="modal-course-grad-to" value="#bfdbfe" style="width: 100%; height: 36px; padding: 2px; border-radius: 8px; border: 1px solid #cbd5e1; cursor: pointer;">
+                <div class="lms-course-modal-body">
+                    <!-- Live Preview -->
+                    <div class="lms-live-preview" id="modal-course-live-preview">
+                        <div id="modal-course-preview-tile"></div>
+                        <div style="min-width: 0; flex: 1;">
+                            <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
+                                <strong id="modal-course-preview-code" style="font-size: 13px; color: var(--color-primary, #1d4ed8);">CEA201</strong>
+                                <span id="modal-course-preview-term" class="tag" style="font-size: 11px;">Term 2</span>
+                                <span id="modal-course-preview-status" class="status active" style="font-size: 11px;">Active</span>
+                            </div>
+                            <div id="modal-course-preview-title" style="font-size: 14.5px; font-weight: 700; margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">Course Title Preview</div>
                         </div>
                     </div>
+
+                    <div style="display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 10px; margin-bottom: 12px;">
+                        <div>
+                            <label for="modal-course-code" style="font-size: 12px; font-weight: 600; display: block; margin-bottom: 4px;">Subject Code</label>
+                            <input type="text" id="modal-course-code" placeholder="e.g., CEA201" required style="width: 100%;">
+                        </div>
+                        <div>
+                            <label for="modal-course-term" style="font-size: 12px; font-weight: 600; display: block; margin-bottom: 4px;">Term</label>
+                            <select id="modal-course-term" style="width: 100%;">
+                                <option value="Term 1">Term 1</option>
+                                <option value="Term 2" selected>Term 2</option>
+                                <option value="Term 3">Term 3</option>
+                                <option value="Term 4">Term 4</option>
+                                <option value="Term 5">Term 5</option>
+                                <option value="Term 6">Term 6</option>
+                                <option value="Term 7">Term 7</option>
+                                <option value="Term 8">Term 8</option>
+                                <option value="Term 9">Term 9</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label for="modal-course-status" style="font-size: 12px; font-weight: 600; display: block; margin-bottom: 4px;">Status</label>
+                            <select id="modal-course-status" style="width: 100%;">
+                                <option value="active" selected>Active</option>
+                                <option value="draft">Draft</option>
+                                <option value="hidden">Hidden</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div style="margin-bottom: 12px;">
+                        <label for="modal-course-title-input" style="font-size: 12px; font-weight: 600; display: block; margin-bottom: 4px;">Course Title</label>
+                        <input type="text" id="modal-course-title-input" placeholder="e.g., Computer Organization and Architecture" required style="width: 100%;">
+                    </div>
+
+                    <div style="margin-bottom: 12px;">
+                        <label for="modal-course-desc" style="font-size: 12px; font-weight: 600; display: block; margin-bottom: 4px;">Course Description</label>
+                        <textarea id="modal-course-desc" rows="2" placeholder="Briefly describe this course..." style="width: 100%;"></textarea>
+                    </div>
+
+                    <!-- Icon Picker -->
+                    <div style="margin-bottom: 12px;">
+                        <label style="font-size: 12px; font-weight: 600; display: block; margin-bottom: 4px;">Select Subject Icon</label>
+                        <div id="modal-course-icon-grid" class="lms-icon-picker-grid" role="radiogroup" aria-label="Subject icon"></div>
+                    </div>
+
+                    <!-- Color Presets + Custom Gradient Pickers -->
+                    <div>
+                        <label style="font-size: 12px; font-weight: 600; display: block; margin-bottom: 6px;">Pastel Background Preset (or Custom)</label>
+                        <div id="modal-course-color-presets" class="lms-color-presets"></div>
+                        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px;">
+                            <div>
+                                <label for="modal-course-grad-from" style="font-size: 11.5px; font-weight: 600; display: block; margin-bottom: 4px;">Gradient Start</label>
+                                <input type="color" id="modal-course-grad-from" value="#dbeafe" style="width: 100%; height: 36px; padding: 2px; border-radius: 10px; border: 1px solid #e2e8f0; cursor: pointer;">
+                            </div>
+                            <div>
+                                <label for="modal-course-grad-to" style="font-size: 11.5px; font-weight: 600; display: block; margin-bottom: 4px;">Gradient End</label>
+                                <input type="color" id="modal-course-grad-to" value="#bfdbfe" style="width: 100%; height: 36px; padding: 2px; border-radius: 10px; border: 1px solid #e2e8f0; cursor: pointer;">
+                            </div>
+                        </div>
+                    </div>
                 </div>
 
-                <div style="display: flex; justify-content: flex-end; gap: 10px;">
+                <div class="lms-course-modal-footer">
                     <button type="button" id="modal-course-btn-cancel" class="select-button">Cancel</button>
                     <button type="button" id="modal-course-btn-save" class="button-primary">Save Course</button>
                 </div>
@@ -1623,6 +1718,7 @@
                 <button type="button" id="admin-ban-modal-close" class="admin-ban-modal-close" aria-label="Close">✕</button>
             </div>
 
+            <div class="admin-ban-modal-body">
             <div class="admin-ban-target" id="admin-ban-target-info"></div>
 
             <div class="admin-ban-field">
@@ -1642,6 +1738,7 @@
             </div>
 
             <p id="admin-ban-modal-error" class="admin-ban-error" hidden></p>
+            </div>
 
             <div class="admin-ban-modal-actions">
                 <button type="button" id="admin-ban-cancel-btn" class="admin-ban-btn-cancel">Cancel</button>
@@ -1670,6 +1767,7 @@
                 <button type="button" id="admin-delete-modal-close" class="admin-ban-modal-close" aria-label="Close">✕</button>
             </div>
 
+            <div class="admin-ban-modal-body">
             <div class="admin-ban-target" id="admin-delete-target-info"></div>
 
             <div class="admin-delete-ban-reason" id="admin-delete-ban-reason" hidden></div>
@@ -1679,6 +1777,7 @@
             </div>
 
             <p id="admin-delete-modal-error" class="admin-ban-error" hidden></p>
+            </div>
 
             <div class="admin-ban-modal-actions">
                 <button type="button" id="admin-delete-cancel-btn" class="admin-ban-btn-cancel">Cancel</button>
@@ -1708,6 +1807,7 @@
                 <button type="button" id="admin-add-members-close" class="admin-ban-modal-close" aria-label="Close">✕</button>
             </div>
 
+            <div class="admin-ban-modal-body">
             <div class="admin-add-tabs" role="tablist" aria-label="Add member mode">
                 <button type="button" class="admin-add-tab is-active" id="add-tab-single" data-add-mode="single" role="tab" aria-selected="true">Single Member</button>
                 <button type="button" class="admin-add-tab" id="add-tab-bulk" data-add-mode="bulk" role="tab" aria-selected="false">Bulk Import</button>
@@ -1751,6 +1851,7 @@
             <p id="admin-add-members-error" class="admin-ban-error" hidden></p>
 
             <div id="admin-add-members-result" class="admin-add-result" hidden></div>
+            </div>
 
             <div class="admin-ban-modal-actions">
                 <button type="button" id="admin-add-members-cancel" class="admin-ban-btn-cancel">Close</button>
@@ -1776,6 +1877,7 @@
                 <button type="button" id="mod-modal-close" class="mod-modal-close" aria-label="Close">✕</button>
             </div>
 
+            <div class="mod-modal-body">
             <div id="mod-modal-summary" class="mod-modal-summary"></div>
 
             <!-- Notification recipient (Feedback mode) -->
@@ -1849,6 +1951,7 @@
             </div>
 
             <p id="mod-modal-error" class="mod-modal-error" hidden></p>
+            </div>
 
             <div class="mod-modal-actions">
                 <button type="button" id="mod-modal-cancel" class="mod-modal-btn-cancel">Cancel</button>

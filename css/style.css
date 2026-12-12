@@ -2698,33 +2698,61 @@ html:not([data-theme="dark"]) .home-subjects-modal-item .chip-soft:hover {
     color: var(--color-primary);
 }
 
-/* scroll */
-::-webkit-scrollbar {
-    width: 10px;
-    height: 10px;
-    /* dùng cho thanh cuộn ngang */
+/* ==========================================================================
+   GLOBAL CUSTOM SCROLLBAR SYSTEM (Light & Dark Mode, No Native Arrows)
+   ========================================================================== */
+:root {
+    --scrollbar-thumb: rgba(148, 163, 184, 0.45);
+    --scrollbar-thumb-hover: rgba(100, 116, 139, 0.72);
+    --scrollbar-thumb-active: rgba(71, 85, 105, 0.85);
 }
 
-::-webkit-scrollbar-track {
-    background: rgba(255, 255, 255, 0.55);
-    border-left: 1px solid rgba(255, 255, 255, 0.8);
+* {
+    scrollbar-width: thin;
+    scrollbar-color: var(--scrollbar-thumb) transparent;
+}
+
+::-webkit-scrollbar {
+    width: 6px;
+    height: 6px;
+}
+
+html::-webkit-scrollbar,
+body::-webkit-scrollbar {
+    width: 8px;
+    height: 8px;
+}
+
+::-webkit-scrollbar-button {
+    display: none;
+    width: 0;
+    height: 0;
+}
+
+::-webkit-scrollbar-track,
+::-webkit-scrollbar-corner {
+    background: transparent;
 }
 
 ::-webkit-scrollbar-thumb {
-    /* thanh kéo */
-    background: rgba(126, 175, 255, 0.35);
-    border-radius: 999px;
-    border: 2px solid transparent;
-    background-clip: content-box;
-    /* để thanh trông mảnh hơn rãnh */
+    background: var(--scrollbar-thumb);
+    border-radius: 9999px;
+    border: 1px solid transparent;
+    background-clip: padding-box;
 }
 
 ::-webkit-scrollbar-thumb:hover {
-    background: rgba(151, 192, 255, 0.6);
-    border-radius: 999px;
-    border: 2px solid transparent;
-    background-clip: content-box;
-    /* để thanh trông mảnh hơn rãnh */
+    background: var(--scrollbar-thumb-hover);
+}
+
+::-webkit-scrollbar-thumb:active {
+    background: var(--scrollbar-thumb-active);
+}
+
+.sidebar,
+.table-wrap,
+.table-wrapper {
+    overscroll-behavior: contain;
 }
 
 /* ==========================================================================
@@ -2984,18 +3012,11 @@ html[data-theme="dark"] .subject-fav-btn.is-favorited {
     box-shadow: 0 2px 8px rgba(245, 158, 11, 0.35);
 }
 
-/* Scrollbar dark */
-html[data-theme="dark"] ::-webkit-scrollbar-track {
-    background: rgba(6, 13, 31, 0.65);
-    border-left: 1px solid rgba(255, 255, 255, 0.08);
-}
-
-html[data-theme="dark"] ::-webkit-scrollbar-thumb {
-    background: rgba(255, 255, 255, 0.2);
-}
-
-html[data-theme="dark"] ::-webkit-scrollbar-thumb:hover {
-    background: var(--accent-bright);
+/* Scrollbar dark tokens */
+html[data-theme="dark"] {
+    --scrollbar-thumb: rgba(148, 163, 184, 0.28);
+    --scrollbar-thumb-hover: rgba(148, 163, 184, 0.52);
+    --scrollbar-thumb-active: rgba(148, 163, 184, 0.68);
 }
 
 /* User Menu & Dropdowns Dark Overrides */

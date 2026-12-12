@@ -459,13 +459,13 @@
 .fb-modal-shell {
   width: 100%;
   max-width: 1040px;
-  max-height: 90vh;
+  max-height: 88vh;
   display: flex;
   flex-direction: column;
   border-radius: 18px;
-  background: var(--card-bg-elevated, #ffffff);
-  border: 1px solid var(--border-default, rgba(15, 23, 42, 0.14));
-  box-shadow: 0 24px 60px rgba(15, 23, 42, 0.28);
+  background: #ffffff;
+  border: 1px solid rgba(15, 23, 42, 0.08);
+  box-shadow: 0 24px 56px rgba(15, 23, 42, 0.24);
   overflow: hidden;
 }
 
@@ -479,11 +479,14 @@
 }
 
 .fb-modal-body {
+  flex: 1 1 auto;
   display: grid;
   grid-template-columns: 1.55fr 1fr;
   gap: 20px;
   padding: 20px 22px;
   overflow-y: auto;
+  overflow-x: hidden;
+  overscroll-behavior: contain;
 }
 
 .fb-detail-box {
@@ -870,11 +873,13 @@ html[data-theme="dark"] .fb-status--closed { color: #cbd5e1; }
 .fb-resolve-card {
   width: 100%;
   max-width: 490px;
+  max-height: 88vh;
+  overflow: hidden;
   padding: 22px 24px;
   border-radius: 18px;
-  background: rgba(255, 255, 255, 0.96);
+  background: #ffffff;
   border: 1px solid rgba(16, 185, 129, 0.34);
-  box-shadow: 0 24px 60px rgba(15, 23, 42, 0.26);
+  box-shadow: 0 24px 56px rgba(15, 23, 42, 0.24);
   color: var(--color-text, #0f172a);
 }
 

@@ -773,3 +773,68 @@ html[data-theme="dark"] .user-menu-list a.menu-dashboard-link {
 .user-menu-list .menu-icon.dashboard-icon {
   background-image: url("/assets/icon/Better_Icon/settings.png");
 }
+
+/* ==========================================================================
+   GLOBAL CUSTOM SCROLLBAR SYSTEM (Light & Dark Mode, No Native Arrows)
+   ========================================================================== */
+:root {
+  --scrollbar-thumb: rgba(148, 163, 184, 0.45);
+  --scrollbar-thumb-hover: rgba(100, 116, 139, 0.72);
+  --scrollbar-thumb-active: rgba(71, 85, 105, 0.85);
+}
+
+html[data-theme="dark"] {
+  --scrollbar-thumb: rgba(148, 163, 184, 0.28);
+  --scrollbar-thumb-hover: rgba(148, 163, 184, 0.52);
+  --scrollbar-thumb-active: rgba(148, 163, 184, 0.68);
+}
+
+* {
+  scrollbar-width: thin;
+  scrollbar-color: var(--scrollbar-thumb) transparent;
+}
+
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+html::-webkit-scrollbar,
+body::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+::-webkit-scrollbar-button {
+  display: none;
+  width: 0;
+  height: 0;
+}
+
+::-webkit-scrollbar-track,
+::-webkit-scrollbar-corner {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: var(--scrollbar-thumb);
+  border-radius: 9999px;
+  border: 1px solid transparent;
+  background-clip: padding-box;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: var(--scrollbar-thumb-hover);
+}
+
+::-webkit-scrollbar-thumb:active {
+  background: var(--scrollbar-thumb-active);
+}
+
+.sidebar,
+.table-wrap,
+.table-wrapper,
+.fb-table-wrap,
+.csel-menu {
+  overscroll-behavior: contain;
+}
