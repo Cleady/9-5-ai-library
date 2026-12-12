@@ -763,6 +763,42 @@ async function initDatabase() {
       ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
     `);
 
+    // 6b. Bảng registration_otps (Phiên đăng ký tạm & mã OTP xác minh email)
+    await db.query(`
+      CREATE TABLE IF NOT EXISTS registration_otps (
+        id INT AUTO_INCREMENT PRIMARY KEY,
+        email VARCHAR(255) NOT NULL UNIQUE,
+        full_name VARCHAR(100) NOT NULL,
+        password_hash VARCHAR(255) NOT NULL,
+        otp_hash VARCHAR(255) NOT NULL,
+        attempts INT NOT NULL DEFAULT 0,
+        expires_at DATETIME NOT NULL,
+        last_sent_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+        created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+        updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+        INDEX idx_reg_otp_expires (expires_at)
+      ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+    `);
+
+    // 6c. Mở rộng cột users.username lên VARCHAR(255) và bổ sung users.email_verified_at (idempotent)
+    const [usernameCol] = await db.query(`
+      SELECT CHARACTER_MAXIMUM_LENGTH FROM INFORMATION_SCHEMA.COLUMNS
+      WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'users' AND COLUMN_NAME = 'username'
+    `);
+    if (usernameCol.length > 0 && Number(usernameCol[0].CHARACTER_MAXIMUM_LENGTH) < 255) {
+      await db.query('ALTER TABLE users MODIFY COLUMN username VARCHAR(255) NOT NULL');
+      console.log('✅ Expanded users.username to VARCHAR(255)');
+    }
+
+    const [emailVerifiedCol] = await db.query(`
+      SELECT COLUMN_NAME FROM INFORMATION_SCHEMA.COLUMNS
+      WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'users' AND COLUMN_NAME = 'email_verified_at'
+    `);
+    if (emailVerifiedCol.length === 0) {
+      await db.query('ALTER TABLE users ADD COLUMN email_verified_at DATETIME NULL DEFAULT NULL');
+      console.log('✅ Added column users.email_verified_at');
+    }
+
     // === HỆ THỐNG COMMENT & FEEDBACK CENTER ===
     // 7. Mở rộng ENUM cột users.role thêm vai trò 'developer'
     const [roleCol] = await db.query(`

@@ -109,7 +109,8 @@ exports.getPublicSettings = async (req, res) => {
       social_links: socialLinks,
       default_theme: map.default_theme || 'system',
       default_accent: map.default_accent || 'blue',
-      allow_registration: map.allow_registration !== 'false'
+      allow_registration: map.allow_registration !== 'false',
+      min_password_length: parseInt(map.min_password_length, 10) || 6
     };
 
     publicSettingsCache = publicData;

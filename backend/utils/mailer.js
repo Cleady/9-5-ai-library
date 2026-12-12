@@ -106,6 +106,56 @@ function escapeHtml(str) {
     .replace(/'/g, '&#39;');
 }
 
+function buildOtpEmailHtml({ title, displayName, introHtml, otp, bullets, footerText }) {
+  const safeTitle = escapeHtml(title);
+  const safeOtp = escapeHtml(otp);
+  const bulletLines = (bullets || []).map((line) => `• ${line}`).join('<br/>\n                ');
+
+  return `
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+</head>
+<body style="margin:0;padding:0;background-color:#f5f8ff;font-family:'Segoe UI',Arial,sans-serif;color:#0f172a;">
+  <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="padding:32px 16px;">
+    <tr>
+      <td align="center">
+        <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="max-width:520px;background:#ffffff;border-radius:16px;border:1px solid #e2e8f0;overflow:hidden;box-shadow:0 8px 24px rgba(15,27,61,0.08);">
+          <tr>
+            <td style="background:linear-gradient(135deg,#2563eb,#1d4ed8);padding:24px 28px;text-align:center;">
+              <div style="font-size:20px;font-weight:800;letter-spacing:0.5px;color:#ffffff;">9.5 AI CLUB</div>
+              <div style="font-size:12px;color:#dbeafe;margin-top:4px;">Learn · Build · Grow</div>
+            </td>
+          </tr>
+          <tr>
+            <td style="padding:28px;">
+              <h1 style="margin:0 0 12px;font-size:20px;color:#0f1b3d;">${safeTitle}</h1>
+              <p style="margin:0 0 16px;font-size:14px;line-height:1.6;color:#334155;">
+                Hello <strong>${displayName}</strong>,<br/>
+                ${introHtml}
+              </p>
+              <div style="margin:24px 0;padding:18px;background:#eff6ff;border:1px dashed #60a5fa;border-radius:12px;text-align:center;">
+                <span style="display:inline-block;font-size:32px;font-weight:800;letter-spacing:10px;color:#1d4ed8;font-family:monospace;">${safeOtp}</span>
+              </div>
+              <p style="margin:0 0 12px;font-size:13px;line-height:1.6;color:#475569;">
+                ${bulletLines}
+              </p>
+              <p style="margin:18px 0 0;font-size:12px;color:#64748b;border-top:1px solid #e2e8f0;padding-top:14px;">
+                ${escapeHtml(footerText)}
+              </p>
+            </td>
+          </tr>
+        </table>
+      </td>
+    </tr>
+  </table>
+</body>
+</html>
+  `.trim();
+}
+
 /**
  * Gửi email chứa mã OTP đặt lại mật khẩu (hiệu lực 10 phút).
  * Ném lỗi rõ ràng nếu thiếu cấu hình SMTP hoặc gửi mail thất bại — KHÔNG trả về thành công giả.
@@ -127,51 +177,63 @@ async function sendPasswordResetOtp(toEmail, otp, fullName) {
     '— 9.5 AI Club Team'
   ].join('\n');
 
-  const html = `
-<!DOCTYPE html>
-<html lang="en">
-<head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-</head>
-<body style="margin:0;padding:0;background-color:#f5f8ff;font-family:'Segoe UI',Arial,sans-serif;color:#0f172a;">
-  <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="padding:32px 16px;">
-    <tr>
-      <td align="center">
-        <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="max-width:520px;background:#ffffff;border-radius:16px;border:1px solid #e2e8f0;overflow:hidden;box-shadow:0 8px 24px rgba(15,27,61,0.08);">
-          <tr>
-            <td style="background:linear-gradient(135deg,#2563eb,#1d4ed8);padding:24px 28px;text-align:center;">
-              <div style="font-size:20px;font-weight:800;letter-spacing:0.5px;color:#ffffff;">9.5 AI CLUB</div>
-              <div style="font-size:12px;color:#dbeafe;margin-top:4px;">Learn · Build · Grow</div>
-            </td>
-          </tr>
-          <tr>
-            <td style="padding:28px;">
-              <h1 style="margin:0 0 12px;font-size:20px;color:#0f1b3d;">Reset Your Password</h1>
-              <p style="margin:0 0 16px;font-size:14px;line-height:1.6;color:#334155;">
-                Hello <strong>${displayName}</strong>,<br/>
-                We received a request to reset the password for your <strong>9.5 AI Club</strong> account. Enter the 6-digit OTP code below to continue:
-              </p>
-              <div style="margin:24px 0;padding:18px;background:#eff6ff;border:1px dashed #60a5fa;border-radius:12px;text-align:center;">
-                <span style="display:inline-block;font-size:32px;font-weight:800;letter-spacing:10px;color:#1d4ed8;font-family:monospace;">${escapeHtml(otp)}</span>
-              </div>
-              <p style="margin:0 0 12px;font-size:13px;line-height:1.6;color:#475569;">
-                • This OTP code is valid for <strong>10 minutes</strong>.<br/>
-                • Maximum <strong>5 verification attempts</strong> allowed.<br/>
-                • Never share this code with anyone.
-              </p>
-              <p style="margin:18px 0 0;font-size:12px;color:#64748b;border-top:1px solid #e2e8f0;padding-top:14px;">
-                If you did not request a password reset, please ignore this email — your account remains secure.
-              </p>
-            </td>
-          </tr>
-        </table>
-      </td>
-    </tr>
-  </table>
-</body>
-</html>
-  `.trim();
+  const html = buildOtpEmailHtml({
+    title: 'Reset Your Password',
+    displayName,
+    introHtml: 'We received a request to reset the password for your <strong>9.5 AI Club</strong> account. Enter the 6-digit OTP code below to continue:',
+    otp,
+    bullets: [
+      'This OTP code is valid for <strong>10 minutes</strong>.',
+      'Maximum <strong>5 verification attempts</strong> allowed.',
+      'Never share this code with anyone.'
+    ],
+    footerText: 'If you did not request a password reset, please ignore this email — your account remains secure.'
+  });
+
+  const info = await transporter.sendMail({
+    from: cfg.from,
+    to: toEmail,
+    subject,
+    text,
+    html
+  });
+
+  return { sent: true, messageId: info && info.messageId ? info.messageId : null };
+}
+
+/**
+ * Gửi email chứa mã OTP xác minh đăng ký tài khoản mới (hiệu lực 10 phút).
+ * Ném lỗi rõ ràng nếu thiếu cấu hình SMTP hoặc gửi mail thất bại — KHÔNG trả về thành công giả.
+ */
+async function sendRegistrationOtp(toEmail, otp, fullName) {
+  const transporter = getTransporter();
+  const cfg = getSmtpConfig();
+  const displayName = escapeHtml(fullName || (toEmail ? toEmail.split('@')[0] : 'there'));
+
+  const subject = 'Verify your email — 9.5 AI Club';
+  const text = [
+    `Hello ${fullName || 'there'},`,
+    '',
+    'Welcome to 9.5 AI Club! Please verify your email address to finish creating your account.',
+    `Your 6-digit verification code is: ${otp}`,
+    'This code expires in 10 minutes and can be tried up to 5 times.',
+    '',
+    'If you did not sign up for 9.5 AI Club, you can safely ignore this email.',
+    '— 9.5 AI Club Team'
+  ].join('\n');
+
+  const html = buildOtpEmailHtml({
+    title: 'Verify Your Email Address',
+    displayName,
+    introHtml: 'Welcome to <strong>9.5 AI Club</strong>! To complete your account registration, please enter the 6-digit verification code below:',
+    otp,
+    bullets: [
+      'This verification code expires in <strong>10 minutes</strong>.',
+      'Maximum <strong>5 verification attempts</strong> allowed.',
+      'Never share this code with anyone.'
+    ],
+    footerText: 'If you did not request to create a 9.5 AI Club account, you can safely ignore this email.'
+  });
 
   const info = await transporter.sendMail({
     from: cfg.from,
@@ -190,5 +252,6 @@ module.exports = {
   isSmtpConfigured,
   getTransporter,
   verifySmtpConnection,
-  sendPasswordResetOtp
+  sendPasswordResetOtp,
+  sendRegistrationOtp
 };

@@ -146,7 +146,7 @@
 
       const data = await res.json();
       canEdit = !!data.canEdit;
-      const s = data.settings || {};
+      const s = data.settings || data || {};
 
       initialSettings = {
         website_name: s.website_name || '9.5 AI CLUB',

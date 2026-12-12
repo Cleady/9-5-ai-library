@@ -49,6 +49,16 @@ module.exports = {
         maxAttempts: 10,
         message: 'Too many sign-in or sign-up attempts. Please try again in 15 minutes.'
     }),
+    registerOtpRateLimiter: createRateLimiter({
+        windowMs: 15 * 60 * 1000,
+        maxAttempts: 5,
+        message: 'Too many verification code requests. Please try again in 15 minutes.'
+    }),
+    registerVerifyRateLimiter: createRateLimiter({
+        windowMs: 15 * 60 * 1000,
+        maxAttempts: 10,
+        message: 'Too many verification attempts. Please try again in 15 minutes.'
+    }),
     forgotPasswordRateLimiter: createRateLimiter({
         windowMs: 15 * 60 * 1000,
         maxAttempts: 5,
