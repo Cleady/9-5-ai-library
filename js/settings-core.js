@@ -98,6 +98,9 @@
       const modal = document.getElementById(modalId);
       if (modal) {
         modal.hidden = true;
+        if (modalId === "modal-password" && S.account && typeof S.account.resetPasswordModal === "function") {
+          S.account.resetPasswordModal();
+        }
       }
     }
   };
@@ -167,11 +170,15 @@
     // Tự động mở modal đổi mật khẩu nếu hash yêu cầu
     if (shouldOpenPasswordModal) {
       setTimeout(() => {
-        const formPwd = document.getElementById("form-password");
-        const pwdError = document.getElementById("pwd-error");
-        if (formPwd) formPwd.reset();
-        if (pwdError) pwdError.textContent = "";
-        S.core.openModal("modal-password");
+        if (S.account && typeof S.account.openPasswordModal === "function") {
+          S.account.openPasswordModal();
+        } else {
+          const formPwd = document.getElementById("form-password");
+          const pwdError = document.getElementById("pwd-error");
+          if (formPwd) formPwd.reset();
+          if (pwdError) pwdError.textContent = "";
+          S.core.openModal("modal-password");
+        }
       }, 80);
     }
   }
@@ -193,7 +200,7 @@
     if (e.key === "Escape") {
       const visibleModal = document.querySelector(".set-modal:not([hidden])");
       if (visibleModal) {
-        visibleModal.hidden = true;
+        S.core.closeModal(visibleModal.id);
       }
     }
   });

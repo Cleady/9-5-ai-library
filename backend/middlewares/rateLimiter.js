@@ -19,7 +19,9 @@ function createRateLimiter(options = {}) {
 
     return (req, res, next) => {
         const ip = req.ip || req.headers['x-forwarded-for'] || req.socket.remoteAddress || 'unknown';
-        const rawIdentifier = req.body && (req.body.username || req.body.email);
+        const rawIdentifier =
+            (req.user && req.user.id ? `uid:${req.user.id}` : null) ||
+            (req.body && (req.body.username || req.body.email));
         const identifier = rawIdentifier ? String(rawIdentifier).trim().toLowerCase() : 'anonymous';
         const key = `${ip}_${identifier}`;
 
@@ -73,6 +75,26 @@ module.exports = {
         windowMs: 15 * 60 * 1000,
         maxAttempts: 10,
         message: 'Too many password reset attempts. Please try again in 15 minutes.'
+    }),
+    changePasswordOtpRateLimiter: createRateLimiter({
+        windowMs: 15 * 60 * 1000,
+        maxAttempts: 5,
+        message: 'Too many verification code requests. Please try again in 15 minutes.'
+    }),
+    changePasswordSubmitRateLimiter: createRateLimiter({
+        windowMs: 15 * 60 * 1000,
+        maxAttempts: 10,
+        message: 'Too many password change attempts. Please try again in 15 minutes.'
+    }),
+    activationOtpRateLimiter: createRateLimiter({
+        windowMs: 15 * 60 * 1000,
+        maxAttempts: 5,
+        message: 'Too many activation code requests. Please try again in 15 minutes.'
+    }),
+    activationCompleteRateLimiter: createRateLimiter({
+        windowMs: 15 * 60 * 1000,
+        maxAttempts: 10,
+        message: 'Too many activation attempts. Please try again in 15 minutes.'
     }),
     searchRateLimiter: createRateLimiter({
         windowMs: 60 * 1000,

@@ -6,6 +6,10 @@ const crypto = require('crypto');
 const multer = require('multer');
 const userController = require('../controllers/userController');
 const { verifyToken } = require('../middlewares/authMiddleware');
+const {
+  changePasswordOtpRateLimiter,
+  changePasswordSubmitRateLimiter
+} = require('../middlewares/rateLimiter');
 
 // === CẤU HÌNH UPLOAD ẢNH NỀN CÁ NHÂN (CUSTOM BACKGROUND) ===
 const bgUploadDir = path.join(__dirname, '../../document/uploads/backgrounds');
@@ -62,7 +66,9 @@ router.get('/streak', verifyToken, userController.getStreak);
 router.put('/profile', verifyToken, userController.updateProfile);
 router.post('/background', verifyToken, handleBackgroundUpload, userController.uploadBackground);
 router.delete('/background', verifyToken, userController.deleteBackground);
-router.put('/change-password', verifyToken, userController.changePassword);
+router.post('/change-password/request-otp', verifyToken, changePasswordOtpRateLimiter, userController.requestChangePasswordOtp);
+router.put('/change-password', verifyToken, changePasswordSubmitRateLimiter, userController.changePassword);
+router.post('/change-password', verifyToken, changePasswordSubmitRateLimiter, userController.changePassword);
 router.delete('/me', verifyToken, userController.deleteAccount);
 router.post('/support', verifyToken, userController.submitSupportTicket);
 

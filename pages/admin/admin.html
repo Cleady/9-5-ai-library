@@ -818,6 +818,7 @@
                             <h1 id="users-title">User Management</h1>
                             <p class="page-subtitle">Manage user accounts, roles, and permissions.</p>
                         </div>
+                        <button type="button" class="button-primary" id="btn-open-add-members" hidden>＋ Add Members</button>
                     </div>
                     <article class="panel users-panel">
                         <div class="table-toolbar">
@@ -1685,8 +1686,80 @@
         </div>
     </div>
 
+    <!-- Add Members Modal (Admin / Owner only) -->
+    <div id="admin-add-members-modal-overlay" class="admin-ban-modal-overlay" hidden role="dialog" aria-modal="true" aria-labelledby="admin-add-members-title">
+        <div class="admin-ban-modal admin-add-modal">
+            <div class="admin-ban-modal-head">
+                <div class="admin-ban-modal-head-left">
+                    <div class="admin-add-modal-icon" aria-hidden="true">
+                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path>
+                            <circle cx="8.5" cy="7" r="4"></circle>
+                            <line x1="20" y1="8" x2="20" y2="14"></line>
+                            <line x1="23" y1="11" x2="17" y2="11"></line>
+                        </svg>
+                    </div>
+                    <div>
+                        <h3 id="admin-add-members-title" class="admin-ban-modal-title">Add Members</h3>
+                        <p class="admin-ban-modal-sub">Provision club accounts directly. Members will set their own password via Email OTP on first login.</p>
+                    </div>
+                </div>
+                <button type="button" id="admin-add-members-close" class="admin-ban-modal-close" aria-label="Close">✕</button>
+            </div>
+
+            <div class="admin-add-tabs" role="tablist" aria-label="Add member mode">
+                <button type="button" class="admin-add-tab is-active" id="add-tab-single" data-add-mode="single" role="tab" aria-selected="true">Single Member</button>
+                <button type="button" class="admin-add-tab" id="add-tab-bulk" data-add-mode="bulk" role="tab" aria-selected="false">Bulk Import</button>
+            </div>
+
+            <!-- Mode 1: Single -->
+            <div id="add-panel-single" class="admin-add-panel">
+                <div class="admin-ban-field">
+                    <label for="add-single-email" class="admin-ban-label">Email Address <span style="color:#ef4444;">*</span></label>
+                    <input type="email" id="add-single-email" class="admin-add-input" placeholder="member@example.com" maxlength="255" autocomplete="off">
+                </div>
+                <div class="admin-add-row-2">
+                    <div class="admin-ban-field">
+                        <label for="add-single-name" class="admin-ban-label">Display Name <span style="font-weight:400;opacity:.7;">(optional)</span></label>
+                        <input type="text" id="add-single-name" class="admin-add-input" placeholder="Defaults to email prefix" maxlength="100" autocomplete="off">
+                    </div>
+                    <div class="admin-ban-field">
+                        <label for="add-single-role" class="admin-ban-label">Role</label>
+                        <select id="add-single-role" class="admin-add-input"></select>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Mode 2: Bulk Import -->
+            <div id="add-panel-bulk" class="admin-add-panel" hidden>
+                <div class="admin-ban-field">
+                    <label for="add-bulk-textarea" class="admin-ban-label">Member List <span style="font-weight:400;opacity:.7;">(one per line: <code>email</code> or <code>email, Full Name</code>)</span></label>
+                    <textarea id="add-bulk-textarea" class="admin-ban-textarea admin-add-textarea" rows="6" placeholder="alice@fpt.edu.vn, Alice Nguyen&#10;bob@fpt.edu.vn&#10;charlie@gmail.com, Charlie Tran"></textarea>
+                </div>
+                <div class="admin-ban-field">
+                    <label for="add-bulk-role" class="admin-ban-label">Default Role for Imported Members</label>
+                    <select id="add-bulk-role" class="admin-add-input"></select>
+                </div>
+            </div>
+
+            <label class="admin-add-checkbox">
+                <input type="checkbox" id="add-members-send-invite" checked>
+                <span><strong>Send welcome email</strong> with first-time password setup instructions</span>
+            </label>
+
+            <p id="admin-add-members-error" class="admin-ban-error" hidden></p>
+
+            <div id="admin-add-members-result" class="admin-add-result" hidden></div>
+
+            <div class="admin-ban-modal-actions">
+                <button type="button" id="admin-add-members-cancel" class="admin-ban-btn-cancel">Close</button>
+                <button type="button" id="admin-add-members-submit" class="admin-add-btn-primary">Create Accounts</button>
+            </div>
+        </div>
+    </div>
+
     <script src="../../js/syncProfile.js?v=4"></script>
-    <script src="../../js/admin-users.js?v=17"></script>
+    <script src="../../js/admin-users.js?v=18"></script>
     <script src="../../js/youtube-utils.js"></script>
     <script src="/js/subject-theme.js"></script>
     <script src="../../js/admin-lms.js"></script>

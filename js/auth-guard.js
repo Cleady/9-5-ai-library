@@ -82,7 +82,7 @@ document.addEventListener("DOMContentLoaded", () => {
             <p id="auth-guard-desc" class="auth-guard-desc">You need to log in to view this content.</p>
             <button id="auth-guard-login-btn" class="home-page__button home-page__button--primary" style="width: 100%; justify-content: center; margin-top: 15px; cursor: pointer; border: none; font-size: 1rem;">Log in</button>
             <div class="auth-guard-footer">
-                Don't have an account? <a href="pages/auth/signup.html">Sign up</a>
+                First-time login? <a href="pages/auth/login.html?activate=1">Set Password</a>
             </div>
         </div>
     </div>`;

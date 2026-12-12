@@ -246,6 +246,175 @@ async function sendRegistrationOtp(toEmail, otp, fullName) {
   return { sent: true, messageId: info && info.messageId ? info.messageId : null };
 }
 
+/**
+ * Gửi email chứa mã OTP xác nhận đổi mật khẩu (hiệu lực 10 phút).
+ * Ném lỗi rõ ràng nếu thiếu cấu hình SMTP hoặc gửi mail thất bại — KHÔNG trả về thành công giả.
+ */
+async function sendChangePasswordOtp(toEmail, otp, fullName) {
+  const transporter = getTransporter();
+  const cfg = getSmtpConfig();
+  const displayName = escapeHtml(fullName || (toEmail ? toEmail.split('@')[0] : 'there'));
+
+  const subject = 'Confirm your password change — 9.5 AI Club';
+  const text = [
+    `Hello ${fullName || 'there'},`,
+    '',
+    'We received a request to change the password for your 9.5 AI Club account.',
+    `Your 6-digit verification code is: ${otp}`,
+    'This code expires in 10 minutes and can only be used once.',
+    '',
+    'If you did not request this password change, please ignore this email and secure your account immediately.',
+    '— 9.5 AI Club Team'
+  ].join('\n');
+
+  const html = buildOtpEmailHtml({
+    title: 'Confirm Password Change',
+    displayName,
+    introHtml: 'We received a request to change the password for your <strong>9.5 AI Club</strong> account. Enter the 6-digit verification code below to confirm:',
+    otp,
+    bullets: [
+      'This verification code expires in <strong>10 minutes</strong>.',
+      'Maximum <strong>5 verification attempts</strong> allowed.',
+      'Never share this code with anyone.'
+    ],
+    footerText: 'If you did not request this password change, please ignore this email and check your account security immediately.'
+  });
+
+  const info = await transporter.sendMail({
+    from: cfg.from,
+    to: toEmail,
+    subject,
+    text,
+    html
+  });
+
+  return { sent: true, messageId: info && info.messageId ? info.messageId : null };
+}
+
+/**
+ * Gửi email chứa mã OTP kích hoạt & đặt mật khẩu lần đầu cho tài khoản do Admin tạo sẵn (hiệu lực 10 phút).
+ */
+async function sendAccountActivationOtp(toEmail, otp, fullName) {
+  const transporter = getTransporter();
+  const cfg = getSmtpConfig();
+  const displayName = escapeHtml(fullName || (toEmail ? toEmail.split('@')[0] : 'there'));
+
+  const subject = 'Activate your account — 9.5 AI Club';
+  const text = [
+    `Hello ${fullName || 'there'},`,
+    '',
+    'Your 9.5 AI Club account is ready to be activated. Enter the 6-digit verification code below to set your password:',
+    `Your 6-digit activation code is: ${otp}`,
+    'This code expires in 10 minutes and can be tried up to 5 times.',
+    '',
+    'If you did not request this code, you can safely ignore this email.',
+    '— 9.5 AI Club Team'
+  ].join('\n');
+
+  const html = buildOtpEmailHtml({
+    title: 'Activate Your Account',
+    displayName,
+    introHtml: 'Your <strong>9.5 AI Club</strong> account has been provisioned by an administrator. Enter the 6-digit activation code below to set your password for the first time:',
+    otp,
+    bullets: [
+      'This activation code expires in <strong>10 minutes</strong>.',
+      'Maximum <strong>5 verification attempts</strong> allowed.',
+      'Never share this code with anyone.'
+    ],
+    footerText: 'If you did not request to activate your 9.5 AI Club account, please ignore this email.'
+  });
+
+  const info = await transporter.sendMail({
+    from: cfg.from,
+    to: toEmail,
+    subject,
+    text,
+    html
+  });
+
+  return { sent: true, messageId: info && info.messageId ? info.messageId : null };
+}
+
+/**
+ * Gửi email chào mừng hướng dẫn thành viên đặt mật khẩu lần đầu sau khi Admin cấp tài khoản.
+ */
+async function sendMemberInviteEmail(toEmail, fullName, activationUrl) {
+  const transporter = getTransporter();
+  const cfg = getSmtpConfig();
+  const displayName = escapeHtml(fullName || (toEmail ? toEmail.split('@')[0] : 'there'));
+  const safeUrl = escapeHtml(activationUrl || 'https://95ai.io.vn/pages/auth/login.html?activate=1');
+
+  const subject = 'Welcome to 9.5 AI Club — Set up your account';
+  const text = [
+    `Hello ${fullName || 'there'},`,
+    '',
+    'Welcome to 9.5 AI Club! An administrator has created your member account.',
+    `Account email: ${toEmail}`,
+    '',
+    'To get started and set your password for the first time, open the link below and verify your email with a 6-digit OTP code:',
+    activationUrl || 'https://95ai.io.vn/pages/auth/login.html?activate=1',
+    '',
+    '— 9.5 AI Club Team'
+  ].join('\n');
+
+  const html = `
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+</head>
+<body style="margin:0;padding:0;background-color:#f5f8ff;font-family:'Segoe UI',Arial,sans-serif;color:#0f172a;">
+  <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="padding:32px 16px;">
+    <tr>
+      <td align="center">
+        <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="max-width:520px;background:#ffffff;border-radius:16px;border:1px solid #e2e8f0;overflow:hidden;box-shadow:0 8px 24px rgba(15,27,61,0.08);">
+          <tr>
+            <td style="background:linear-gradient(135deg,#2563eb,#1d4ed8);padding:24px 28px;text-align:center;">
+              <div style="font-size:20px;font-weight:800;letter-spacing:0.5px;color:#ffffff;">9.5 AI CLUB</div>
+              <div style="font-size:12px;color:#dbeafe;margin-top:4px;">Learn · Build · Grow</div>
+            </td>
+          </tr>
+          <tr>
+            <td style="padding:28px;">
+              <h1 style="margin:0 0 12px;font-size:20px;color:#0f1b3d;">Welcome to 9.5 AI Club!</h1>
+              <p style="margin:0 0 16px;font-size:14px;line-height:1.6;color:#334155;">
+                Hello <strong>${displayName}</strong>,<br/>
+                An administrator has created your member account on <strong>9.5 AI Club</strong> using <strong>${escapeHtml(toEmail)}</strong>.
+              </p>
+              <p style="margin:0 0 22px;font-size:14px;line-height:1.6;color:#334155;">
+                Click the button below to receive a 6-digit verification code and set your password for the first time:
+              </p>
+              <div style="text-align:center;margin:24px 0;">
+                <a href="${safeUrl}" style="display:inline-block;padding:13px 26px;background:linear-gradient(135deg,#3b82f6,#1d4ed8);color:#ffffff;font-size:14px;font-weight:700;text-decoration:none;border-radius:10px;">
+                  Set Up Your Password &rarr;
+                </a>
+              </div>
+              <p style="margin:18px 0 0;font-size:12px;color:#64748b;border-top:1px solid #e2e8f0;padding-top:14px;word-break:break-all;">
+                If the button doesn't work, copy and paste this link into your browser:<br/>
+                <a href="${safeUrl}" style="color:#2563eb;">${safeUrl}</a>
+              </p>
+            </td>
+          </tr>
+        </table>
+      </td>
+    </tr>
+  </table>
+</body>
+</html>
+  `.trim();
+
+  const info = await transporter.sendMail({
+    from: cfg.from,
+    to: toEmail,
+    subject,
+    text,
+    html
+  });
+
+  return { sent: true, messageId: info && info.messageId ? info.messageId : null };
+}
+
 module.exports = {
   getSmtpConfig,
   getMissingSmtpVars,
@@ -253,5 +422,8 @@ module.exports = {
   getTransporter,
   verifySmtpConnection,
   sendPasswordResetOtp,
-  sendRegistrationOtp
+  sendRegistrationOtp,
+  sendChangePasswordOtp,
+  sendAccountActivationOtp,
+  sendMemberInviteEmail
 };

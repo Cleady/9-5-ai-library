@@ -3,6 +3,10 @@ const path = require('path');
 const db = require('../config/db');
 const { recordAudit } = require('../utils/audit');
 const { ROLE_HIERARCHY, VALID_ROLES } = require('../config/permissions');
+const { sendMemberInviteEmail } = require('../utils/mailer');
+
+const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+const MAX_IMPORT_BATCH = 500;
 
 const UPLOADS_ROOT = path.resolve(__dirname, '../../document/uploads');
 const UPLOADS_URL_PREFIX = '/document/uploads/';
@@ -51,12 +55,186 @@ async function safeTxQuery(conn, sql, params) {
 exports.getAllUsers = async (req, res) => {
     try {
         const [rows] = await db.query(
-            'SELECT id, username, full_name, role, status, avatar_url, ban_reason, banned_at, banned_by, created_at FROM users ORDER BY created_at DESC'
+            `SELECT id, username, full_name, role, status, avatar_url, ban_reason, banned_at, banned_by, created_at,
+                    password_set, email_verified, email_verified_at, (password_hash IS NOT NULL) AS has_password
+             FROM users
+             ORDER BY created_at DESC`
         );
         res.json({ users: rows });
     } catch (error) {
         console.error("Error getting user list:", error);
         res.status(500).json({ error: 'Internal server error' });
+    }
+};
+
+exports.importUsers = async (req, res) => {
+    const body = req.body || {};
+    const sendInviteEmail = body.sendInviteEmail === true || body.sendInviteEmail === 'true';
+
+    let rawList = [];
+    if (Array.isArray(body.members)) {
+        rawList = body.members;
+    } else if (Array.isArray(body.users)) {
+        rawList = body.users;
+    } else if (body.email) {
+        rawList = [{
+            email: body.email,
+            displayName: body.displayName || body.full_name || body.name || '',
+            role: body.role || 'member'
+        }];
+    }
+
+    if (rawList.length === 0) {
+        return res.status(400).json({ error: 'Please provide at least one member email to add.' });
+    }
+    if (rawList.length > MAX_IMPORT_BATCH) {
+        return res.status(400).json({ error: `You can import at most ${MAX_IMPORT_BATCH} members per request.` });
+    }
+
+    const actorRole = req.user && req.user.role ? req.user.role : 'member';
+    const actorScore = ROLE_HIERARCHY[actorRole] || 0;
+
+    const created = [];
+    const skippedExisting = [];
+    const invalid = [];
+    const seenEmails = new Set();
+    const candidates = [];
+
+    for (let i = 0; i < rawList.length; i++) {
+        const item = rawList[i] || {};
+        const rawEmail = typeof item === 'string' ? item : (item.email || item.username || '');
+        const email = String(rawEmail).trim().toLowerCase();
+
+        if (!email || !EMAIL_REGEX.test(email) || email.length > 255) {
+            invalid.push({
+                email: rawEmail ? String(rawEmail).trim() : '',
+                reason: 'Invalid email format'
+            });
+            continue;
+        }
+
+        if (seenEmails.has(email)) {
+            skippedExisting.push({
+                email,
+                reason: 'Duplicate entry in import list'
+            });
+            continue;
+        }
+        seenEmails.add(email);
+
+        const rawRole = typeof item === 'object' && item.role ? String(item.role).trim().toLowerCase() : 'member';
+        if (!VALID_ROLES.includes(rawRole)) {
+            invalid.push({ email, reason: `Invalid role: ${rawRole}` });
+            continue;
+        }
+        const targetRoleScore = ROLE_HIERARCHY[rawRole] || 0;
+        if (targetRoleScore >= actorScore) {
+            invalid.push({ email, reason: `Insufficient permission to assign role "${rawRole}"` });
+            continue;
+        }
+
+        const rawName = typeof item === 'object'
+            ? String(item.displayName || item.full_name || item.name || '').trim()
+            : '';
+        const fallbackName = email.split('@')[0];
+        const displayName = (rawName || fallbackName).slice(0, 100);
+
+        candidates.push({ email, displayName, role: rawRole });
+    }
+
+    try {
+        const existingSet = new Set();
+        if (candidates.length > 0) {
+            const emails = candidates.map((c) => c.email);
+            const placeholders = emails.map(() => '?').join(', ');
+            const [existingRows] = await db.query(
+                `SELECT LOWER(TRIM(username)) AS email FROM users WHERE LOWER(TRIM(username)) IN (${placeholders})`,
+                emails
+            );
+            for (const r of existingRows) {
+                if (r && r.email) existingSet.add(String(r.email).trim().toLowerCase());
+            }
+        }
+
+        const toInsert = [];
+        for (const c of candidates) {
+            if (existingSet.has(c.email)) {
+                skippedExisting.push({ email: c.email, reason: 'Account already exists' });
+            } else {
+                toInsert.push(c);
+            }
+        }
+
+        for (const c of toInsert) {
+            try {
+                const [ins] = await db.query(
+                    `INSERT INTO users (username, password_hash, password_set, email_verified, email_verified_at, role, status, full_name)
+                     VALUES (?, NULL, 0, 1, NOW(), ?, 'active', ?)`,
+                    [c.email, c.role, c.displayName]
+                );
+                created.push({
+                    id: ins.insertId,
+                    email: c.email,
+                    displayName: c.displayName,
+                    role: c.role,
+                    status: 'active',
+                    password_set: false
+                });
+            } catch (err) {
+                if (err && err.code === 'ER_DUP_ENTRY') {
+                    skippedExisting.push({ email: c.email, reason: 'Account already exists' });
+                } else {
+                    throw err;
+                }
+            }
+        }
+
+        let inviteEmailsSent = 0;
+        const inviteEmailErrors = [];
+        if (sendInviteEmail && created.length > 0) {
+            const hostHeader = req.get ? req.get('host') : (req.headers && req.headers.host);
+            const proto = (req.headers && req.headers['x-forwarded-proto']) || req.protocol || 'https';
+            const baseUrl = process.env.APP_PUBLIC_URL || (hostHeader ? `${proto}://${hostHeader}` : 'https://95ai.io.vn');
+
+            for (const member of created) {
+                const activationUrl = `${baseUrl.replace(/\/+$/, '')}/pages/auth/login.html?activate=1&email=${encodeURIComponent(member.email)}`;
+                try {
+                    await sendMemberInviteEmail(member.email, member.displayName, activationUrl);
+                    inviteEmailsSent += 1;
+                } catch (mailErr) {
+                    console.error(`[AdminImport][InviteEmail Error] ${member.email}:`, mailErr.message);
+                    inviteEmailErrors.push({ email: member.email, error: 'Failed to send welcome email' });
+                }
+            }
+        }
+
+        if (created.length > 0) {
+            recordAudit({
+                actorId: req.user.id,
+                action: 'user.import',
+                targetType: 'user',
+                details: {
+                    createdCount: created.length,
+                    skippedCount: skippedExisting.length,
+                    invalidCount: invalid.length,
+                    sendInviteEmail,
+                    inviteEmailsSent
+                },
+                req
+            });
+        }
+
+        return res.status(created.length > 0 ? 201 : 200).json({
+            success: true,
+            created,
+            skippedExisting,
+            invalid,
+            inviteEmailsSent,
+            inviteEmailErrors
+        });
+    } catch (error) {
+        console.error('Error importing users:', error);
+        return res.status(500).json({ error: 'Internal server error while creating accounts.' });
     }
 };
 

@@ -697,6 +697,138 @@ input:checked+.set-slider:before {
   margin-top: -4px;
 }
 
+/* 2-Step Change Password OTP UI */
+.set-pwd-step-label {
+  margin: 3px 0 0;
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--color-text-muted);
+}
+
+#modal-password form[hidden] {
+  display: none !important;
+}
+
+.set-pwd-otp-banner {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: rgba(37, 99, 235, 0.07);
+  border: 1px solid rgba(37, 99, 235, 0.2);
+}
+
+.set-pwd-otp-icon {
+  width: 36px;
+  height: 36px;
+  flex-shrink: 0;
+  border-radius: 10px;
+  background: rgba(37, 99, 235, 0.12);
+  color: #2563eb;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.set-pwd-otp-desc {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--color-text);
+}
+
+.set-pwd-otp-desc strong {
+  color: #1d4ed8;
+  word-break: break-all;
+}
+
+.set-pwd-otp-input {
+  text-align: center;
+  font-size: 22px !important;
+  font-weight: 700;
+  letter-spacing: 10px;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  height: 50px;
+}
+
+.set-pwd-otp-success {
+  display: block;
+  margin-top: 4px;
+  font-size: 12.5px;
+  font-weight: 500;
+  color: #16a34a;
+}
+
+.set-pwd-otp-success[hidden] {
+  display: none !important;
+}
+
+.set-pwd-resend-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  font-size: 13px;
+  color: var(--color-text-muted);
+}
+
+.set-pwd-resend-controls {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.set-pwd-resend-timer {
+  font-size: 12.5px;
+  color: var(--color-text-muted);
+}
+
+.set-pwd-resend-timer strong {
+  color: #2563eb;
+}
+
+.set-pwd-resend-btn {
+  background: none;
+  border: none;
+  padding: 0;
+  font: inherit;
+  font-weight: 600;
+  color: #2563eb;
+  cursor: pointer;
+}
+
+.set-pwd-resend-btn:hover:not(:disabled) {
+  text-decoration: underline;
+}
+
+.set-pwd-resend-btn:disabled {
+  color: var(--color-text-muted);
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+html[data-theme="dark"] .set-pwd-otp-banner {
+  background: rgba(56, 189, 248, 0.1);
+  border-color: rgba(56, 189, 248, 0.25);
+}
+
+html[data-theme="dark"] .set-pwd-otp-icon {
+  background: rgba(56, 189, 248, 0.18);
+  color: #38bdf8;
+}
+
+html[data-theme="dark"] .set-pwd-otp-desc strong,
+html[data-theme="dark"] .set-pwd-resend-timer strong,
+html[data-theme="dark"] .set-pwd-resend-btn {
+  color: #38bdf8;
+}
+
+html[data-theme="dark"] .set-pwd-otp-success {
+  color: #4ade80;
+}
+
 /* ==========================================================================
    TOAST
    ========================================================================== */

@@ -780,6 +780,24 @@ async function initDatabase() {
       ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
     `);
 
+    // 6b2. Bảng user_action_otps (Mã OTP xác nhận thao tác bảo mật cho tài khoản đã đăng nhập, VD: change_password)
+    await db.query(`
+      CREATE TABLE IF NOT EXISTS user_action_otps (
+        id INT AUTO_INCREMENT PRIMARY KEY,
+        user_id INT NOT NULL,
+        email VARCHAR(255) NOT NULL,
+        purpose VARCHAR(40) NOT NULL,
+        otp_hash VARCHAR(255) NOT NULL,
+        attempts INT NOT NULL DEFAULT 0,
+        expires_at DATETIME NOT NULL,
+        used_at DATETIME NULL DEFAULT NULL,
+        created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+        INDEX idx_user_action_otp_lookup (user_id, purpose, used_at, created_at),
+        INDEX idx_user_action_otp_expires (expires_at),
+        CONSTRAINT fk_user_action_otp_user FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+      ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+    `);
+
     // 6c. Mở rộng cột users.username lên VARCHAR(255) và bổ sung users.email_verified_at (idempotent)
     const [usernameCol] = await db.query(`
       SELECT CHARACTER_MAXIMUM_LENGTH FROM INFORMATION_SCHEMA.COLUMNS
@@ -797,6 +815,36 @@ async function initDatabase() {
     if (emailVerifiedCol.length === 0) {
       await db.query('ALTER TABLE users ADD COLUMN email_verified_at DATETIME NULL DEFAULT NULL');
       console.log('✅ Added column users.email_verified_at');
+    }
+
+    // 6d. Admin-Provisioned Accounts: cho phép users.password_hash NULL, thêm password_set và email_verified (idempotent)
+    const [pwdHashCol] = await db.query(`
+      SELECT IS_NULLABLE FROM INFORMATION_SCHEMA.COLUMNS
+      WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'users' AND COLUMN_NAME = 'password_hash'
+    `);
+    if (pwdHashCol.length > 0 && String(pwdHashCol[0].IS_NULLABLE).toUpperCase() === 'NO') {
+      await db.query('ALTER TABLE users MODIFY COLUMN password_hash VARCHAR(255) NULL DEFAULT NULL');
+      console.log('✅ Updated users.password_hash to allow NULL');
+    }
+
+    const [pwdSetCol] = await db.query(`
+      SELECT COLUMN_NAME FROM INFORMATION_SCHEMA.COLUMNS
+      WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'users' AND COLUMN_NAME = 'password_set'
+    `);
+    if (pwdSetCol.length === 0) {
+      await db.query('ALTER TABLE users ADD COLUMN password_set TINYINT(1) NOT NULL DEFAULT 1');
+      await db.query('UPDATE users SET password_set = CASE WHEN password_hash IS NULL OR password_hash = "" THEN 0 ELSE 1 END');
+      console.log('✅ Added column users.password_set');
+    }
+
+    const [emailVerifiedFlagCol] = await db.query(`
+      SELECT COLUMN_NAME FROM INFORMATION_SCHEMA.COLUMNS
+      WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'users' AND COLUMN_NAME = 'email_verified'
+    `);
+    if (emailVerifiedFlagCol.length === 0) {
+      await db.query('ALTER TABLE users ADD COLUMN email_verified TINYINT(1) NOT NULL DEFAULT 0');
+      await db.query("UPDATE users SET email_verified = 1 WHERE email_verified_at IS NOT NULL OR status = 'active'");
+      console.log('✅ Added column users.email_verified');
     }
 
     // === HỆ THỐNG COMMENT & FEEDBACK CENTER ===

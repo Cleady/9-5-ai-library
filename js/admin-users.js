@@ -117,6 +117,199 @@ document.addEventListener("DOMContentLoaded", () => {
                 background: rgba(245, 158, 11, 0.18);
                 border-color: rgba(251, 191, 36, 0.32);
             }
+            .status-pill-setup {
+                display: inline-flex;
+                align-items: center;
+                gap: 5px;
+                padding: 4px 10px;
+                border-radius: 999px;
+                font-size: 11.5px;
+                font-weight: 600;
+                background: rgba(59, 130, 246, 0.14);
+                color: #1d4ed8;
+                border: 1px solid rgba(59, 130, 246, 0.32);
+            }
+            html[data-theme="dark"] .status-pill-setup {
+                color: #93c5fd;
+                background: rgba(59, 130, 246, 0.2);
+                border-color: rgba(96, 165, 250, 0.38);
+            }
+
+            /* Add Members Modal */
+            .admin-add-modal {
+                max-width: 540px;
+                border-color: rgba(37, 99, 235, 0.24);
+            }
+            html[data-theme="dark"] .admin-add-modal {
+                border-color: rgba(96, 165, 250, 0.3);
+            }
+            .admin-add-modal-icon {
+                width: 38px;
+                height: 38px;
+                flex: 0 0 38px;
+                border-radius: 11px;
+                display: flex;
+                align-items: center;
+                justify-content: center;
+                background: rgba(37, 99, 235, 0.12);
+                color: #2563eb;
+                border: 1px solid rgba(37, 99, 235, 0.24);
+            }
+            html[data-theme="dark"] .admin-add-modal-icon {
+                background: rgba(59, 130, 246, 0.2);
+                color: #60a5fa;
+                border-color: rgba(96, 165, 250, 0.34);
+            }
+            .admin-add-tabs {
+                display: grid;
+                grid-template-columns: 1fr 1fr;
+                gap: 6px;
+                padding: 4px;
+                border-radius: 11px;
+                background: rgba(148, 163, 184, 0.14);
+                margin-bottom: 16px;
+            }
+            .admin-add-tab {
+                border: none;
+                border-radius: 8px;
+                padding: 8px 12px;
+                font-family: inherit;
+                font-size: 13px;
+                font-weight: 600;
+                color: #475569;
+                background: transparent;
+                cursor: pointer;
+                transition: all 0.16s ease;
+            }
+            .admin-add-tab.is-active {
+                background: #ffffff;
+                color: #1d4ed8;
+                box-shadow: 0 2px 8px rgba(15, 23, 42, 0.08);
+            }
+            html[data-theme="dark"] .admin-add-tab {
+                color: #94a3b8;
+            }
+            html[data-theme="dark"] .admin-add-tab.is-active {
+                background: rgba(30, 41, 59, 0.95);
+                color: #60a5fa;
+            }
+            .admin-add-panel[hidden] {
+                display: none !important;
+            }
+            .admin-add-row-2 {
+                display: grid;
+                grid-template-columns: 1.4fr 1fr;
+                gap: 10px;
+            }
+            .admin-add-input {
+                width: 100%;
+                padding: 9px 12px;
+                border-radius: 10px;
+                border: 1.5px solid rgba(148, 163, 184, 0.35);
+                background: rgba(255, 255, 255, 0.94);
+                color: #0f172a;
+                font-family: inherit;
+                font-size: 13px;
+                box-sizing: border-box;
+            }
+            .admin-add-input:focus {
+                outline: none;
+                border-color: #3b82f6;
+                box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.16);
+            }
+            html[data-theme="dark"] .admin-add-input {
+                background: rgba(15, 23, 42, 0.85);
+                border-color: rgba(148, 163, 184, 0.28);
+                color: #f1f5f9;
+            }
+            .admin-add-textarea {
+                font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+                font-size: 12.5px;
+                min-height: 124px;
+            }
+            .admin-add-textarea:focus {
+                border-color: #3b82f6;
+                box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.16);
+            }
+            .admin-add-checkbox {
+                display: flex;
+                align-items: center;
+                gap: 9px;
+                font-size: 13px;
+                color: #334155;
+                margin: 4px 0 14px;
+                cursor: pointer;
+                user-select: none;
+            }
+            .admin-add-checkbox input {
+                width: 16px;
+                height: 16px;
+                accent-color: #2563eb;
+                cursor: pointer;
+            }
+            html[data-theme="dark"] .admin-add-checkbox {
+                color: #cbd5e1;
+            }
+            .admin-add-btn-primary {
+                padding: 9px 18px;
+                border-radius: 10px;
+                border: none;
+                background: linear-gradient(135deg, #3b82f6 0%, #1d4ed8 100%);
+                color: #ffffff;
+                font-size: 13px;
+                font-weight: 700;
+                cursor: pointer;
+                box-shadow: 0 6px 16px rgba(37, 99, 235, 0.26);
+                transition: transform 0.14s ease, opacity 0.16s ease;
+            }
+            .admin-add-btn-primary:hover:not(:disabled) {
+                transform: translateY(-1px);
+            }
+            .admin-add-btn-primary:disabled {
+                opacity: 0.65;
+                cursor: not-allowed;
+            }
+            .admin-add-result {
+                margin: 0 0 12px;
+                padding: 12px 14px;
+                border-radius: 12px;
+                background: rgba(248, 250, 252, 0.95);
+                border: 1px solid rgba(148, 163, 184, 0.28);
+                font-size: 12.5px;
+                max-height: 190px;
+                overflow-y: auto;
+            }
+            html[data-theme="dark"] .admin-add-result {
+                background: rgba(30, 41, 59, 0.8);
+                border-color: rgba(148, 163, 184, 0.24);
+            }
+            .admin-add-result-stats {
+                display: flex;
+                flex-wrap: wrap;
+                gap: 8px;
+                margin-bottom: 8px;
+            }
+            .admin-add-stat {
+                padding: 3px 10px;
+                border-radius: 999px;
+                font-weight: 700;
+                font-size: 11.5px;
+            }
+            .admin-add-stat--created { background: rgba(16, 185, 129, 0.15); color: #047857; }
+            .admin-add-stat--skipped { background: rgba(245, 158, 11, 0.16); color: #b45309; }
+            .admin-add-stat--invalid { background: rgba(239, 68, 68, 0.14); color: #b91c1c; }
+            html[data-theme="dark"] .admin-add-stat--created { color: #6ee7b7; }
+            html[data-theme="dark"] .admin-add-stat--skipped { color: #fcd34d; }
+            html[data-theme="dark"] .admin-add-stat--invalid { color: #fca5a5; }
+            .admin-add-result-list {
+                margin: 4px 0 0;
+                padding-left: 18px;
+                line-height: 1.5;
+                color: #475569;
+            }
+            html[data-theme="dark"] .admin-add-result-list {
+                color: #cbd5e1;
+            }
             .status-pill-banned {
                 display: inline-flex;
                 align-items: center;
@@ -784,7 +977,8 @@ document.addEventListener("DOMContentLoaded", () => {
             filtered = filtered.filter(u => {
                 const name = (u.full_name || '').toLowerCase();
                 const username = (u.username || '').toLowerCase();
-                const status = (u.status || '').toLowerCase();
+                const isPendingSetup = u.status === 'active' && (u.password_set === 0 || u.password_set === false || u.has_password === 0);
+                const status = isPendingSetup ? 'pending setup' : (u.status || '').toLowerCase();
                 return name.includes(q) || username.includes(q) || status.includes(q);
             });
         }
@@ -855,7 +1049,10 @@ document.addEventListener("DOMContentLoaded", () => {
 
                     roleDisplayHtml = `<span style="font-weight: 600; color: #475569;">${escapeHtml(rText)}</span>`;
                 } else if (u.status === 'active') {
-                    statusHtml = `<span class="status active">Active</span>`;
+                    const isPendingSetup = u.password_set === 0 || u.password_set === false || u.has_password === 0;
+                    statusHtml = isPendingSetup
+                        ? `<span class="status-pill-setup" title="Account provisioned by Admin; awaiting first-time password setup via Email OTP">Pending Setup</span>`
+                        : `<span class="status active">Active</span>`;
 
                     if (canChangeThisUser) {
                         let optionsHtml = '';
@@ -1501,6 +1698,256 @@ document.addEventListener("DOMContentLoaded", () => {
                 return;
             }
             executeUnban(targetUser, btnUnban);
+        });
+    }
+
+    // === ADD MEMBERS MODAL (ADMIN / OWNER ONLY) ===
+    const btnOpenAddMembers = document.getElementById('btn-open-add-members');
+    const addModalOverlay = document.getElementById('admin-add-members-modal-overlay');
+    const addModalClose = document.getElementById('admin-add-members-close');
+    const addModalCancel = document.getElementById('admin-add-members-cancel');
+    const addModalSubmit = document.getElementById('admin-add-members-submit');
+    const addTabBtns = document.querySelectorAll('.admin-add-tab');
+    const addPanelSingle = document.getElementById('add-panel-single');
+    const addPanelBulk = document.getElementById('add-panel-bulk');
+    const addSingleEmail = document.getElementById('add-single-email');
+    const addSingleName = document.getElementById('add-single-name');
+    const addSingleRole = document.getElementById('add-single-role');
+    const addBulkTextarea = document.getElementById('add-bulk-textarea');
+    const addBulkRole = document.getElementById('add-bulk-role');
+    const addSendInvite = document.getElementById('add-members-send-invite');
+    const addModalError = document.getElementById('admin-add-members-error');
+    const addModalResult = document.getElementById('admin-add-members-result');
+
+    let addMode = 'single';
+    let addSubmitBusy = false;
+
+    const canAddMembers = currentUser && (currentUser.role === 'admin' || currentUser.role === 'owner');
+    if (btnOpenAddMembers && canAddMembers) {
+        btnOpenAddMembers.hidden = false;
+    }
+
+    function populateAddRoleSelects() {
+        const myWeight = ROLE_WEIGHT[currentUser ? currentUser.role : ''] || 0;
+        const assignable = ['member', 'developer', 'staff', 'admin'].filter(r => ROLE_WEIGHT[r] < myWeight);
+        [addSingleRole, addBulkRole].forEach(sel => {
+            if (!sel) return;
+            sel.innerHTML = '';
+            assignable.forEach(r => {
+                const opt = document.createElement('option');
+                opt.value = r;
+                opt.textContent = r.charAt(0).toUpperCase() + r.slice(1);
+                if (r === 'member') opt.selected = true;
+                sel.appendChild(opt);
+            });
+        });
+    }
+
+    function switchAddMode(mode) {
+        addMode = mode === 'bulk' ? 'bulk' : 'single';
+        addTabBtns.forEach(btn => {
+            const active = btn.getAttribute('data-add-mode') === addMode;
+            btn.classList.toggle('is-active', active);
+            btn.setAttribute('aria-selected', active ? 'true' : 'false');
+        });
+        if (addPanelSingle) addPanelSingle.hidden = addMode !== 'single';
+        if (addPanelBulk) addPanelBulk.hidden = addMode !== 'bulk';
+        if (addModalError) {
+            addModalError.hidden = true;
+            addModalError.textContent = '';
+        }
+    }
+
+    function openAddMembersModal() {
+        if (!canAddMembers || !addModalOverlay) return;
+        populateAddRoleSelects();
+        switchAddMode('single');
+        if (addSingleEmail) addSingleEmail.value = '';
+        if (addSingleName) addSingleName.value = '';
+        if (addBulkTextarea) addBulkTextarea.value = '';
+        if (addSendInvite) addSendInvite.checked = true;
+        if (addModalError) {
+            addModalError.hidden = true;
+            addModalError.textContent = '';
+        }
+        if (addModalResult) {
+            addModalResult.hidden = true;
+            addModalResult.innerHTML = '';
+        }
+        if (addModalSubmit) {
+            addModalSubmit.disabled = false;
+            addModalSubmit.textContent = 'Create Accounts';
+        }
+        addModalOverlay.hidden = false;
+        setTimeout(() => {
+            if (addSingleEmail) addSingleEmail.focus();
+        }, 30);
+    }
+
+    function closeAddMembersModal() {
+        if (addSubmitBusy) return;
+        if (addModalOverlay) addModalOverlay.hidden = true;
+    }
+
+    function parseBulkLines(rawText, defaultRole) {
+        const lines = String(rawText || '').split(/\r?\n/);
+        const members = [];
+        for (const rawLine of lines) {
+            const line = rawLine.trim();
+            if (!line) continue;
+            // Support "email, Full Name" or "email; Full Name" or "email\tFull Name" or plain "email"
+            const parts = line.split(/[,;\t]/);
+            const email = (parts[0] || '').trim();
+            const displayName = parts.slice(1).join(' ').trim();
+            members.push({ email, displayName, role: defaultRole || 'member' });
+        }
+        return members;
+    }
+
+    function renderImportSummary(data) {
+        if (!addModalResult) return;
+        const created = Array.isArray(data.created) ? data.created : [];
+        const skipped = Array.isArray(data.skippedExisting) ? data.skippedExisting : [];
+        const invalid = Array.isArray(data.invalid) ? data.invalid : [];
+        const inviteSent = Number(data.inviteEmailsSent) || 0;
+        const inviteErrs = Array.isArray(data.inviteEmailErrors) ? data.inviteEmailErrors : [];
+
+        let html = '<div class="admin-add-result-stats">';
+        html += `<span class="admin-add-stat admin-add-stat--created">Created: ${created.length}</span>`;
+        html += `<span class="admin-add-stat admin-add-stat--skipped">Skipped (Existing): ${skipped.length}</span>`;
+        html += `<span class="admin-add-stat admin-add-stat--invalid">Invalid: ${invalid.length}</span>`;
+        html += '</div>';
+
+        if (inviteSent > 0 || inviteErrs.length > 0) {
+            html += `<div style="margin-bottom:6px;font-weight:600;">Welcome emails sent: ${inviteSent}${inviteErrs.length ? ` (${inviteErrs.length} failed)` : ''}</div>`;
+        }
+
+        if (skipped.length > 0) {
+            html += '<div><strong>Skipped existing:</strong><ul class="admin-add-result-list">' +
+                skipped.map(s => `<li>${escapeHtml(s.email)} — ${escapeHtml(s.reason || 'Already exists')}</li>`).join('') +
+                '</ul></div>';
+        }
+        if (invalid.length > 0) {
+            html += '<div style="margin-top:6px;"><strong>Invalid entries:</strong><ul class="admin-add-result-list">' +
+                invalid.map(x => `<li>${escapeHtml(x.email || '(empty)')} — ${escapeHtml(x.reason || 'Invalid')}</li>`).join('') +
+                '</ul></div>';
+        }
+
+        addModalResult.innerHTML = html;
+        addModalResult.hidden = false;
+    }
+
+    addTabBtns.forEach(btn => {
+        btn.addEventListener('click', () => switchAddMode(btn.getAttribute('data-add-mode')));
+    });
+    if (btnOpenAddMembers) btnOpenAddMembers.addEventListener('click', openAddMembersModal);
+    if (addModalClose) addModalClose.addEventListener('click', closeAddMembersModal);
+    if (addModalCancel) addModalCancel.addEventListener('click', closeAddMembersModal);
+    if (addModalOverlay) {
+        addModalOverlay.addEventListener('click', (e) => {
+            if (e.target === addModalOverlay) closeAddMembersModal();
+        });
+    }
+    document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape' && addModalOverlay && !addModalOverlay.hidden) {
+            closeAddMembersModal();
+        }
+    });
+
+    if (addModalSubmit) {
+        addModalSubmit.addEventListener('click', async () => {
+            if (addSubmitBusy) return;
+            if (addModalError) {
+                addModalError.hidden = true;
+                addModalError.textContent = '';
+            }
+            if (addModalResult) {
+                addModalResult.hidden = true;
+                addModalResult.innerHTML = '';
+            }
+
+            let members = [];
+            if (addMode === 'single') {
+                const email = addSingleEmail ? addSingleEmail.value.trim() : '';
+                const displayName = addSingleName ? addSingleName.value.trim() : '';
+                const role = addSingleRole ? addSingleRole.value : 'member';
+                if (!email) {
+                    if (addModalError) {
+                        addModalError.textContent = 'Please enter an email address.';
+                        addModalError.hidden = false;
+                    }
+                    if (addSingleEmail) addSingleEmail.focus();
+                    return;
+                }
+                members = [{ email, displayName, role }];
+            } else {
+                const defaultRole = addBulkRole ? addBulkRole.value : 'member';
+                members = parseBulkLines(addBulkTextarea ? addBulkTextarea.value : '', defaultRole);
+                if (members.length === 0) {
+                    if (addModalError) {
+                        addModalError.textContent = 'Please paste at least one email address.';
+                        addModalError.hidden = false;
+                    }
+                    if (addBulkTextarea) addBulkTextarea.focus();
+                    return;
+                }
+            }
+
+            const token = localStorage.getItem('token');
+            if (!token) {
+                showToast('Session expired. Please log in again.', 'danger');
+                return;
+            }
+
+            addSubmitBusy = true;
+            addModalSubmit.disabled = true;
+            addModalSubmit.textContent = 'Creating...';
+
+            try {
+                const res = await fetch('/api/admin/users/import', {
+                    method: 'POST',
+                    headers: {
+                        'Authorization': 'Bearer ' + token,
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({
+                        members,
+                        sendInviteEmail: addSendInvite ? addSendInvite.checked : false
+                    })
+                });
+                const data = await res.json().catch(() => ({}));
+                if (!res.ok) {
+                    if (addModalError) {
+                        addModalError.textContent = data.error || 'Failed to create accounts.';
+                        addModalError.hidden = false;
+                    }
+                    return;
+                }
+
+                renderImportSummary(data);
+                const createdCount = Array.isArray(data.created) ? data.created.length : 0;
+                if (createdCount > 0) {
+                    showToast(`Created ${createdCount} member account${createdCount === 1 ? '' : 's'}!`, 'success');
+                    if (addMode === 'single') {
+                        if (addSingleEmail) addSingleEmail.value = '';
+                        if (addSingleName) addSingleName.value = '';
+                    } else if (addBulkTextarea) {
+                        addBulkTextarea.value = '';
+                    }
+                    await loadUsers();
+                } else {
+                    showToast('No new accounts were created. Check the summary below.', '');
+                }
+            } catch (err) {
+                if (addModalError) {
+                    addModalError.textContent = 'Server connection error.';
+                    addModalError.hidden = false;
+                }
+            } finally {
+                addSubmitBusy = false;
+                addModalSubmit.disabled = false;
+                addModalSubmit.textContent = 'Create Accounts';
+            }
         });
     }
 

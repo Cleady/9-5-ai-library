@@ -11,7 +11,7 @@
     <!-- Appearance gốc -->
     <link rel="stylesheet" href="/css/style.css" />
     <!-- Appearance riêng cho phần Settings, ghi đè hoặc thêm class set- -->
-    <link rel="stylesheet" href="/css/settings.css" />
+    <link rel="stylesheet" href="/css/settings.css?v=2" />
     <link rel="stylesheet" href="/css/notifications.css" />
     <link rel="icon" type="image/png" href="/assets/icon/favicon-32.png" />
     <link href="https://cdnjs.cloudflare.com/ajax/libs/cropperjs/1.5.13/cropper.min.css" rel="stylesheet">
@@ -1102,20 +1102,25 @@
         </div>
     </div>
 
-    <!-- MODAL ĐỔI MẬT KHẨU -->
+    <!-- MODAL ĐỔI MẬT KHẨU (2 BƯỚC XÁC MINH EMAIL OTP) -->
     <div class="set-modal" id="modal-password" role="dialog" aria-modal="true" aria-labelledby="modal-pwd-title" hidden>
         <div class="set-modal-backdrop" data-close="modal-password"></div>
         <div class="set-modal-content">
             <header class="set-modal-header">
-                <h2 id="modal-pwd-title">Change Password</h2>
-                <button class="set-modal-close" aria-label="Close" data-close="modal-password"><svg viewBox="0 0 24 24"
+                <div>
+                    <h2 id="modal-pwd-title">Change Password</h2>
+                    <p class="set-pwd-step-label" id="pwd-step-label">Step 1 of 2 · Enter your passwords</p>
+                </div>
+                <button type="button" class="set-modal-close" aria-label="Close" data-close="modal-password"><svg viewBox="0 0 24 24"
                         fill="none" stroke="currentColor" stroke-width="2">
                         <line x1="18" y1="6" x2="6" y2="18" />
                         <line x1="6" y1="6" x2="18" y2="18" />
                     </svg></button>
             </header>
-            <form id="form-password">
-                <div class="set-modal-body set-form">
+
+            <!-- STEP 1: ENTER CURRENT & NEW PASSWORD -->
+            <form id="form-password" novalidate>
+                <div class="set-modal-body set-form" id="pwd-step-1">
                     <div class="set-form-group">
                         <label for="pwd-current">Current Password <span style="color: #ef4444;">*</span></label>
                         <div class="set-input-password-wrap">
@@ -1143,12 +1148,57 @@
                                 <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
                             </button>
                         </div>
-                        <span class="set-error-msg" id="pwd-error"></span>
+                        <span class="set-error-msg" id="pwd-error" role="alert" aria-live="polite"></span>
                     </div>
                 </div>
                 <footer class="set-modal-footer">
                     <button type="button" class="set-btn-secondary" data-close="modal-password">Cancel</button>
-                    <button type="submit" class="set-btn-primary" id="btn-submit-change-pwd">Save New Password</button>
+                    <button type="submit" class="set-btn-primary" id="btn-send-pwd-otp">Send OTP</button>
+                </footer>
+            </form>
+
+            <!-- STEP 2: VERIFY EMAIL OTP & SAVE PASSWORD -->
+            <form id="form-password-otp" novalidate hidden>
+                <div class="set-modal-body set-form" id="pwd-step-2">
+                    <div class="set-pwd-otp-banner">
+                        <div class="set-pwd-otp-icon" aria-hidden="true">
+                            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                <path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"></path>
+                                <polyline points="22,6 12,13 2,6"></polyline>
+                            </svg>
+                        </div>
+                        <p class="set-pwd-otp-desc">
+                            We sent a 6-digit verification code to <strong id="pwd-otp-masked-email">your email</strong>. Enter it below to confirm your password change.
+                        </p>
+                    </div>
+
+                    <div class="set-form-group">
+                        <label for="pwd-otp-input">Verification Code (6 digits) <span style="color: #ef4444;">*</span></label>
+                        <input
+                            type="text"
+                            id="pwd-otp-input"
+                            class="set-input set-pwd-otp-input"
+                            inputmode="numeric"
+                            autocomplete="one-time-code"
+                            maxlength="6"
+                            placeholder="000000"
+                            required
+                        />
+                        <span class="set-error-msg" id="pwd-otp-error" role="alert" aria-live="polite"></span>
+                        <span class="set-pwd-otp-success" id="pwd-otp-info" aria-live="polite" hidden></span>
+                    </div>
+
+                    <div class="set-pwd-resend-row">
+                        <span class="set-pwd-resend-hint">Didn't receive the code?</span>
+                        <div class="set-pwd-resend-controls">
+                            <span id="pwd-resend-timer-wrap" class="set-pwd-resend-timer">Resend in <strong id="pwd-resend-timer">60</strong>s</span>
+                            <button type="button" class="set-pwd-resend-btn" id="btn-resend-pwd-otp" disabled>Resend Code</button>
+                        </div>
+                    </div>
+                </div>
+                <footer class="set-modal-footer">
+                    <button type="button" class="set-btn-secondary" id="btn-pwd-back">Back</button>
+                    <button type="submit" class="set-btn-primary" id="btn-verify-save-pwd">Verify &amp; Save Password</button>
                 </footer>
             </form>
         </div>
@@ -1278,9 +1328,9 @@
     <script src="/js/sidebar-toggle.js?v=20261121v2" defer></script>
     <script src="/js/notifications-bell.js"></script>
     <script src="/js/settings-data.js"></script>
-    <script src="/js/settings-core.js"></script>
+    <script src="/js/settings-core.js?v=2"></script>
     <script src="/js/settings-profile.js"></script>
-    <script src="/js/settings-account.js"></script>
+    <script src="/js/settings-account.js?v=2"></script>
     <script src="/js/settings-appearance.js"></script>
     <script src="/js/settings-preferences.js"></script>
     <script src="/js/settings-support.js"></script>

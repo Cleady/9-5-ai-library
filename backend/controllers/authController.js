@@ -4,12 +4,15 @@ const jwt = require('jsonwebtoken');
 const db = require('../config/db');
 const { recordLogin } = require('../utils/activityTracker');
 const { getSettingValue } = require('./settingsController');
-const { sendPasswordResetOtp, sendRegistrationOtp } = require('../utils/mailer');
+const { sendPasswordResetOtp, sendRegistrationOtp, sendAccountActivationOtp } = require('../utils/mailer');
 const { buildBannedPayload } = require('../middlewares/authMiddleware');
 
 const MAX_OTP_ATTEMPTS = 5;
 const REGISTER_OTP_COOLDOWN_SEC = 60;
 const REGISTER_OTP_EXPIRES_MIN = 10;
+const ACTIVATION_OTP_PURPOSE = 'activate_account';
+const ACTIVATION_OTP_COOLDOWN_SEC = 60;
+const ACTIVATION_OTP_EXPIRES_MIN = 10;
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 function buildRegisterBannedPayload(user, fallbackEmail) {
@@ -54,12 +57,21 @@ exports.login = async (req, res) => {
 
         const user = rows[0];
 
-        // KIỂM TRA TRẠNG THÁI TÀI KHOẢN (Tính năng chờ duyệt)
+        // KIỂM TRA TRẠNG THÁI TÀI KHOẢN (Tính năng chờ duyệt / khóa / chưa kích hoạt đặt mật khẩu lần đầu)
         if (user.status === 'pending') {
             return res.status(403).json({ error: 'Your account is pending Administrator approval.' });
         }
         if (user.status === 'banned') {
             return res.status(403).json(buildBannedPayload(user));
+        }
+
+        // CHỐNG CRASH BCRYPT(NULL): Tài khoản do Admin cấp sẵn nhưng chưa đặt mật khẩu lần đầu
+        if (!user.password_hash || Number(user.password_set) === 0) {
+            return res.status(403).json({
+                error: 'Your account has not been activated yet. Please set your password using First-time Login.',
+                code: 'ACCOUNT_NOT_ACTIVATED',
+                email: user.username
+            });
         }
 
         // KIỂM TRA MẬT KHẨU
@@ -98,147 +110,30 @@ exports.login = async (req, res) => {
     }
 };
 
-// --- 2. API ĐĂNG KÝ CŨ (CHẶN BYPASS KHÔNG XÁC MINH OTP) ---
+// --- 2. KHÓA ĐĂNG KÝ CÔNG KHAI (TÀI KHOẢN DO ADMIN/OWNER CẤP SẴN) ---
+const REGISTRATION_CLOSED_PAYLOAD = {
+    error: 'Public self-registration is closed. Accounts are provisioned by 9.5 AI Club administrators. If you already have an account, please use First-time Login to set your password.',
+    code: 'REGISTRATION_CLOSED_ADMIN_ONLY'
+};
+
 exports.register = async (req, res) => {
-    return res.status(400).json({
-        error: 'Email OTP verification is required to create an account. Please request a verification code first.',
-        code: 'EMAIL_OTP_REQUIRED'
-    });
+    return res.status(403).json(REGISTRATION_CLOSED_PAYLOAD);
 };
 
-// --- 2A. API ĐĂNG KÝ BƯỚC 1: VALIDATE & GỬI MÃ OTP XÁC MINH EMAIL ---
 exports.requestRegisterOtp = async (req, res) => {
-    const body = req.body || {};
-    const rawEmailInput = body.email !== undefined ? body.email : body.username;
-    const email = rawEmailInput ? String(rawEmailInput).trim().toLowerCase() : '';
-    const fullName = body.name !== undefined && body.name !== null ? String(body.name).trim() : '';
-    const password = typeof body.password === 'string' ? body.password : '';
-
-    try {
-        // 1. Kiểm tra cấu hình allow_registration
-        const allowReg = await getSettingValue('allow_registration', 'true');
-        if (allowReg === 'false') {
-            return res.status(403).json({ error: 'New account registration is currently closed.' });
-        }
-
-        // 2. Validate họ tên, email, mật khẩu
-        if (!fullName) {
-            return res.status(400).json({ error: 'Please enter your full name.' });
-        }
-        if (fullName.length < 2 || fullName.length > 100) {
-            return res.status(400).json({ error: 'Full name must be between 2 and 100 characters.' });
-        }
-        if (!email || !EMAIL_REGEX.test(email)) {
-            return res.status(400).json({ error: 'Please enter a valid email address.' });
-        }
-        if (email.length > 255) {
-            return res.status(400).json({ error: 'Email address cannot exceed 255 characters.' });
-        }
-
-        const minLenStr = await getSettingValue('min_password_length', '6');
-        const minLength = parseInt(minLenStr, 10) || 6;
-        if (!password || password.length < minLength) {
-            return res.status(400).json({ error: `Password must be at least ${minLength} characters.` });
-        }
-
-        // 3. Kiểm tra trùng tài khoản trong bảng users
-        const [existingUsers] = await db.query(
-            'SELECT id, username, status, ban_reason, banned_at FROM users WHERE LOWER(TRIM(username)) = ? LIMIT 1',
-            [email]
-        );
-        if (existingUsers.length > 0) {
-            const existing = existingUsers[0];
-            if (existing.status === 'banned') {
-                return res.status(403).json(buildRegisterBannedPayload(existing, email));
-            }
-            return res.status(409).json({
-                error: 'An account with this email already exists. Please log in instead.'
-            });
-        }
-
-        // 4. Dọn các phiên đăng ký đã hết hạn
-        await db.query('DELETE FROM registration_otps WHERE expires_at < NOW()');
-
-        // 5. Kiểm tra cooldown 60 giây phía server
-        const [pendingRows] = await db.query(
-            `SELECT id, full_name, password_hash, otp_hash, attempts, expires_at, last_sent_at,
-                    TIMESTAMPDIFF(SECOND, last_sent_at, NOW()) AS elapsed_sec
-             FROM registration_otps
-             WHERE email = ?
-             LIMIT 1`,
-            [email]
-        );
-        const prevRow = pendingRows.length > 0 ? pendingRows[0] : null;
-        if (prevRow && prevRow.elapsed_sec !== null && Number(prevRow.elapsed_sec) < REGISTER_OTP_COOLDOWN_SEC) {
-            const retryAfter = Math.max(1, REGISTER_OTP_COOLDOWN_SEC - Number(prevRow.elapsed_sec));
-            res.setHeader('Retry-After', retryAfter);
-            return res.status(429).json({
-                error: 'Please wait before requesting another code.',
-                retryAfter
-            });
-        }
-
-        // 6. Hash mật khẩu + sinh & hash OTP 6 số (hiệu lực 10 phút)
-        const passwordHash = await bcrypt.hash(password, 10);
-        const otp = String(crypto.randomInt(100000, 1000000));
-        const otpHash = hashOtp(otp);
-
-        await db.query(
-            `INSERT INTO registration_otps (email, full_name, password_hash, otp_hash, attempts, expires_at, last_sent_at)
-             VALUES (?, ?, ?, ?, 0, DATE_ADD(NOW(), INTERVAL ? MINUTE), NOW())
-             ON DUPLICATE KEY UPDATE
-               full_name = VALUES(full_name),
-               password_hash = VALUES(password_hash),
-               otp_hash = VALUES(otp_hash),
-               attempts = 0,
-               expires_at = VALUES(expires_at),
-               last_sent_at = NOW()`,
-            [email, fullName, passwordHash, otpHash, REGISTER_OTP_EXPIRES_MIN]
-        );
-
-        // 7. Gửi email OTP thực tế — nếu lỗi SMTP thì hoàn tác/xóa bản ghi tạm và trả 500
-        try {
-            await sendRegistrationOtp(email, otp, fullName);
-        } catch (mailErr) {
-            console.error('[RegisterOTP][SMTP Error]', mailErr);
-            if (prevRow) {
-                await db.query(
-                    `UPDATE registration_otps
-                     SET full_name = ?, password_hash = ?, otp_hash = ?, attempts = ?, expires_at = ?, last_sent_at = ?
-                     WHERE email = ?`,
-                    [
-                        prevRow.full_name,
-                        prevRow.password_hash,
-                        prevRow.otp_hash,
-                        prevRow.attempts,
-                        prevRow.expires_at,
-                        prevRow.last_sent_at,
-                        email
-                    ]
-                ).catch(() => {});
-            } else {
-                await db.query('DELETE FROM registration_otps WHERE email = ?', [email]).catch(() => {});
-            }
-            return res.status(500).json({
-                error: 'Unable to send verification email right now. Please check email service configuration or try again later.'
-            });
-        }
-
-        return res.json({
-            success: true,
-            email,
-            cooldownSeconds: REGISTER_OTP_COOLDOWN_SEC,
-            expiresInMinutes: REGISTER_OTP_EXPIRES_MIN,
-            message: 'Verification code sent to your email.'
-        });
-    } catch (error) {
-        console.error('[RegisterOTP][Error]', error);
-        return res.status(500).json({ error: 'Internal server error' });
-    }
+    return res.status(403).json(REGISTRATION_CLOSED_PAYLOAD);
 };
 
-// --- 2B. API ĐĂNG KÝ: GỬI LẠI MÃ OTP ---
 exports.resendRegisterOtp = async (req, res) => {
+    return res.status(403).json(REGISTRATION_CLOSED_PAYLOAD);
+};
+
+exports.verifyRegisterOtp = async (req, res) => {
+    return res.status(403).json(REGISTRATION_CLOSED_PAYLOAD);
+};
+
+// --- 2D. KÍCH HOẠT TÀI KHOẢN LẦN ĐẦU BƯỚC 1: GỬI OTP QUA EMAIL ---
+exports.requestActivationOtp = async (req, res) => {
     const body = req.body || {};
     const rawEmailInput = body.email !== undefined ? body.email : body.username;
     const email = rawEmailInput ? String(rawEmailInput).trim().toLowerCase() : '';
@@ -248,218 +143,238 @@ exports.resendRegisterOtp = async (req, res) => {
     }
 
     try {
-        const allowReg = await getSettingValue('allow_registration', 'true');
-        if (allowReg === 'false') {
-            return res.status(403).json({ error: 'New account registration is currently closed.' });
-        }
-
-        const [existingUsers] = await db.query(
-            'SELECT id, username, status, ban_reason, banned_at FROM users WHERE LOWER(TRIM(username)) = ? LIMIT 1',
-            [email]
-        );
-        if (existingUsers.length > 0) {
-            const existing = existingUsers[0];
-            if (existing.status === 'banned') {
-                return res.status(403).json(buildRegisterBannedPayload(existing, email));
-            }
-            return res.status(409).json({
-                error: 'An account with this email already exists. Please log in instead.'
-            });
-        }
-
         const [rows] = await db.query(
-            `SELECT id, email, full_name, otp_hash, attempts, expires_at, last_sent_at,
-                    (expires_at > NOW()) AS is_valid_time,
-                    TIMESTAMPDIFF(SECOND, last_sent_at, NOW()) AS elapsed_sec
-             FROM registration_otps
-             WHERE email = ?
-             LIMIT 1`,
+            'SELECT id, username, full_name, status, password_hash, password_set, ban_reason, banned_at FROM users WHERE LOWER(TRIM(username)) = ? LIMIT 1',
             [email]
         );
 
         if (rows.length === 0) {
             return res.status(404).json({
-                error: 'Registration session expired. Please submit your details again.'
+                error: 'No club account found for this email. Please contact a 9.5 AI Club administrator.'
             });
         }
 
-        const row = rows[0];
-        if (!row.is_valid_time) {
-            await db.query('DELETE FROM registration_otps WHERE id = ?', [row.id]).catch(() => {});
-            return res.status(404).json({
-                error: 'Registration session expired. Please submit your details again.'
+        const user = rows[0];
+        if (user.status === 'banned') {
+            return res.status(403).json(buildBannedPayload(user));
+        }
+
+        // Chỉ chấp nhận tài khoản chưa đặt mật khẩu lần đầu (password_hash IS NULL)
+        if (user.password_hash && Number(user.password_set) !== 0) {
+            return res.status(409).json({
+                error: 'This account is already activated. Please log in or use Forgot password.'
             });
         }
 
-        if (row.elapsed_sec !== null && Number(row.elapsed_sec) < REGISTER_OTP_COOLDOWN_SEC) {
-            const retryAfter = Math.max(1, REGISTER_OTP_COOLDOWN_SEC - Number(row.elapsed_sec));
+        // Dọn OTP hết hạn
+        await db.query('DELETE FROM user_action_otps WHERE expires_at < NOW()');
+
+        // Kiểm tra cooldown 60s phía server
+        const [recentRows] = await db.query(
+            `SELECT id, TIMESTAMPDIFF(SECOND, created_at, NOW()) AS elapsed_sec
+             FROM user_action_otps
+             WHERE user_id = ? AND purpose = ?
+             ORDER BY created_at DESC, id DESC
+             LIMIT 1`,
+            [user.id, ACTIVATION_OTP_PURPOSE]
+        );
+        if (recentRows.length > 0 && recentRows[0].elapsed_sec !== null && Number(recentRows[0].elapsed_sec) < ACTIVATION_OTP_COOLDOWN_SEC) {
+            const retryAfter = Math.max(1, ACTIVATION_OTP_COOLDOWN_SEC - Number(recentRows[0].elapsed_sec));
             res.setHeader('Retry-After', retryAfter);
             return res.status(429).json({
-                error: 'Please wait before requesting another code.',
+                error: 'Please wait before requesting another activation code.',
                 retryAfter
             });
         }
 
+        // Vô hiệu hóa mã OTP kích hoạt cũ chưa dùng
+        await db.query(
+            'UPDATE user_action_otps SET used_at = NOW() WHERE user_id = ? AND purpose = ? AND used_at IS NULL',
+            [user.id, ACTIVATION_OTP_PURPOSE]
+        );
+
+        // Tạo mã OTP 6 chữ số + lưu bản hash SHA-256 (hiệu lực 10 phút)
         const otp = String(crypto.randomInt(100000, 1000000));
         const otpHash = hashOtp(otp);
 
-        await db.query(
-            `UPDATE registration_otps
-             SET otp_hash = ?, attempts = 0, expires_at = DATE_ADD(NOW(), INTERVAL ? MINUTE), last_sent_at = NOW()
-             WHERE id = ?`,
-            [otpHash, REGISTER_OTP_EXPIRES_MIN, row.id]
+        const [insertRes] = await db.query(
+            `INSERT INTO user_action_otps (user_id, email, purpose, otp_hash, attempts, expires_at)
+             VALUES (?, ?, ?, ?, 0, DATE_ADD(NOW(), INTERVAL ? MINUTE))`,
+            [user.id, email, ACTIVATION_OTP_PURPOSE, otpHash, ACTIVATION_OTP_EXPIRES_MIN]
         );
+        const createdOtpId = insertRes.insertId;
 
         try {
-            await sendRegistrationOtp(email, otp, row.full_name);
+            await sendAccountActivationOtp(email, otp, user.full_name);
         } catch (mailErr) {
-            console.error('[RegisterOTP][SMTP Error]', mailErr);
-            await db.query(
-                `UPDATE registration_otps
-                 SET otp_hash = ?, attempts = ?, expires_at = ?, last_sent_at = ?
-                 WHERE id = ?`,
-                [row.otp_hash, row.attempts, row.expires_at, row.last_sent_at, row.id]
-            ).catch(() => {});
+            console.error('[ActivateAccount][SMTP Error]', mailErr);
+            await db.query('DELETE FROM user_action_otps WHERE id = ?', [createdOtpId]).catch(() => {});
             return res.status(500).json({
-                error: 'Unable to send verification email right now. Please check email service configuration or try again later.'
+                error: 'Unable to send activation email right now. Please try again later.'
             });
         }
 
         return res.json({
             success: true,
             email,
-            cooldownSeconds: REGISTER_OTP_COOLDOWN_SEC,
-            expiresInMinutes: REGISTER_OTP_EXPIRES_MIN,
-            message: 'A new verification code has been sent to your email.'
+            cooldownSeconds: ACTIVATION_OTP_COOLDOWN_SEC,
+            expiresInMinutes: ACTIVATION_OTP_EXPIRES_MIN,
+            message: 'A 6-digit activation code has been sent to your email.'
         });
     } catch (error) {
-        console.error('[RegisterResendOTP][Error]', error);
-        return res.status(500).json({ error: 'Internal server error' });
+        console.error('[ActivateAccount][RequestError]', error);
+        return res.status(500).json({ error: 'Internal server error while sending activation code.' });
     }
 };
 
-// --- 2C. API ĐĂNG KÝ BƯỚC 2: XÁC MINH OTP & TẠO TÀI KHOẢN CHÍNH THỨC ---
-exports.verifyRegisterOtp = async (req, res) => {
+// --- 2E. KÍCH HOẠT TÀI KHOẢN LẦN ĐẦU BƯỚC 2: XÁC MINH OTP & ĐẶT MẬT KHẨU ---
+exports.completeActivation = async (req, res) => {
     const body = req.body || {};
     const rawEmailInput = body.email !== undefined ? body.email : body.username;
     const email = rawEmailInput ? String(rawEmailInput).trim().toLowerCase() : '';
-    const otp = body.otp !== undefined && body.otp !== null ? String(body.otp).trim() : '';
+    const rawOtp = body.otp !== undefined ? body.otp : (body.otpCode !== undefined ? body.otpCode : body.otp_code);
+    const otp = rawOtp !== undefined && rawOtp !== null ? String(rawOtp).trim() : '';
+    const newPassword = typeof body.newPassword === 'string'
+        ? body.newPassword
+        : (typeof body.new_password === 'string' ? body.new_password : (typeof body.password === 'string' ? body.password : ''));
+    const confirmPassword = typeof body.confirmPassword === 'string'
+        ? body.confirmPassword
+        : (typeof body.confirm_password === 'string' ? body.confirm_password : null);
 
     if (!email || !EMAIL_REGEX.test(email)) {
         return res.status(400).json({ error: 'Please enter a valid email address.' });
     }
     if (!/^\d{6}$/.test(otp)) {
-        return res.status(400).json({ error: 'Verification code must be exactly 6 digits.' });
+        return res.status(400).json({ error: 'Activation code must be exactly 6 digits.' });
+    }
+
+    const minLenStr = await getSettingValue('min_password_length', '6');
+    const minLength = parseInt(minLenStr, 10) || 6;
+    if (!newPassword || newPassword.length < minLength) {
+        return res.status(400).json({ error: `New password must be at least ${minLength} characters.` });
+    }
+    if (confirmPassword !== null && newPassword !== confirmPassword) {
+        return res.status(400).json({ error: 'Passwords do not match.' });
     }
 
     try {
-        const allowReg = await getSettingValue('allow_registration', 'true');
-        if (allowReg === 'false') {
-            return res.status(403).json({ error: 'New account registration is currently closed.' });
-        }
-
-        const [rows] = await db.query(
-            `SELECT id, email, full_name, password_hash, otp_hash, attempts,
-                    (expires_at > NOW()) AS is_valid_time
-             FROM registration_otps
-             WHERE email = ?
-             LIMIT 1`,
+        const [userRows] = await db.query(
+            'SELECT id, username, full_name, role, status, bio, avatar_url, background_url, password_hash, password_set, ban_reason, banned_at FROM users WHERE LOWER(TRIM(username)) = ? LIMIT 1',
             [email]
         );
+        if (userRows.length === 0) {
+            return res.status(404).json({ error: 'Account not found.' });
+        }
 
-        if (rows.length === 0) {
-            return res.status(400).json({
-                error: 'Verification session not found. Please sign up again.'
+        const user = userRows[0];
+        if (user.status === 'banned') {
+            return res.status(403).json(buildBannedPayload(user));
+        }
+        if (user.password_hash && Number(user.password_set) !== 0) {
+            return res.status(409).json({
+                error: 'This account is already activated. Please log in instead.'
             });
         }
 
-        const row = rows[0];
-        if (!row.is_valid_time) {
-            await db.query('DELETE FROM registration_otps WHERE id = ?', [row.id]).catch(() => {});
+        const [otpRows] = await db.query(
+            `SELECT id, otp_hash, attempts, (expires_at > NOW()) AS is_valid_time
+             FROM user_action_otps
+             WHERE user_id = ? AND purpose = ? AND used_at IS NULL
+             ORDER BY created_at DESC, id DESC
+             LIMIT 1`,
+            [user.id, ACTIVATION_OTP_PURPOSE]
+        );
+        if (otpRows.length === 0) {
             return res.status(400).json({
-                error: 'Verification code has expired. Please request a new code.'
+                error: 'No active activation code found. Please request a new code.'
             });
         }
 
-        if (row.attempts >= MAX_OTP_ATTEMPTS) {
+        const otpRow = otpRows[0];
+        if (!otpRow.is_valid_time) {
+            await db.query('UPDATE user_action_otps SET used_at = NOW() WHERE id = ?', [otpRow.id]).catch(() => {});
+            return res.status(400).json({
+                error: 'Activation code has expired. Please request a new code.'
+            });
+        }
+        if (otpRow.attempts >= MAX_OTP_ATTEMPTS) {
+            await db.query('UPDATE user_action_otps SET used_at = NOW() WHERE id = ?', [otpRow.id]).catch(() => {});
             return res.status(429).json({
-                error: 'Too many incorrect attempts. Please request a new verification code.'
+                error: 'Too many incorrect attempts. Please request a new activation code.'
             });
         }
 
-        const submittedHash = hashOtp(otp);
-        if (!safeCompareHash(submittedHash, row.otp_hash)) {
-            const newAttempts = row.attempts + 1;
-            await db.query('UPDATE registration_otps SET attempts = ? WHERE id = ?', [newAttempts, row.id]);
-
-            const remaining = MAX_OTP_ATTEMPTS - newAttempts;
-            if (remaining <= 0) {
+        if (!safeCompareHash(hashOtp(otp), otpRow.otp_hash)) {
+            const newAttempts = otpRow.attempts + 1;
+            if (newAttempts >= MAX_OTP_ATTEMPTS) {
+                await db.query('UPDATE user_action_otps SET attempts = ?, used_at = NOW() WHERE id = ?', [newAttempts, otpRow.id]);
                 return res.status(429).json({
-                    error: 'Too many incorrect attempts. Please request a new verification code.'
+                    error: 'Too many incorrect attempts. Please request a new activation code.'
                 });
             }
+            await db.query('UPDATE user_action_otps SET attempts = ? WHERE id = ?', [newAttempts, otpRow.id]);
+            const remaining = MAX_OTP_ATTEMPTS - newAttempts;
             return res.status(400).json({
-                error: `Invalid verification code. ${remaining} attempt${remaining === 1 ? '' : 's'} remaining.`
+                error: `Invalid activation code. ${remaining} attempt${remaining === 1 ? '' : 's'} remaining.`
             });
         }
 
-        // OTP hợp lệ -> đọc require_approval và tạo tài khoản trong MySQL Transaction
-        const reqApproval = await getSettingValue('require_approval', 'true');
-        const initialStatus = reqApproval === 'false' ? 'active' : 'pending';
-
+        // Băm mật khẩu mới bằng bcrypt (cùng chuẩn hệ thống), cập nhật user & hủy OTP (one-time use) trong Transaction
+        const hashedPassword = await bcrypt.hash(newPassword, 10);
         const conn = await db.getConnection();
         try {
             await conn.beginTransaction();
-
-            const [existingUsers] = await conn.query(
-                'SELECT id, username, status, ban_reason, banned_at FROM users WHERE LOWER(TRIM(username)) = ? LIMIT 1',
-                [email]
-            );
-            if (existingUsers.length > 0) {
-                await conn.query('DELETE FROM registration_otps WHERE id = ?', [row.id]);
-                await conn.commit();
-                const existing = existingUsers[0];
-                if (existing.status === 'banned') {
-                    return res.status(403).json(buildRegisterBannedPayload(existing, email));
-                }
-                return res.status(409).json({
-                    error: 'An account with this email already exists. Please log in instead.'
-                });
-            }
-
             await conn.query(
-                `INSERT INTO users (username, password_hash, role, status, full_name, email_verified_at)
-                 VALUES (?, ?, 'member', ?, ?, NOW())`,
-                [email, row.password_hash, initialStatus, row.full_name]
+                `UPDATE users
+                 SET password_hash = ?, password_set = 1, email_verified = 1, email_verified_at = COALESCE(email_verified_at, NOW())
+                 WHERE id = ?`,
+                [hashedPassword, user.id]
             );
-
-            await conn.query('DELETE FROM registration_otps WHERE id = ?', [row.id]);
+            await conn.query(
+                'UPDATE user_action_otps SET used_at = NOW() WHERE user_id = ? AND purpose = ? AND used_at IS NULL',
+                [user.id, ACTIVATION_OTP_PURPOSE]
+            );
             await conn.commit();
         } catch (txErr) {
             await conn.rollback().catch(() => {});
-            if (txErr && txErr.code === 'ER_DUP_ENTRY') {
-                return res.status(409).json({
-                    error: 'An account with this email already exists. Please log in instead.'
-                });
-            }
             throw txErr;
         } finally {
             conn.release();
         }
 
-        const successMsg = initialStatus === 'active'
-            ? 'Email verified! Your account has been created and is ready to log in.'
-            : 'Email verified! Your account has been created and is pending administrator approval.';
+        // Nếu tài khoản đang active -> cấp JWT để đăng nhập ngay
+        let token = null;
+        let userPayload = null;
+        if (user.status === 'active') {
+            const sessionDays = await getSettingValue('session_days', '1');
+            const daysInt = parseInt(sessionDays, 10);
+            const expiresIn = [1, 7, 30].includes(daysInt) ? `${daysInt}d` : '1d';
+            const jwtPayload = {
+                id: user.id,
+                username: user.username,
+                full_name: user.full_name,
+                role: user.role,
+                status: user.status
+            };
+            token = jwt.sign(jwtPayload, process.env.JWT_SECRET, { expiresIn });
+            userPayload = {
+                ...jwtPayload,
+                bio: user.bio,
+                avatar_url: user.avatar_url,
+                background_url: user.background_url || null
+            };
+            await recordLogin(user.id).catch(() => {});
+        }
 
-        return res.status(201).json({
+        return res.json({
             success: true,
-            status: initialStatus,
-            email,
-            message: successMsg
+            message: 'Account activated successfully! Signing you in...',
+            token,
+            user: userPayload
         });
     } catch (error) {
-        console.error('[RegisterVerifyOTP][Error]', error);
-        return res.status(500).json({ error: 'Internal server error while verifying code.' });
+        console.error('[ActivateAccount][CompleteError]', error);
+        return res.status(500).json({ error: 'Internal server error while activating account.' });
     }
 };
 

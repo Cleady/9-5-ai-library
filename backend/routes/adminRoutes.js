@@ -8,6 +8,9 @@ const { getAuditLogs } = require('../utils/audit');
 // Staff, Admin, Owner có thể lấy danh sách
 router.get('/users', verifyToken, isStaffAdminOwner, adminController.getAllUsers);
 
+// Chỉ Admin, Owner mới có thể thêm / import tài khoản thành viên
+router.post('/users/import', verifyToken, isAdminOrOwner, adminController.importUsers);
+
 // Chỉ Admin, Owner mới có thể thay đổi trạng thái hoặc vai trò
 router.put('/users/:id', verifyToken, isAdminOrOwner, adminController.updateUser);
 
