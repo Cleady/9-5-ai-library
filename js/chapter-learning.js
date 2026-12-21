@@ -413,7 +413,45 @@
   }
 
   function renderChapterTest() {
-    return { html: emptyState('Chapter test is coming soon', 'Số câu, thời gian và ngưỡng đạt của bài kiểm tra chương do Ban Học thuật cấu hình ở giai đoạn sau.'), toc: [] };
+    if (!window.Lib95.chapterTest || !state.data.chapterTest) {
+      return { html: emptyState('Chapter test unavailable', 'Không tải được module kiểm tra chương.'), toc: [] };
+    }
+    return { html: '<div id="cl-test-root"></div>', toc: [], after: mountChapterTest };
+  }
+
+  function mountChapterTest() {
+    var root = document.getElementById('cl-test-root');
+    if (!root) return;
+    window.Lib95.chapterTest.mount(root, {
+      data: state.data,
+      onSaved: function (attempt) {
+        var p = state.data.myProgress = state.data.myProgress || { recentAttempts: [] };
+        p.recentAttempts = [attempt].concat(p.recentAttempts || []).slice(0, 5);
+        p.attempts = (p.attempts || 0) + 1;
+        p.bestScore = p.bestScore === null || p.bestScore === undefined ? attempt.scorePercent : Math.max(p.bestScore, attempt.scorePercent);
+        p.passed = Boolean(p.passed || attempt.passed);
+      },
+      gotoTopic: function (topicSlug) {
+        state.module = 'theory';
+        renderModule();
+        var target = document.getElementById('topic-' + topicSlug);
+        if (target) target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }
+    });
+  }
+
+  /* ------------------------------------------------------------------ server-side progress */
+  var trackedModules = {};
+  function trackProgress(moduleType) {
+    if (!state.data || trackedModules[moduleType]) return;
+    trackedModules[moduleType] = true;
+    var token = getToken();
+    if (!token) return;
+    fetch('/api/chapters/' + state.data.chapter.id + '/progress', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + token },
+      body: JSON.stringify({ module: moduleType })
+    }).catch(function () { /* progress is best effort */ });
   }
 
   /* ------------------------------------------------------------------ module switching */
@@ -453,7 +491,9 @@
       out.html;
     setToc(out.toc);
     bindModuleEvents();
-    R.typeset(el.body);
+    if (out.after) out.after();
+    else R.typeset(el.body);
+    trackProgress(mod.type);
 
     var url = new URL(window.location.href);
     url.searchParams.set('m', mod.type);

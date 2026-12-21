@@ -11,6 +11,9 @@
  *                                formula, mistake, example, ...). Type-specific fields live in `payload` (JSON),
  *                                shared fields (source, licence, owner, reviewer, status, version) are columns.
  *  - chapter_quiz_map          : links a chapter to existing practice quizzes (backend/data/quizzes-index.json)
+ *  - chapter_resource_map      : links a chapter to documents in `resources` (Resources filter by chapter)
+ *  - chapter_progress          : per-user learning progress (modules visited, last module) — Phase 4
+ *  - chapter_test_attempts     : per-user Chapter Test results — Phase 4
  *
  * Content status workflow: draft → pending_review → approved → published → archived.
  * Only `published` rows are visible to members.
@@ -129,6 +132,68 @@ async function ensureChapterLearningSchema(db) {
       CONSTRAINT fk_cqm_chapter FOREIGN KEY (chapter_id) REFERENCES subject_chapters(id) ON DELETE CASCADE
     ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
   `);
+
+  await ensureChapterLearningPhase4Schema(db);
 }
 
-module.exports = { ensureChapterLearningSchema, CONTENT_STATUSES };
+async function columnExists(db, table, column) {
+  const [rows] = await db.query(
+    'SELECT 1 FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = ? AND COLUMN_NAME = ? LIMIT 1',
+    [table, column]
+  );
+  return rows.length > 0;
+}
+
+async function ensureChapterLearningPhase4Schema(db) {
+  // Module settings (e.g. Chapter Test: question count, time limit, pass mark)
+  if (!(await columnExists(db, 'chapter_modules', 'settings_json'))) {
+    await db.query('ALTER TABLE chapter_modules ADD COLUMN settings_json TEXT NULL AFTER enabled');
+  }
+
+  await db.query(`
+    CREATE TABLE IF NOT EXISTS chapter_resource_map (
+      chapter_id INT NOT NULL,
+      resource_id INT NOT NULL,
+      sort_order INT NOT NULL DEFAULT 1,
+      PRIMARY KEY (chapter_id, resource_id),
+      INDEX idx_crm_resource (resource_id),
+      CONSTRAINT fk_crm_chapter FOREIGN KEY (chapter_id) REFERENCES subject_chapters(id) ON DELETE CASCADE
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+  `);
+
+  await db.query(`
+    CREATE TABLE IF NOT EXISTS chapter_progress (
+      user_id INT NOT NULL,
+      chapter_id INT NOT NULL,
+      modules_json TEXT NULL,
+      last_module VARCHAR(40) NULL,
+      first_visited_at DATETIME NULL,
+      last_visited_at DATETIME NULL,
+      PRIMARY KEY (user_id, chapter_id),
+      INDEX idx_cp_chapter (chapter_id),
+      CONSTRAINT fk_cp_user FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE,
+      CONSTRAINT fk_cp_chapter FOREIGN KEY (chapter_id) REFERENCES subject_chapters(id) ON DELETE CASCADE
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+  `);
+
+  await db.query(`
+    CREATE TABLE IF NOT EXISTS chapter_test_attempts (
+      id INT AUTO_INCREMENT PRIMARY KEY,
+      user_id INT NOT NULL,
+      chapter_id INT NOT NULL,
+      total_questions INT NOT NULL,
+      correct_count INT NOT NULL,
+      score_percent DECIMAL(5,2) NOT NULL,
+      pass_percent INT NOT NULL,
+      passed TINYINT(1) NOT NULL DEFAULT 0,
+      duration_sec INT NOT NULL DEFAULT 0,
+      breakdown_json TEXT NULL,
+      created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+      INDEX idx_cta_user_chapter (user_id, chapter_id, created_at),
+      CONSTRAINT fk_cta_user FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE,
+      CONSTRAINT fk_cta_chapter FOREIGN KEY (chapter_id) REFERENCES subject_chapters(id) ON DELETE CASCADE
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+  `);
+}
+
+module.exports = { ensureChapterLearningSchema, ensureChapterLearningPhase4Schema, CONTENT_STATUSES };

@@ -23,6 +23,8 @@ router.get('/subjects/:courseId', cms.getSubject);
 router.put('/subjects/:courseId/profile', cms.updateProfile);
 router.post('/subjects/:courseId/chapters', cms.createChapter);
 router.put('/subjects/:courseId/chapter-order', cms.reorderChapters);
+router.get('/import-template/:type', cms.importTemplate);
+router.post('/subjects/:courseId/import', cms.importCsv);
 
 router.get('/chapters/:id', cms.getChapter);
 router.put('/chapters/:id', cms.updateChapter);
@@ -30,6 +32,7 @@ router.delete('/chapters/:id', cms.deleteChapter);
 router.post('/chapters/:id/status', cms.setChapterStatus);
 router.put('/chapters/:id/modules', cms.updateModules);
 router.put('/chapters/:id/quizzes', cms.updateQuizzes);
+router.put('/chapters/:id/resources', cms.updateResources);
 router.post('/chapters/:id/topics', cms.createTopic);
 router.put('/chapters/:id/topic-order', cms.reorderTopics);
 router.post('/chapters/:id/items', cms.createItem);

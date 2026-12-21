@@ -16,7 +16,15 @@ const path = require('path');
 const db = require('../config/db');
 const { recordAudit } = require('../utils/audit');
 const { CONTENT_STATUSES } = require('../config/chapterLearningSchema');
-const { MODULES, SUBJECT_MODULE_PRESETS, ITEM_TYPES, normalizeItemPayload, isHttpUrl } = require('../utils/chapterItemSchema');
+const {
+  MODULES,
+  SUBJECT_MODULE_PRESETS,
+  ITEM_TYPES,
+  normalizeItemPayload,
+  normalizeTestSettings,
+  isHttpUrl
+} = require('../utils/chapterItemSchema');
+const { importChapterCsv, templateCsv, IMPORT_TYPES } = require('../services/chapterImportService');
 
 const QUIZZES_INDEX_PATH = path.resolve(__dirname, '../data/quizzes-index.json');
 const EDITOR_ROLES = ['owner', 'admin', 'staff', 'developer'];
@@ -316,9 +324,9 @@ exports.createChapter = handler(async (req, res) => {
 exports.getChapter = handler(async (req, res) => {
   const id = toId(req.params.id, 'chapter id');
   const ch = await loadChapter(id);
-  const [[topics], [modules], [items], [quizMap]] = await Promise.all([
+  const [[topics], [modules], [items], [quizMap], [resourceMap]] = await Promise.all([
     db.query('SELECT id, slug, sort_order, title_en, title_vi FROM chapter_topics WHERE chapter_id = ? ORDER BY sort_order, id', [id]),
-    db.query('SELECT module_type, sort_order, enabled FROM chapter_modules WHERE chapter_id = ? ORDER BY sort_order', [id]),
+    db.query('SELECT module_type, sort_order, enabled, settings_json FROM chapter_modules WHERE chapter_id = ? ORDER BY sort_order', [id]),
     db.query(
       `SELECT ci.*, uo.full_name AS owner_name, ur.full_name AS reviewer_name
        FROM chapter_items ci
@@ -327,7 +335,8 @@ exports.getChapter = handler(async (req, res) => {
        WHERE ci.chapter_id = ? ORDER BY ci.item_type, ci.sort_order, ci.id`,
       [id]
     ),
-    db.query('SELECT quiz_id FROM chapter_quiz_map WHERE chapter_id = ? ORDER BY sort_order', [id])
+    db.query('SELECT quiz_id FROM chapter_quiz_map WHERE chapter_id = ? ORDER BY sort_order', [id]),
+    db.query('SELECT resource_id FROM chapter_resource_map WHERE chapter_id = ? ORDER BY sort_order', [id])
   ]);
   const [[course]] = await db.query('SELECT code FROM courses WHERE id = ?', [ch.course_id]);
   const code = String((course && course.code) || '').toUpperCase();
@@ -345,7 +354,8 @@ exports.getChapter = handler(async (req, res) => {
         labelEn: MODULES[type].labelEn,
         labelVi: MODULES[type].labelVi,
         enabled: Boolean(row && Number(row.enabled)),
-        order: row ? row.sort_order : 100 + idx
+        order: row ? row.sort_order : 100 + idx,
+        settings: type === 'chapter_test' ? normalizeTestSettings(parseJson(row && row.settings_json, {})) : null
       };
     })
     .sort((a, b) => a.order - b.order);
@@ -368,6 +378,8 @@ exports.getChapter = handler(async (req, res) => {
     modules: allModules,
     items: items.map(mapItem),
     quizIds: quizMap.map((q) => q.quiz_id),
+    resourceIds: resourceMap.map((r) => r.resource_id),
+    subjectCode: code,
     subjectQuizzes,
     permissions: { canReview: isReviewer(req.user) }
   });
@@ -437,13 +449,19 @@ exports.updateModules = handler(async (req, res) => {
   const clean = modules.filter((m) => m && MODULES[m.type]);
   if (clean.length === 0) throw new HttpError(400, 'No valid modules given.');
   for (let i = 0; i < clean.length; i++) {
+    const settings = clean[i].type === 'chapter_test' && clean[i].settings ? JSON.stringify(normalizeTestSettings(clean[i].settings)) : null;
     await db.query(
-      `INSERT INTO chapter_modules (chapter_id, module_type, sort_order, enabled) VALUES (?, ?, ?, ?)
-       ON DUPLICATE KEY UPDATE sort_order = VALUES(sort_order), enabled = VALUES(enabled)`,
-      [id, clean[i].type, i + 1, clean[i].enabled ? 1 : 0]
+      `INSERT INTO chapter_modules (chapter_id, module_type, sort_order, enabled, settings_json) VALUES (?, ?, ?, ?, ?)
+       ON DUPLICATE KEY UPDATE sort_order = VALUES(sort_order), enabled = VALUES(enabled),
+         settings_json = COALESCE(VALUES(settings_json), settings_json)`,
+      [id, clean[i].type, i + 1, clean[i].enabled ? 1 : 0, settings]
     );
   }
-  audit(req, 'chapter.modules', 'chapter', id, { modules: clean.map((m) => `${m.type}:${m.enabled ? 'on' : 'off'}`) });
+  const test = clean.find((m) => m.type === 'chapter_test' && m.settings);
+  audit(req, 'chapter.modules', 'chapter', id, {
+    modules: clean.map((m) => `${m.type}:${m.enabled ? 'on' : 'off'}`),
+    chapterTest: test ? normalizeTestSettings(test.settings) : undefined
+  });
   res.json({ success: true });
 });
 
@@ -460,6 +478,62 @@ exports.updateQuizzes = handler(async (req, res) => {
   }
   audit(req, 'chapter.quizzes', 'chapter', id, { quizIds: ids });
   res.json({ success: true });
+});
+
+// Link library documents (table `resources`) to a chapter, for the Resources filter by chapter
+exports.updateResources = handler(async (req, res) => {
+  const id = toId(req.params.id, 'chapter id');
+  await loadChapter(id);
+  const ids = Array.isArray(req.body && req.body.resourceIds)
+    ? [...new Set(req.body.resourceIds.map(Number).filter((n) => Number.isInteger(n) && n > 0))]
+    : [];
+  if (ids.length) {
+    const [found] = await db.query('SELECT id FROM resources WHERE id IN (?)', [ids]);
+    const known = new Set(found.map((r) => r.id));
+    const unknown = ids.filter((x) => !known.has(x));
+    if (unknown.length) throw new HttpError(400, `Unknown resource id(s): ${unknown.join(', ')}`);
+  }
+  await db.query('DELETE FROM chapter_resource_map WHERE chapter_id = ?', [id]);
+  for (let i = 0; i < ids.length; i++) {
+    await db.query('INSERT INTO chapter_resource_map (chapter_id, resource_id, sort_order) VALUES (?, ?, ?)', [id, ids[i], i + 1]);
+  }
+  audit(req, 'chapter.resources', 'chapter', id, { resourceIds: ids });
+  res.json({ success: true });
+});
+
+/* ------------------------------------------------------------------ CSV import */
+exports.importTemplate = handler(async (req, res) => {
+  const type = String(req.params.type || '');
+  if (!IMPORT_TYPES[type]) throw new HttpError(404, 'Unknown template.');
+  res.setHeader('Content-Type', 'text/csv; charset=utf-8');
+  res.setHeader('Content-Disposition', `attachment; filename="chapter-${type}-template.csv"`);
+  res.send('\uFEFF' + templateCsv(type));
+});
+
+// POST { type, csv, commit } → per-row report; writes only when commit = true and every row is valid
+exports.importCsv = handler(async (req, res) => {
+  const courseId = toId(req.params.courseId, 'subject id');
+  const [[course]] = await db.query('SELECT id, code FROM courses WHERE id = ?', [courseId]);
+  if (!course) throw new HttpError(404, 'Subject not found.');
+  const b = req.body || {};
+  const result = await importChapterCsv({
+    courseId,
+    type: String(b.type || ''),
+    csv: b.csv,
+    commit: Boolean(b.commit),
+    skipDuplicates: b.skipDuplicates !== false,
+    userId: req.user.id
+  });
+  if (result.fatal) throw new HttpError(400, result.fatal, { headers: result.headers || undefined });
+  if (result.committed > 0) {
+    audit(req, 'chapter_item.import', 'subject_learning', courseId, {
+      code: course.code,
+      type: result.summary.type,
+      count: result.committed,
+      byChapter: result.createdByChapter
+    });
+  }
+  res.json(Object.assign({ success: true }, result));
 });
 
 /* ------------------------------------------------------------------ topics */

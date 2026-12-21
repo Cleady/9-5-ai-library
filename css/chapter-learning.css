@@ -1279,6 +1279,361 @@ html[data-theme="dark"] .cl-state--empty { background: rgba(51, 65, 85, 0.6); co
 html[data-theme="dark"] .cl-level--advanced { background: rgba(131, 24, 67, 0.45); color: #fbcfe8; }
 
 /* ==========================================================================
+   7b. CHAPTER TEST (Phase 4) — js/chapter-test.js
+   ========================================================================== */
+.cl-test-intro,
+.cl-test-run,
+.cl-test-result {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.cl-test-facts {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.cl-test-facts > div {
+  padding: 12px 14px;
+  border-radius: 14px;
+  background: rgba(37, 99, 235, 0.07);
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.cl-test-facts span {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: .05em;
+  text-transform: uppercase;
+  color: var(--text-muted, #64748b);
+}
+
+.cl-test-facts strong {
+  font-size: 20px;
+  color: var(--text-primary, #0f172a);
+}
+
+.cl-test-subtitle {
+  margin: 6px 0 0;
+  font-size: 14px;
+  font-weight: 800;
+  color: var(--text-primary, #0f172a);
+}
+
+.cl-test-history {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.cl-test-history li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  font-size: 14px;
+}
+
+.cl-test-pill {
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.cl-test-pill.is-pass { background: rgba(16, 185, 129, .16); color: #047857; }
+.cl-test-pill.is-fail { background: rgba(245, 158, 11, .18); color: #b45309; }
+
+.cl-test-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 14px;
+  padding: 10px 14px;
+  border-radius: 12px;
+  background: rgba(37, 99, 235, 0.07);
+  font-size: 14px;
+}
+
+.cl-test-timer {
+  margin-left: auto;
+  font-variant-numeric: tabular-nums;
+  font-weight: 800;
+  font-size: 16px;
+  color: var(--text-primary, #0f172a);
+}
+
+.cl-test-timer.is-low { color: #dc2626; }
+
+.cl-test-palette {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.cl-test-palette button {
+  width: 34px;
+  height: 34px;
+  border-radius: 9px;
+  border: 1px solid rgba(148, 163, 184, .4);
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.cl-test-palette button.is-answered {
+  background: rgba(37, 99, 235, .14);
+  border-color: rgba(37, 99, 235, .35);
+}
+
+.cl-test-palette button.is-current {
+  outline: 2px solid #2563eb;
+  outline-offset: 1px;
+}
+
+.cl-test-question {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  font-size: 15px;
+  line-height: 1.6;
+}
+
+.cl-test-image {
+  max-width: 100%;
+  border-radius: 10px;
+}
+
+.cl-test-options {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.cl-test-option {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  width: 100%;
+  padding: 12px 14px;
+  border: 1px solid rgba(148, 163, 184, .4);
+  border-radius: 12px;
+  background: rgba(255, 255, 255, .6);
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: border-color .15s, background .15s;
+}
+
+.cl-test-option:hover { border-color: #2563eb; }
+
+.cl-test-option b {
+  flex: none;
+  width: 26px;
+  height: 26px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: rgba(37, 99, 235, .1);
+  color: #1d4ed8;
+  font-size: 13px;
+}
+
+.cl-test-option.is-chosen {
+  border-color: #2563eb;
+  background: rgba(37, 99, 235, .1);
+}
+
+.cl-test-option.is-chosen b {
+  background: #2563eb;
+  color: #fff;
+}
+
+.cl-test-nav { justify-content: flex-end; }
+
+.cl-test-score {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  padding: 18px 20px;
+  border-radius: 16px;
+}
+
+.cl-test-score > strong {
+  font-size: 44px;
+  line-height: 1;
+  font-weight: 900;
+}
+
+.cl-test-score.is-pass { background: rgba(16, 185, 129, .12); }
+.cl-test-score.is-pass > strong { color: #059669; }
+.cl-test-score.is-fail { background: rgba(245, 158, 11, .12); }
+.cl-test-score.is-fail > strong { color: #d97706; }
+
+.cl-test-verdict {
+  margin: 0 0 2px;
+  font-size: 17px;
+  font-weight: 800;
+  color: var(--text-primary, #0f172a);
+}
+
+.cl-test-breakdown {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.cl-test-breakdown li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 160px 48px;
+  align-items: center;
+  gap: 12px;
+  font-size: 13px;
+}
+
+.cl-test-bk-bar {
+  height: 8px;
+  border-radius: 999px;
+  background: rgba(148, 163, 184, .25);
+  overflow: hidden;
+}
+
+.cl-test-bk-bar i {
+  display: block;
+  height: 100%;
+  background: #2563eb;
+  border-radius: inherit;
+}
+
+.cl-test-bk-num {
+  text-align: right;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.cl-test-review ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.cl-test-review li {
+  font-size: 14px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.cl-test-answers {
+  margin: 0;
+  padding-left: 22px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.cl-test-answers > li {
+  padding: 12px 14px;
+  border-radius: 12px;
+  border-left: 4px solid #10b981;
+  background: rgba(16, 185, 129, .06);
+}
+
+.cl-test-answers > li.is-wrong {
+  border-left-color: #f59e0b;
+  background: rgba(245, 158, 11, .07);
+}
+
+.cl-test-answers summary {
+  cursor: pointer;
+  font-weight: 700;
+  font-size: 13px;
+  margin: 6px 0;
+}
+
+/* Progress chips on chapter cards / readiness (Subject Center) */
+.cl-progress-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 700;
+  background: rgba(37, 99, 235, .1);
+  color: #1d4ed8;
+}
+
+.cl-progress-chip.is-pass { background: rgba(16, 185, 129, .16); color: #047857; }
+.cl-progress-chip.is-fail { background: rgba(245, 158, 11, .18); color: #b45309; }
+
+.cl-readiness {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.cl-readiness li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 140px auto;
+  align-items: center;
+  gap: 12px;
+  font-size: 13px;
+}
+
+.cl-readiness a { white-space: nowrap; }
+
+@media (max-width: 720px) {
+  .cl-test-facts { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .cl-test-breakdown li,
+  .cl-readiness li { grid-template-columns: minmax(0, 1fr) 90px; }
+  .cl-test-breakdown .cl-test-bk-num { grid-column: 2; }
+  .cl-readiness a { grid-column: 1 / -1; }
+}
+
+html[data-theme="dark"] .cl-test-facts > div,
+html[data-theme="dark"] .cl-test-bar { background: rgba(56, 189, 248, .08); }
+html[data-theme="dark"] .cl-test-facts strong,
+html[data-theme="dark"] .cl-test-subtitle,
+html[data-theme="dark"] .cl-test-timer,
+html[data-theme="dark"] .cl-test-verdict { color: #f8fafc; }
+html[data-theme="dark"] .cl-test-option { background: rgba(15, 23, 42, .7); border-color: rgba(148, 163, 184, .25); }
+html[data-theme="dark"] .cl-test-option:hover,
+html[data-theme="dark"] .cl-test-option.is-chosen { border-color: #38bdf8; background: rgba(56, 189, 248, .1); }
+html[data-theme="dark"] .cl-test-option b { background: rgba(56, 189, 248, .14); color: #7dd3fc; }
+html[data-theme="dark"] .cl-test-option.is-chosen b { background: #38bdf8; color: #04121f; }
+html[data-theme="dark"] .cl-test-palette button.is-answered { background: rgba(56, 189, 248, .16); border-color: rgba(56, 189, 248, .4); }
+html[data-theme="dark"] .cl-test-palette button.is-current { outline-color: #38bdf8; }
+html[data-theme="dark"] .cl-test-bk-bar i { background: #38bdf8; }
+html[data-theme="dark"] .cl-test-pill.is-pass,
+html[data-theme="dark"] .cl-progress-chip.is-pass { color: #6ee7b7; }
+html[data-theme="dark"] .cl-test-pill.is-fail,
+html[data-theme="dark"] .cl-progress-chip.is-fail { color: #fcd34d; }
+html[data-theme="dark"] .cl-progress-chip { background: rgba(56, 189, 248, .14); color: #7dd3fc; }
+
+/* ==========================================================================
    8. RESPONSIVE
    ========================================================================== */
 @media (max-width: 1280px) {

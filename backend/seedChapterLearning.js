@@ -143,7 +143,8 @@ async function main() {
       ['vocabulary', seed.demo.vocabulary],
       ['formula', seed.demo.formulas],
       ['mistake', seed.demo.mistakes],
-      ['example', seed.demo.examples]
+      ['example', seed.demo.examples],
+      ['question', seed.demo.questions || []]
     ];
     for (const [type, list] of simple) {
       for (let i = 0; i < list.length; i++) {

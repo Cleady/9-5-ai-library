@@ -19,7 +19,7 @@ const MODULES = {
   mistakes: { labelEn: 'Common Mistakes', labelVi: 'Cạm bẫy', itemTypes: ['mistake'] },
   examples: { labelEn: 'Worked Examples', labelVi: 'Bài mẫu', itemTypes: ['example'] },
   practice: { labelEn: 'Practice', labelVi: 'Bài tập', itemTypes: [] },
-  chapter_test: { labelEn: 'Chapter Test', labelVi: 'Kiểm tra chương', itemTypes: [] }
+  chapter_test: { labelEn: 'Chapter Test', labelVi: 'Kiểm tra chương', itemTypes: ['question'] }
 };
 
 const SUBJECT_MODULE_PRESETS = {
@@ -31,12 +31,31 @@ const SUBJECT_MODULE_PRESETS = {
     { type: 'mistakes', enabled: true },
     { type: 'examples', enabled: true },
     { type: 'practice', enabled: true },
-    // Chapter Test is configured by Academic team in a later phase
-    { type: 'chapter_test', enabled: false }
+    { type: 'chapter_test', enabled: true }
   ]
 };
 
-const ITEM_TYPES = ['theory', 'video', 'vocabulary', 'formula', 'mistake', 'example'];
+const ITEM_TYPES = ['theory', 'video', 'vocabulary', 'formula', 'mistake', 'example', 'question'];
+const DIFFICULTIES = ['easy', 'medium', 'hard'];
+const MAX_OPTIONS = 6;
+
+// Chapter Test defaults; stored per chapter in chapter_modules.settings_json
+const CHAPTER_TEST_DEFAULTS = { questionCount: 20, timeLimitMin: 30, passPercent: 70, useQuizBank: true };
+
+function normalizeTestSettings(raw) {
+  const p = raw && typeof raw === 'object' ? raw : {};
+  const clampInt = (v, min, max, def) => {
+    const n = parseInt(v, 10);
+    if (!Number.isFinite(n)) return def;
+    return Math.min(max, Math.max(min, n));
+  };
+  return {
+    questionCount: clampInt(p.questionCount, 5, 100, CHAPTER_TEST_DEFAULTS.questionCount),
+    timeLimitMin: clampInt(p.timeLimitMin, 0, 180, CHAPTER_TEST_DEFAULTS.timeLimitMin),
+    passPercent: clampInt(p.passPercent, 1, 100, CHAPTER_TEST_DEFAULTS.passPercent),
+    useQuizBank: p.useQuizBank === undefined ? CHAPTER_TEST_DEFAULTS.useQuizBank : Boolean(p.useQuizBank)
+  };
+}
 const MISTAKE_CATEGORIES = ['concept', 'calculation', 'reading', 'condition'];
 const LEVELS = ['basic', 'medium', 'advanced'];
 
@@ -141,6 +160,37 @@ const NORMALIZERS = {
     requireFields(out, ['title', 'problem', 'answer'], errors);
     if (steps.length === 0) errors.push('"solution_steps" needs at least one step');
     return out;
+  },
+
+  // Single-answer multiple-choice question for the Chapter Test bank. Markdown + LaTeX.
+  question(p, errors) {
+    const rawOptions = Array.isArray(p.options) ? p.options : [];
+    // Keep positions stable (correct_index points into this list): only trailing blanks are dropped.
+    const options = rawOptions.map((o) => cleanText(o, 2000));
+    while (options.length && !options[options.length - 1]) options.pop();
+    const correct = Number(p.correct_index);
+    const out = {
+      question: cleanText(p.question, 8000),
+      options,
+      correct_index: Number.isInteger(correct) ? correct : -1,
+      explanation: cleanText(p.explanation, 8000),
+      difficulty: DIFFICULTIES.includes(p.difficulty) ? p.difficulty : 'medium',
+      topic_slug: cleanText(p.topic_slug, 80)
+    };
+    requireFields(out, ['question'], errors);
+    if (options.length > MAX_OPTIONS) errors.push(`at most ${MAX_OPTIONS} options are allowed`);
+    if (options.some((o) => !o)) errors.push('options cannot be blank (remove the empty option in the middle)');
+    if (options.length < 2) errors.push('a question needs at least 2 non-empty options');
+    if (out.correct_index < 0 || out.correct_index >= options.length) {
+      errors.push('the correct answer must point to one of the options');
+    }
+    const seen = new Set();
+    for (const o of options) {
+      const k = o.toLowerCase();
+      if (seen.has(k)) { errors.push('options must be different from each other'); break; }
+      seen.add(k);
+    }
+    return out;
   }
 };
 
@@ -160,6 +210,10 @@ module.exports = {
   ITEM_TYPES,
   MISTAKE_CATEGORIES,
   LEVELS,
+  DIFFICULTIES,
+  MAX_OPTIONS,
+  CHAPTER_TEST_DEFAULTS,
+  normalizeTestSettings,
   normalizeItemPayload,
   isHttpUrl
 };

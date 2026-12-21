@@ -265,10 +265,62 @@ const examples = [
   }
 ];
 
+// Chapter Test bank (illustrative, single answer). correct_index is 0-based.
+const questions = [
+  {
+    question: r`Find \(f'(x)\) if \(f(x) = 3x^4 - 5x + 2\).`,
+    options: [r`\(12x^3 - 5\)`, r`\(12x^3 + 2\)`, r`\(3x^3 - 5\)`, r`\(4x^3 - 5\)`],
+    correct_index: 0,
+    explanation: r`Quy tắc lũy thừa: \((3x^4)' = 12x^3\), \((-5x)' = -5\), hằng số có đạo hàm 0.`,
+    difficulty: 'easy',
+    topic_slug: 'rules'
+  },
+  {
+    question: r`Which limit defines \(f'(a)\)?`,
+    options: [r`\(\lim_{h \to 0} \dfrac{f(a+h) - f(a)}{h}\)`, r`\(\lim_{h \to 0} \dfrac{f(a+h) + f(a)}{h}\)`, r`\(\lim_{h \to \infty} \dfrac{f(a+h) - f(a)}{h}\)`, r`\(\dfrac{f(a+1) - f(a)}{1}\)`],
+    correct_index: 0,
+    explanation: r`Đạo hàm tại \(a\) là giới hạn của tỉ sai phân khi \(h \to 0\).`,
+    difficulty: 'easy',
+    topic_slug: 'definition'
+  },
+  {
+    question: r`Differentiate \(y = \sin(x^2)\).`,
+    options: [r`\(\cos(x^2)\)`, r`\(2x\cos(x^2)\)`, r`\(-2x\cos(x^2)\)`, r`\(2x\sin(x^2)\)`],
+    correct_index: 1,
+    explanation: r`Hàm hợp: \(y' = \cos(x^2)\cdot (x^2)' = 2x\cos(x^2)\).`,
+    difficulty: 'medium',
+    topic_slug: 'chain-rule'
+  },
+  {
+    question: r`If \(x^2 + y^2 = 25\), find \(\dfrac{dy}{dx}\) at the point \((3, 4)\).`,
+    options: [r`\(-\dfrac{3}{4}\)`, r`\(\dfrac{3}{4}\)`, r`\(-\dfrac{4}{3}\)`, r`\(\dfrac{4}{3}\)`],
+    correct_index: 0,
+    explanation: r`Đạo hàm ẩn: \(2x + 2y\,y' = 0 \Rightarrow y' = -\dfrac{x}{y} = -\dfrac{3}{4}\).`,
+    difficulty: 'medium',
+    topic_slug: 'implicit'
+  },
+  {
+    question: r`Find the derivative of \(y = x e^x\).`,
+    options: [r`\(e^x\)`, r`\(x e^x\)`, r`\((x+1)e^x\)`, r`\((x-1)e^x\)`],
+    correct_index: 2,
+    explanation: r`Quy tắc tích: \((x)'e^x + x(e^x)' = e^x + x e^x = (x+1)e^x\).`,
+    difficulty: 'easy',
+    topic_slug: 'rules'
+  },
+  {
+    question: r`Find \(\dfrac{d}{dx}\left[\dfrac{x}{x+1}\right]\).`,
+    options: [r`\(\dfrac{1}{(x+1)^2}\)`, r`\(\dfrac{-1}{(x+1)^2}\)`, r`\(\dfrac{2x+1}{(x+1)^2}\)`, r`\(1\)`],
+    correct_index: 0,
+    explanation: r`Quy tắc thương: \(\dfrac{(x+1) - x}{(x+1)^2} = \dfrac{1}{(x+1)^2}\).`,
+    difficulty: 'medium',
+    topic_slug: 'rules'
+  }
+];
+
 module.exports = {
   subjectCode: 'MAE101',
   source: SOURCE_CLUB,
   profile,
   chapters,
-  demo: { chapterOrder: demoChapterOrder, topics, theory, vocabulary, formulas, mistakes, examples }
+  demo: { chapterOrder: demoChapterOrder, topics, theory, vocabulary, formulas, mistakes, examples, questions }
 };

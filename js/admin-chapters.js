@@ -41,8 +41,11 @@ document.addEventListener('DOMContentLoaded', function () {
     vocabulary: 'Vocabulary',
     formula: 'Formula',
     mistake: 'Mistake',
-    example: 'Worked example'
+    example: 'Worked example',
+    question: 'Test question'
   };
+
+  var OPTION_LETTERS = ['a', 'b', 'c', 'd', 'e', 'f'];
 
   var FIELDS = {
     theory: [
@@ -88,8 +91,50 @@ document.addEventListener('DOMContentLoaded', function () {
       { k: 'hint', label: 'Hint · Gợi ý', type: 'textarea', rows: 2, md: true },
       { k: 'solution_steps', label: 'Solution steps · Lời giải (one step per line)', type: 'textarea', rows: 6, req: true, steps: true },
       { k: 'answer', label: 'Final answer · Đáp án', type: 'textarea', rows: 2, req: true, md: true }
+    ],
+    // Chapter Test bank: single-answer multiple choice. Options are stored as an array + correct_index.
+    question: [
+      { k: 'question', label: 'Question · Câu hỏi (Markdown)', type: 'textarea', rows: 4, req: true, md: true },
+      { k: 'option_a', label: 'Option A', req: true, md: true, option: 0 },
+      { k: 'option_b', label: 'Option B', req: true, md: true, option: 1 },
+      { k: 'option_c', label: 'Option C', md: true, option: 2 },
+      { k: 'option_d', label: 'Option D', md: true, option: 3 },
+      { k: 'option_e', label: 'Option E', md: true, option: 4 },
+      { k: 'option_f', label: 'Option F', md: true, option: 5 },
+      { k: 'correct', label: 'Correct answer · Đáp án đúng', type: 'select', req: true, options: [['a', 'A'], ['b', 'B'], ['c', 'C'], ['d', 'D'], ['e', 'E'], ['f', 'F']] },
+      { k: 'explanation', label: 'Explanation · Lời giải (Markdown)', type: 'textarea', rows: 4, md: true },
+      { k: 'difficulty', label: 'Difficulty', type: 'select', options: [['easy', 'Easy · Dễ'], ['medium', 'Medium · Trung bình'], ['hard', 'Hard · Khó']] },
+      { k: 'topic_slug', label: 'Topic (used for “what to review”)', type: 'topic-slug' }
     ]
   };
+
+  // Item types that pick their topic through a topic_slug field instead of the generic topic select
+  var SLUG_TOPIC_TYPES = ['example', 'question'];
+
+  // Stored payload → flat form values
+  function payloadToForm(type, p) {
+    p = p || {};
+    if (type !== 'question') return p;
+    var out = { question: p.question, explanation: p.explanation, difficulty: p.difficulty || 'medium', topic_slug: p.topic_slug };
+    (p.options || []).forEach(function (o, i) { out['option_' + OPTION_LETTERS[i]] = o; });
+    out.correct = OPTION_LETTERS[Number(p.correct_index)] || 'a';
+    return out;
+  }
+
+  // Flat form values → payload expected by the API
+  function formToPayload(type, flat) {
+    if (type !== 'question') return flat;
+    var options = OPTION_LETTERS.map(function (l) { return String(flat['option_' + l] || ''); });
+    while (options.length && !options[options.length - 1].trim()) options.pop();
+    return {
+      question: flat.question,
+      options: options,
+      correct_index: OPTION_LETTERS.indexOf(flat.correct),
+      explanation: flat.explanation,
+      difficulty: flat.difficulty,
+      topic_slug: flat.topic_slug
+    };
+  }
 
   var el = {
     subjectSelect: document.getElementById('cms-subject-select'),
@@ -209,6 +254,10 @@ document.addEventListener('DOMContentLoaded', function () {
       case 'formula': return (p.group ? p.group + ' · ' : '') + p.name;
       case 'mistake': return p.title;
       case 'example': return p.title;
+      case 'question': {
+        var q = String(p.question || '').replace(/\s+/g, ' ');
+        return (q.length > 110 ? q.slice(0, 110) + '…' : q) + ' · ' + String(p.difficulty || 'medium');
+      }
       default: return '#' + item.id;
     }
   }
@@ -322,7 +371,8 @@ document.addEventListener('DOMContentLoaded', function () {
       ['details', 'Details · Thông tin'],
       ['modules', 'Modules'],
       ['topics', 'Topics · Chủ đề'],
-      ['practice', 'Practice sets']
+      ['practice', 'Practice sets'],
+      ['resources', 'Resources · Tài liệu']
     ];
     el.editor.innerHTML =
       '<div class="cms-editor-head">' +
@@ -350,6 +400,7 @@ document.addEventListener('DOMContentLoaded', function () {
     else if (state.tab === 'modules') renderModules(body);
     else if (state.tab === 'topics') renderTopics(body);
     else if (state.tab === 'practice') renderPracticeSets(body);
+    else if (state.tab === 'resources') renderResources(body);
     else renderContent(body);
   }
 
@@ -415,7 +466,9 @@ document.addEventListener('DOMContentLoaded', function () {
             return (
               '<li class="cms-module-row' + (m.enabled ? '' : ' is-off') + '">' +
                 '<label class="cms-switch"><input type="checkbox" data-mod-toggle="' + i + '"' + (m.enabled ? ' checked' : '') + '><span></span></label>' +
-                '<span class="cms-module-name"><strong>' + esc(m.labelEn) + '</strong> <small>' + esc(m.labelVi) + '</small></span>' +
+                '<span class="cms-module-name"><strong>' + esc(m.labelEn) + '</strong> <small>' + esc(m.labelVi) + '</small>' +
+                  (m.type === 'chapter_test' && m.settings ? testSettingsHtml(m.settings) : '') +
+                '</span>' +
                 '<span class="cms-move">' +
                   '<button type="button" data-mod-move="' + i + '" data-dir="-1"' + (i === 0 ? ' disabled' : '') + '>↑</button>' +
                   '<button type="button" data-mod-move="' + i + '" data-dir="1"' + (i === mods.length - 1 ? ' disabled' : '') + '>↓</button>' +
@@ -429,7 +482,13 @@ document.addEventListener('DOMContentLoaded', function () {
     draw();
     body.addEventListener('change', function (e) {
       var t = e.target.closest('[data-mod-toggle]');
-      if (t) { mods[Number(t.getAttribute('data-mod-toggle'))].enabled = t.checked; draw(); }
+      if (t) { mods[Number(t.getAttribute('data-mod-toggle'))].enabled = t.checked; draw(); return; }
+      var setting = e.target.closest('[data-test-setting]');
+      if (setting) {
+        var test = mods.find(function (m) { return m.type === 'chapter_test'; });
+        var key = setting.getAttribute('data-test-setting');
+        test.settings[key] = setting.type === 'checkbox' ? setting.checked : Number(setting.value);
+      }
     });
     body.addEventListener('click', function (e) {
       var mv = e.target.closest('[data-mod-move]');
@@ -439,10 +498,70 @@ document.addEventListener('DOMContentLoaded', function () {
         return;
       }
       if (e.target.id === 'cms-save-modules') {
-        api('PUT', '/chapters/' + state.chapterId + '/modules', { modules: mods.map(function (m) { return { type: m.type, enabled: m.enabled }; }) })
+        api('PUT', '/chapters/' + state.chapterId + '/modules', {
+          modules: mods.map(function (m) { return { type: m.type, enabled: m.enabled, settings: m.settings || undefined }; })
+        })
           .then(function () { toast('Modules saved.'); return loadChapter(state.chapterId); })
           .catch(function (err) { toast(err.message, true); });
       }
+    });
+  }
+
+  function testSettingsHtml(st) {
+    var bankQs = state.chapter.subjectQuizzes
+      .filter(function (q) { return state.chapter.quizIds.map(Number).indexOf(Number(q.quizId)) !== -1; })
+      .reduce(function (sum, q) { return sum + Number(q.questionCount || 0); }, 0);
+    var ownQs = state.chapter.items.filter(function (it) { return it.type === 'question' && it.status === 'published'; }).length;
+    return (
+      '<span class="cms-test-settings">' +
+        '<label>Questions per test<input type="number" min="5" max="100" data-test-setting="questionCount" value="' + Number(st.questionCount) + '"></label>' +
+        '<label>Time limit (min, 0 = none)<input type="number" min="0" max="180" data-test-setting="timeLimitMin" value="' + Number(st.timeLimitMin) + '"></label>' +
+        '<label>Pass mark (%)<input type="number" min="1" max="100" data-test-setting="passPercent" value="' + Number(st.passPercent) + '"></label>' +
+        '<label class="cms-inline-check"><input type="checkbox" data-test-setting="useQuizBank"' + (st.useQuizBank ? ' checked' : '') + '> Also draw from linked practice sets (' + bankQs + ' questions)</label>' +
+        '<small class="cms-muted">Ngân hàng câu hỏi của chương: ' + ownQs + ' câu đã xuất bản (tab Content → Test question)' + (st.useQuizBank ? ' + ' + bankQs + ' câu từ bộ đề' : '') + '.</small>' +
+      '</span>'
+    );
+  }
+
+  /* ------------------------------------------------------------------ resources tab */
+  var subjectResourceCache = {};
+  function renderResources(body) {
+    var d = state.chapter;
+    var code = d.subjectCode;
+    body.innerHTML = '<div class="cms-empty">Đang tải tài liệu của môn…</div>';
+    var load = subjectResourceCache[code]
+      ? Promise.resolve(subjectResourceCache[code])
+      : fetch('/api/subjects/' + encodeURIComponent(code), { headers: { Authorization: 'Bearer ' + (localStorage.getItem('token') || '') } })
+          .then(function (r) { return r.json(); })
+          .then(function (data) {
+            var list = (data.resources || []).filter(function (r) { return r.source === 'library'; });
+            subjectResourceCache[code] = list;
+            return list;
+          });
+    load.then(function (list) {
+      var selected = d.resourceIds.map(Number);
+      body.innerHTML =
+        '<p class="cms-muted">Gắn tài liệu trong thư viện của môn vào chương này. Ở tab Resources của trang môn học, người học lọc được theo chương.</p>' +
+        (list.length === 0
+          ? '<div class="cms-empty">Môn này chưa có tài liệu nào trong thư viện (Resources).</div>'
+          : '<div class="cms-quiz-list">' +
+              list.map(function (r) {
+                return '<label class="cms-quiz-row"><input type="checkbox" value="' + Number(r.id) + '"' + (selected.indexOf(Number(r.id)) !== -1 ? ' checked' : '') + '>' +
+                  '<span>' + esc(r.title) + '</span><small>' + esc(r.extension) + ' · ' + esc(r.sizeLabel || '') + '</small></label>';
+              }).join('') +
+            '</div>' +
+            '<div class="cms-actions"><button type="button" class="button-primary" id="cms-save-resources">Save resources</button></div>');
+      var btn = body.querySelector('#cms-save-resources');
+      if (btn) {
+        btn.addEventListener('click', function () {
+          var ids = Array.prototype.map.call(body.querySelectorAll('.cms-quiz-row input:checked'), function (i) { return Number(i.value); });
+          api('PUT', '/chapters/' + state.chapterId + '/resources', { resourceIds: ids })
+            .then(function () { toast('Resources saved.'); return loadChapter(state.chapterId); })
+            .catch(function (err) { toast(err.message, true); });
+        });
+      }
+    }).catch(function (err) {
+      body.innerHTML = '<div class="cms-empty">Không tải được tài liệu: ' + esc(err.message) + '</div>';
     });
   }
 
@@ -676,6 +795,19 @@ document.addEventListener('DOMContentLoaded', function () {
   function renderPreview(form, type, target) {
     var p = readPayload(form, type);
     var html = '';
+    if (type === 'question') {
+      var correct = OPTION_LETTERS.indexOf(p.correct);
+      var opts = OPTION_LETTERS.map(function (l, i) { return { letter: l.toUpperCase(), text: p['option_' + l], i: i }; })
+        .filter(function (o) { return o.text && String(o.text).trim(); });
+      html = (p.question ? '<div class="cl-md">' + R.renderMarkdown(p.question) + '</div>' : '') +
+        (opts.length ? '<ol class="cms-preview-options">' + opts.map(function (o) {
+          return '<li class="' + (o.i === correct ? 'is-correct' : '') + '"><b>' + o.letter + '.</b> <span class="cl-md">' + R.renderInline(o.text) + '</span>' + (o.i === correct ? ' ✓' : '') + '</li>';
+        }).join('') + '</ol>' : '') +
+        (p.explanation ? '<div class="cms-preview-field"><span>Explanation</span><div class="cl-md">' + R.renderMarkdown(p.explanation) + '</div></div>' : '');
+      target.innerHTML = html || '<p class="cms-muted">Xem trước sẽ hiện ở đây khi bạn nhập nội dung.</p>';
+      typeset(target);
+      return;
+    }
     FIELDS[type].forEach(function (f) {
       var v = p[f.k];
       if (!v || (Array.isArray(v) && !v.length)) return;
@@ -693,7 +825,7 @@ document.addEventListener('DOMContentLoaded', function () {
   function renderItemForm(body) {
     var item = state.editing.item;
     var type = item ? item.type : state.itemType;
-    var p = item ? item.payload : {};
+    var p = payloadToForm(type, item ? item.payload : {});
     var src = item ? item.source : { type: 'club' };
     var topics = state.chapter.topics;
 
@@ -708,7 +840,7 @@ document.addEventListener('DOMContentLoaded', function () {
       '<div class="cms-item-editor">' +
         '<form class="lesson-form cms-form" id="cms-item-form" novalidate>' +
           '<div class="cms-errors" id="cms-item-errors" hidden></div>' +
-          (type === 'example' ? '' :
+          (SLUG_TOPIC_TYPES.indexOf(type) !== -1 ? '' :
             '<label>Topic · Chủ đề<select name="topicId"><option value="">— none —</option>' + topics.map(function (t) {
               return '<option value="' + t.id + '"' + (item && item.topicId === t.id ? ' selected' : '') + '>' + esc(t.titleEn) + '</option>';
             }).join('') + '</select></label>') +
@@ -750,10 +882,10 @@ document.addEventListener('DOMContentLoaded', function () {
 
     form.addEventListener('submit', function (e) {
       e.preventDefault();
-      var payload = readPayload(form, type);
+      var payload = formToPayload(type, readPayload(form, type));
       var topicSlug = payload.topic_slug;
       var topicId = form.elements.topicId ? form.elements.topicId.value : '';
-      if (type === 'example' && topicSlug) {
+      if (SLUG_TOPIC_TYPES.indexOf(type) !== -1 && topicSlug) {
         var t = topics.find(function (x) { return x.slug === topicSlug; });
         topicId = t ? t.id : '';
       }
@@ -846,6 +978,138 @@ document.addEventListener('DOMContentLoaded', function () {
       }).catch(function (err) { toast(err.message, true); });
     });
   });
+
+  /* ------------------------------------------------------------------ CSV import */
+  var IMPORT_TYPES = [
+    ['vocabulary', 'Vocabulary · Từ vựng'],
+    ['formula', 'Formulas · Công thức (Cheat Sheet)'],
+    ['question', 'Test questions · Câu hỏi kiểm tra chương']
+  ];
+  var importState = { type: 'vocabulary', csv: '', fileName: '', report: null, skipDuplicates: true };
+
+  function downloadTemplate(type) {
+    fetch(API + '/import-template/' + type, { headers: { Authorization: 'Bearer ' + (localStorage.getItem('token') || '') } })
+      .then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.blob(); })
+      .then(function (blob) {
+        var a = document.createElement('a');
+        a.href = URL.createObjectURL(blob);
+        a.download = 'chapter-' + type + '-template.csv';
+        document.body.appendChild(a);
+        a.click();
+        setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 500);
+      })
+      .catch(function (err) { toast(err.message, true); });
+  }
+
+  function importReportHtml(rep) {
+    if (!rep) return '';
+    var s = rep.summary;
+    var head =
+      '<div class="cms-import-summary">' +
+        '<span><b>' + s.total + '</b> rows</span>' +
+        '<span class="is-ok"><b>' + s.valid + '</b> valid</span>' +
+        '<span class="' + (s.errorRows ? 'is-bad' : '') + '"><b>' + s.errorRows + '</b> with errors</span>' +
+        '<span class="' + (s.warningRows ? 'is-warn' : '') + '"><b>' + s.warningRows + '</b> warnings</span>' +
+        (s.errorRows === 0 ? '<span><b>' + s.toImport + '</b> will be imported</span>' : '') +
+      '</div>' +
+      (s.unknownColumns && s.unknownColumns.length ? '<p class="cms-muted cms-small">Ignored columns: ' + esc(s.unknownColumns.join(', ')) + '</p>' : '') +
+      (s.errorRows
+        ? '<div class="cms-errors"><strong>File chưa được nhập.</strong> Sửa các dòng báo lỗi bên dưới trong file rồi kiểm tra lại. Không có dòng nào được ghi vào hệ thống.</div>'
+        : '');
+    var rows = rep.rows.filter(function (r) { return r.errors.length || r.warnings.length; });
+    var table = rows.length
+      ? '<table class="cms-import-table"><thead><tr><th>Row</th><th>Chapter</th><th>Item</th><th>Problems</th></tr></thead><tbody>' +
+          rows.map(function (r) {
+            return '<tr class="' + (r.errors.length ? 'is-bad' : 'is-warn') + '">' +
+              '<td>' + r.line + '</td><td>' + esc(r.chapterCode || '—') + '</td><td>' + esc(r.label || '') + '</td>' +
+              '<td>' + r.errors.map(function (e) { return '<div class="cms-import-err">✕ ' + esc(e) + '</div>'; }).join('') +
+                r.warnings.map(function (w) { return '<div class="cms-import-warn">! ' + esc(w) + (r.willSkip ? ' — will be skipped' : '') + '</div>'; }).join('') +
+              '</td></tr>';
+          }).join('') +
+        '</tbody></table>'
+      : '<p class="cms-muted">Tất cả các dòng đều hợp lệ.</p>';
+    return head + table;
+  }
+
+  function renderImport() {
+    state.mode = 'import';
+    renderChapterList();
+    var st = importState;
+    var rep = st.report;
+    var canImport = rep && rep.summary.errorRows === 0 && rep.summary.toImport > 0;
+    el.editor.innerHTML =
+      '<div class="cms-form-head"><h3>Import CSV · ' + esc(state.subject.subject.code) + '</h3></div>' +
+      '<p class="cms-muted">Nhập nhiều mục cùng lúc từ file CSV (Excel → Save As → CSV UTF-8). Hệ thống kiểm tra từng dòng trước; chỉ khi cả file hợp lệ mới được nhập. Mọi mục nhập vào đều ở trạng thái <b>Nháp</b> và cần duyệt như bình thường.</p>' +
+      '<form class="lesson-form cms-form" id="cms-import-form">' +
+        '<div class="cms-grid-2">' +
+          '<label>Content type<select name="type">' + IMPORT_TYPES.map(function (t) {
+            return '<option value="' + t[0] + '"' + (st.type === t[0] ? ' selected' : '') + '>' + esc(t[1]) + '</option>';
+          }).join('') + '</select></label>' +
+          '<label>CSV file<input type="file" name="file" accept=".csv,text/csv"></label>' +
+        '</div>' +
+        '<p class="cms-small"><button type="button" class="cms-btn cms-btn--ghost" id="cms-import-template">⬇ Download template for this type</button>' +
+          ' <span class="cms-muted">Cột <code>chapter_code</code> là mã chương (vd ' + esc(((state.subject.chapters[0] || {}).code) || 'MAE101-C01') + '). Câu hỏi: <code>correct</code> là một chữ cái A–F.</span></p>' +
+        '<label>…or paste CSV here<textarea name="csv" rows="8" class="cms-mono" placeholder="chapter_code,term_en,meaning_vi,...">' + esc(st.csv) + '</textarea></label>' +
+        '<label class="cms-inline-check"><input type="checkbox" name="skipDuplicates"' + (st.skipDuplicates ? ' checked' : '') + '> Skip rows that already exist in the chapter or repeat in the file</label>' +
+        '<div class="cms-actions">' +
+          '<button type="submit" class="cms-btn cms-btn--soft">Check file</button>' +
+          '<button type="button" class="button-primary" id="cms-import-commit"' + (canImport ? '' : ' disabled') + '>Import ' + (canImport ? rep.summary.toImport + ' item(s) as draft' : '') + '</button>' +
+        '</div>' +
+      '</form>' +
+      '<div id="cms-import-report">' + importReportHtml(rep) + '</div>';
+
+    var form = el.editor.querySelector('#cms-import-form');
+    function invalidate() { st.report = null; el.editor.querySelector('#cms-import-report').innerHTML = ''; var c = el.editor.querySelector('#cms-import-commit'); c.disabled = true; c.textContent = 'Import'; }
+    form.elements.type.addEventListener('change', function () { st.type = form.elements.type.value; invalidate(); });
+    form.elements.csv.addEventListener('input', function () { st.csv = form.elements.csv.value; invalidate(); });
+    form.elements.skipDuplicates.addEventListener('change', function () { st.skipDuplicates = form.elements.skipDuplicates.checked; invalidate(); });
+    form.elements.file.addEventListener('change', function () {
+      var f = form.elements.file.files[0];
+      if (!f) return;
+      if (f.size > 2 * 1024 * 1024) { toast('File lớn hơn 2 MB, hãy chia nhỏ.', true); return; }
+      var reader = new FileReader();
+      reader.onload = function () {
+        st.csv = String(reader.result || '');
+        st.fileName = f.name;
+        form.elements.csv.value = st.csv;
+        invalidate();
+      };
+      reader.readAsText(f, 'utf-8');
+    });
+    el.editor.querySelector('#cms-import-template').addEventListener('click', function () { downloadTemplate(st.type); });
+
+    function send(commit) {
+      return api('POST', '/subjects/' + state.courseId + '/import', { type: st.type, csv: st.csv, commit: commit, skipDuplicates: st.skipDuplicates });
+    }
+    form.addEventListener('submit', function (e) {
+      e.preventDefault();
+      if (!st.csv.trim()) { toast('Chọn file hoặc dán nội dung CSV trước.', true); return; }
+      send(false).then(function (r) {
+        st.report = r;
+        renderImport();
+        var reportBox = el.editor.querySelector('#cms-import-report');
+        if (reportBox) reportBox.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      })
+        .catch(function (err) {
+          st.report = null;
+          renderImport();
+          el.editor.querySelector('#cms-import-report').innerHTML = '<div class="cms-errors"><strong>' + esc(err.message) + '</strong></div>';
+        });
+    });
+    el.editor.querySelector('#cms-import-commit').addEventListener('click', function () {
+      if (!confirm('Import ' + st.report.summary.toImport + ' item(s) as drafts?')) return;
+      send(true).then(function (r) {
+        if (!r.committed) { st.report = r; renderImport(); toast('Nothing was imported.', true); return; }
+        toast(r.committed + ' item(s) imported as drafts.');
+        st.report = null;
+        st.csv = '';
+        return loadSubject(state.courseId, true).then(renderImport);
+      }).catch(function (err) { toast(err.message, true); });
+    });
+  }
+
+  var importBtn = document.getElementById('cms-btn-import');
+  if (importBtn) importBtn.addEventListener('click', function () { if (state.subject) renderImport(); });
 
   el.subjectSelect.addEventListener('change', function () {
     loadSubject(el.subjectSelect.value).catch(function (err) { toast(err.message, true); });

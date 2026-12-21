@@ -11,7 +11,9 @@
 const fs = require('fs');
 const path = require('path');
 const db = require('../config/db');
-const { MODULES } = require('../utils/chapterItemSchema');
+const { MODULES, normalizeTestSettings } = require('../utils/chapterItemSchema');
+
+const JS_DIR = path.resolve(__dirname, '../../js');
 
 const QUIZZES_INDEX_PATH = path.resolve(__dirname, '../data/quizzes-index.json');
 const PREVIEW_STATUSES = ['draft', 'pending_review', 'approved', 'published'];
@@ -90,12 +92,65 @@ function mapItemRow(row) {
 function mapQuiz(quiz) {
   return {
     quizId: Number(quiz.id),
+    practiceSubjectId: quiz.subjectId !== undefined && quiz.subjectId !== null ? Number(quiz.subjectId) : null,
     title: quiz.title,
     order: quiz.order,
     questionCount: Number(quiz.questionCount) || 0,
     durationMin: Number(quiz.durationMin) || 0,
     difficulty: quiz.difficulty || 'Medium'
   };
+}
+
+/** Static practice-bank file for a subject (e.g. /js/practice-data-mae101.js), loaded lazily by the Chapter Test. */
+function quizBankScriptFor(courseCode) {
+  const code = String(courseCode || '').toLowerCase().replace(/[^a-z0-9]/g, '');
+  if (!code) return null;
+  const file = `practice-data-${code}.js`;
+  return fs.existsSync(path.join(JS_DIR, file)) ? `/js/${file}` : null;
+}
+
+function mapAttemptRow(r) {
+  return {
+    id: r.id,
+    chapterId: r.chapter_id,
+    total: Number(r.total_questions),
+    correct: Number(r.correct_count),
+    scorePercent: Number(r.score_percent),
+    passPercent: Number(r.pass_percent),
+    passed: Boolean(Number(r.passed)),
+    durationSec: Number(r.duration_sec),
+    breakdown: parseJsonSafe(r.breakdown_json, []),
+    createdAt: r.created_at
+  };
+}
+
+/** Per-chapter progress of one user: { [chapterId]: { modules, lastModule, lastVisitedAt, bestScore, passed, attempts } } */
+async function getUserProgressForChapters(userId, chapterIds) {
+  const out = {};
+  if (!userId || !chapterIds.length) return out;
+  const [[progressRows], [attemptRows]] = await Promise.all([
+    db.query('SELECT chapter_id, modules_json, last_module, last_visited_at FROM chapter_progress WHERE user_id = ? AND chapter_id IN (?)', [userId, chapterIds]),
+    db.query(
+      `SELECT chapter_id, COUNT(*) AS attempts, MAX(score_percent) AS best, MAX(passed) AS passed, MAX(created_at) AS last_at
+       FROM chapter_test_attempts WHERE user_id = ? AND chapter_id IN (?) GROUP BY chapter_id`,
+      [userId, chapterIds]
+    )
+  ]);
+  const ensure = (id) => (out[id] = out[id] || { modules: [], lastModule: null, lastVisitedAt: null, bestScore: null, passed: false, attempts: 0, lastTestAt: null });
+  for (const r of progressRows) {
+    const p = ensure(r.chapter_id);
+    p.modules = parseJsonSafe(r.modules_json, []);
+    p.lastModule = r.last_module || null;
+    p.lastVisitedAt = r.last_visited_at || null;
+  }
+  for (const r of attemptRows) {
+    const p = ensure(r.chapter_id);
+    p.bestScore = r.best === null ? null : Number(r.best);
+    p.passed = Boolean(Number(r.passed));
+    p.attempts = Number(r.attempts);
+    p.lastTestAt = r.last_at || null;
+  }
+  return out;
 }
 
 /**
@@ -210,7 +265,14 @@ async function getSubjectChapterLearning(courseId, user) {
     });
   });
 
-  return { enabled: true, profile, chapters, formulas, canPreview: isStaffOrHigher(user) };
+  let progress = {};
+  try {
+    progress = await getUserProgressForChapters(user && user.id, chapterIds);
+  } catch (err) {
+    console.warn('[ChapterLearning] progress unavailable:', err.message);
+  }
+
+  return { enabled: true, profile, chapters, formulas, progress, canPreview: isStaffOrHigher(user) };
 }
 
 /**
@@ -240,7 +302,7 @@ async function getChapterDetail(chapterId, user) {
       [row.course_id, statuses]
     ),
     db.query('SELECT id, slug, sort_order, title_en, title_vi FROM chapter_topics WHERE chapter_id = ? ORDER BY sort_order ASC, id ASC', [row.id]),
-    db.query('SELECT module_type, sort_order, enabled FROM chapter_modules WHERE chapter_id = ? ORDER BY sort_order ASC', [row.id]),
+    db.query('SELECT module_type, sort_order, enabled, settings_json FROM chapter_modules WHERE chapter_id = ? ORDER BY sort_order ASC', [row.id]),
     db.query(
       `SELECT id, chapter_id, topic_id, item_type, sort_order, payload, source_type, source_url, author_or_channel, license_note, status, version, updated_at
        FROM chapter_items WHERE chapter_id = ? AND status IN (?) ORDER BY sort_order ASC, id ASC`,
@@ -292,7 +354,19 @@ async function getChapterDetail(chapterId, user) {
     formulas: byType('formula'),
     mistakes: byType('mistake'),
     examples: byType('example'),
+    questions: byType('question'),
     quizzes
+  };
+
+  const testRow = moduleRows.find((m) => m.module_type === 'chapter_test');
+  const testSettings = normalizeTestSettings(parseJsonSafe(testRow && testRow.settings_json, {}));
+  const bankQuestionCount = testSettings.useQuizBank ? quizzes.reduce((sum, q) => sum + q.questionCount, 0) : 0;
+  const chapterTest = {
+    settings: testSettings,
+    questionCount: content.questions.length,
+    bankQuestionCount,
+    poolSize: content.questions.length + bankQuestionCount,
+    quizBankScript: testSettings.useQuizBank && quizzes.length ? quizBankScriptFor(row.course_code) : null
   };
 
   const countForModule = {
@@ -304,7 +378,7 @@ async function getChapterDetail(chapterId, user) {
     mistakes: content.mistakes.length,
     examples: content.examples.length,
     practice: quizzes.length,
-    chapter_test: 0
+    chapter_test: chapterTest.poolSize
   };
 
   const modules = moduleRows
@@ -331,12 +405,33 @@ async function getChapterDetail(chapterId, user) {
     topics: topicRows.map((t) => ({ id: t.id, slug: t.slug, order: t.sort_order, titleEn: t.title_en, titleVi: t.title_vi })),
     modules,
     content,
+    chapterTest,
     canPreview
   };
+}
+
+/** Same visibility rule as getChapterDetail, without loading the content. */
+async function canSeeChapter(chapterId, user) {
+  const [rows] = await db.query(
+    `SELECT sc.id, sc.course_id FROM subject_chapters sc
+     JOIN subject_learning_profiles p ON p.course_id = sc.course_id AND p.enabled = 1
+     WHERE sc.id = ? AND sc.status IN (?) LIMIT 1`,
+    [chapterId, visibleStatuses(user)]
+  );
+  return rows[0] || null;
+}
+
+async function getChapterTestSettings(chapterId) {
+  const [rows] = await db.query("SELECT settings_json FROM chapter_modules WHERE chapter_id = ? AND module_type = 'chapter_test' LIMIT 1", [chapterId]);
+  return normalizeTestSettings(parseJsonSafe(rows[0] && rows[0].settings_json, {}));
 }
 
 module.exports = {
   getSubjectChapterLearning,
   getChapterDetail,
+  getUserProgressForChapters,
+  canSeeChapter,
+  getChapterTestSettings,
+  mapAttemptRow,
   isStaffOrHigher
 };
