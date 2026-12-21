@@ -1,0 +1,117 @@
+/**
+ * css/chapter-code.css
+ * Code blocks with syntax highlighting + copy button, program output boxes and Markdown tables
+ * (js/chapter-learning-render.js → codeBlock / renderTable). Used by the chapter page and the admin CMS preview.
+ */
+/* Code blocks + syntax highlighting (R.codeBlock) */
+.cl-code {
+  border: 1px solid rgba(148, 163, 184, 0.28);
+  border-radius: 12px;
+  overflow: hidden;
+  background: #0f172a;
+  margin: 8px 0;
+}
+.cl-code-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 6px 10px 6px 14px;
+  background: #1e293b;
+  color: #94a3b8;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: .04em;
+  text-transform: uppercase;
+}
+.cl-code-copy {
+  border: 1px solid rgba(148, 163, 184, 0.35);
+  background: transparent;
+  color: #cbd5e1;
+  border-radius: 8px;
+  padding: 3px 10px;
+  font-size: 11px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.cl-code-copy:hover { background: rgba(148, 163, 184, 0.18); color: #fff; }
+.cl-code-copy.is-copied { border-color: #22c55e; color: #86efac; }
+.cl-code pre {
+  margin: 0;
+  padding: 12px 14px;
+  overflow-x: auto;
+  background: transparent;
+}
+.cl-code-body {
+  display: block;
+  font-family: "JetBrains Mono", "Fira Code", Consolas, "Courier New", monospace;
+  font-size: 13px;
+  line-height: 1.6;
+  color: #e2e8f0;
+  white-space: pre;
+  font-variant-ligatures: none;
+  background: none !important;
+  padding: 0 !important;
+}
+.cl-code-line { display: block; }
+.cl-code-ln {
+  display: inline-block;
+  width: 2.2em;
+  margin-right: 12px;
+  text-align: right;
+  color: #475569;
+  user-select: none;
+}
+.cl-code--bug { border-color: rgba(239, 68, 68, 0.55); }
+.cl-code--bug .cl-code-head { background: #450a0a; color: #fca5a5; }
+.cl-code--fix { border-color: rgba(34, 197, 94, 0.55); }
+.cl-code--fix .cl-code-head { background: #052e16; color: #86efac; }
+.cl-tok-com { color: #64748b; font-style: italic; }
+.cl-tok-str { color: #a5d6a7; }
+.cl-tok-num { color: #f9a8d4; }
+.cl-tok-kw { color: #93c5fd; font-weight: 700; }
+.cl-tok-bi { color: #fcd34d; }
+.cl-tok-fn { color: #c4b5fd; }
+
+.cl-output {
+  margin: 8px 0;
+  padding: 10px 14px;
+  border-radius: 10px;
+  background: #f1f5f9;
+  border: 1px solid rgba(148, 163, 184, 0.3);
+  font-family: "JetBrains Mono", Consolas, monospace;
+  font-size: 13px;
+  line-height: 1.55;
+  white-space: pre-wrap;
+  font-variant-ligatures: none;
+  color: #0f172a;
+}
+.cl-output--error { background: #fef2f2; border-color: #fecaca; color: #b91c1c; }
+
+/* Markdown / trace / test tables */
+.cl-table-wrap { overflow-x: auto; margin: 8px 0; }
+.cl-md-table {
+  border-collapse: collapse;
+  min-width: 60%;
+  font-size: 13px;
+}
+.cl-md-table th,
+.cl-md-table td {
+  border: 1px solid rgba(148, 163, 184, 0.35);
+  padding: 6px 10px;
+  text-align: left;
+  vertical-align: top;
+}
+.cl-md-table th { background: rgba(59, 130, 246, 0.08); font-weight: 800; color: var(--text-primary, #0f172a); }
+.cl-md-table tbody tr:nth-child(even) td { background: rgba(148, 163, 184, 0.07); }
+.cl-md-table code { font-size: 12px; }
+.cl-trace td:first-child, .cl-tests td:first-child { color: var(--text-muted, #64748b); }
+
+
+/* Dark mode */
+html[data-theme="dark"] .cl-md-table th { background: rgba(59, 130, 246, 0.18); }
+html[data-theme="dark"] .cl-md-table td { color: #e2e8f0; border-color: rgba(148, 163, 184, 0.25); }
+html[data-theme="dark"] .cl-md-table th { border-color: rgba(148, 163, 184, 0.25); }
+html[data-theme="dark"] .cl-output { background: rgba(2, 6, 23, 0.7); color: #e2e8f0; border-color: rgba(148, 163, 184, 0.2); }
+html[data-theme="dark"] .cl-output--error { background: rgba(127, 29, 29, 0.35); color: #fecaca; border-color: rgba(248, 113, 113, 0.35); }
+html[data-theme="dark"] .cl-answer .cl-output { background: rgba(2, 6, 23, 0.5); }

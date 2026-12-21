@@ -1634,6 +1634,215 @@ html[data-theme="dark"] .cl-progress-chip.is-fail { color: #fcd34d; }
 html[data-theme="dark"] .cl-progress-chip { background: rgba(56, 189, 248, .14); color: #7dd3fc; }
 
 /* ==========================================================================
+   7c. PHASE 5 — CSI106 / PFP191 modules (code, tables, visuals, converter)
+   ========================================================================== */
+/* Code blocks, output boxes and tables live in css/chapter-code.css (shared with the admin CMS preview) */
+
+/* Quick Reference + Syntax cards */
+.cl-ref-grid,
+.cl-syntax-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+  gap: 12px;
+}
+.cl-ref-card,
+.cl-syntax-card {
+  background: rgba(255, 255, 255, 0.85);
+  border: 1px solid rgba(148, 163, 184, 0.25);
+  border-radius: 14px;
+  padding: 14px 16px;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.cl-ref-card h4,
+.cl-syntax-card h4 {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 800;
+  color: var(--text-primary, #0f172a);
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+
+/* Visual learning + stepper */
+.cl-visual {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 16px 18px;
+  margin-bottom: 14px;
+  border-radius: 16px;
+  border: 1px solid rgba(148, 163, 184, 0.25);
+  background: rgba(255, 255, 255, 0.85);
+}
+.cl-visual-figure { margin: 0; text-align: center; }
+.cl-visual-figure img {
+  max-width: 100%;
+  max-height: 420px;
+  border-radius: 12px;
+  border: 1px solid rgba(148, 163, 184, 0.25);
+  background: #fff;
+}
+.cl-stepper {
+  border-radius: 14px;
+  border: 1px solid rgba(59, 130, 246, 0.3);
+  background: rgba(59, 130, 246, 0.05);
+  padding: 12px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.cl-stepper-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  font-size: 13px;
+  color: #1d4ed8;
+}
+.cl-stepper-dots { display: flex; gap: 6px; flex-wrap: wrap; }
+.cl-stepper-dots button {
+  width: 12px;
+  height: 12px;
+  padding: 0;
+  border-radius: 999px;
+  border: 2px solid #93c5fd;
+  background: transparent;
+  cursor: pointer;
+}
+.cl-stepper-dots button.is-done { background: #93c5fd; }
+.cl-stepper-dots button.is-current { background: #2563eb; border-color: #2563eb; transform: scale(1.15); }
+.cl-stepper-body { min-height: 64px; }
+.cl-stepper .cl-actions button[disabled] { opacity: .45; cursor: not-allowed; }
+
+/* Predict output */
+.cl-predict-label {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--text-primary, #0f172a);
+}
+.cl-predict-label textarea {
+  font-family: "JetBrains Mono", Consolas, monospace;
+  font-size: 13px;
+  padding: 8px 10px;
+  border-radius: 10px;
+  border: 1px solid rgba(148, 163, 184, 0.45);
+  background: #fff;
+  color: #0f172a;
+  resize: vertical;
+}
+.cl-predict-feedback { margin: 0; min-height: 1em; font-size: 13px; font-weight: 700; }
+.cl-predict-feedback.is-right { color: #15803d; }
+.cl-predict-feedback.is-wrong { color: #b91c1c; }
+.cl-answer .cl-output { background: rgba(255, 255, 255, 0.7); flex: 1 1 auto; min-width: 0; }
+
+/* Debugging categories */
+.cl-kind-badge--syntax { background: #fee2e2; color: #b91c1c; }
+.cl-kind-badge--runtime { background: #ffedd5; color: #c2410c; }
+.cl-kind-badge--logic { background: #ede9fe; color: #6d28d9; }
+
+/* Number converter */
+.cl-converter { display: flex; flex-direction: column; gap: 14px; }
+.cl-conv-form {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 10px;
+  padding: 14px;
+  border-radius: 14px;
+  border: 1px solid rgba(148, 163, 184, 0.28);
+  background: rgba(255, 255, 255, 0.85);
+}
+.cl-conv-form label {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--text-muted, #64748b);
+}
+.cl-conv-form input,
+.cl-conv-form select {
+  height: 38px;
+  padding: 0 10px;
+  border-radius: 10px;
+  border: 1px solid rgba(148, 163, 184, 0.45);
+  background: #fff;
+  color: #0f172a;
+  font-size: 14px;
+}
+.cl-conv-form input { width: 220px; font-family: "JetBrains Mono", Consolas, monospace; }
+.cl-conv-swap { height: 38px; min-width: 42px; }
+.cl-conv-result {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+  padding: 12px 16px;
+  border-radius: 14px;
+  background: linear-gradient(135deg, rgba(37, 99, 235, 0.1) 0%, rgba(14, 165, 233, 0.08) 100%);
+  border: 1px solid rgba(59, 130, 246, 0.3);
+}
+.cl-conv-result strong {
+  font-family: "JetBrains Mono", Consolas, monospace;
+  font-size: 24px;
+  color: #1d4ed8;
+  word-break: break-all;
+}
+.cl-conv-result sub { font-size: 12px; color: var(--text-muted, #64748b); margin-left: 2px; }
+.cl-conv-error { margin: 0; color: #b91c1c; font-weight: 700; font-size: 13px; }
+.cl-conv-steps { display: flex; flex-direction: column; gap: 10px; }
+.cl-conv-step {
+  padding: 12px 16px;
+  border-radius: 14px;
+  border: 1px solid rgba(148, 163, 184, 0.25);
+  background: rgba(255, 255, 255, 0.85);
+}
+.cl-conv-step h4 { margin: 0 0 6px; font-size: 14px; font-weight: 800; color: var(--text-primary, #0f172a); }
+.cl-conv-line { margin: 4px 0; font-size: 13px; line-height: 1.6; overflow-x: auto; }
+
+/* Dark mode for Phase 5 */
+html[data-theme="dark"] .cl-ref-card,
+html[data-theme="dark"] .cl-syntax-card,
+html[data-theme="dark"] .cl-visual,
+html[data-theme="dark"] .cl-conv-form,
+html[data-theme="dark"] .cl-conv-step {
+  background: rgba(15, 23, 42, 0.82);
+  border-color: rgba(148, 163, 184, 0.18);
+  color: #e2e8f0;
+}
+html[data-theme="dark"] .cl-ref-card h4,
+html[data-theme="dark"] .cl-syntax-card h4,
+html[data-theme="dark"] .cl-conv-step h4,
+html[data-theme="dark"] .cl-predict-label,
+html[data-theme="dark"] .cl-md-table th { color: #f1f5f9; }
+html[data-theme="dark"] .cl-stepper { background: rgba(30, 64, 175, 0.18); border-color: rgba(96, 165, 250, 0.3); }
+html[data-theme="dark"] .cl-stepper-head { color: #93c5fd; }
+html[data-theme="dark"] .cl-predict-label textarea,
+html[data-theme="dark"] .cl-conv-form input,
+html[data-theme="dark"] .cl-conv-form select { background: rgba(2, 6, 23, 0.6); color: #f1f5f9; border-color: rgba(148, 163, 184, 0.3); }
+html[data-theme="dark"] .cl-conv-result { background: rgba(30, 64, 175, 0.25); border-color: rgba(96, 165, 250, 0.35); }
+html[data-theme="dark"] .cl-conv-result strong { color: #93c5fd; }
+html[data-theme="dark"] .cl-predict-feedback.is-right { color: #86efac; }
+html[data-theme="dark"] .cl-predict-feedback.is-wrong,
+html[data-theme="dark"] .cl-conv-error { color: #fca5a5; }
+html[data-theme="dark"] .cl-kind-badge--syntax { background: rgba(127, 29, 29, 0.45); color: #fca5a5; }
+html[data-theme="dark"] .cl-kind-badge--runtime { background: rgba(124, 45, 18, 0.45); color: #fdba74; }
+html[data-theme="dark"] .cl-kind-badge--logic { background: rgba(76, 29, 149, 0.45); color: #c4b5fd; }
+
+@media (max-width: 768px) {
+  .cl-ref-grid, .cl-syntax-grid { grid-template-columns: 1fr; }
+  .cl-conv-form input { width: 100%; }
+  .cl-conv-form label { flex: 1 1 120px; }
+}
+
+/* ==========================================================================
    8. RESPONSIVE
    ========================================================================== */
 @media (max-width: 1280px) {
@@ -1745,6 +1954,24 @@ html[data-theme="dark"] .cl-progress-chip { background: rgba(56, 189, 248, .14);
 
   html.cl-printing .cl-formula-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  html.cl-printing .cl-ref-grid,
+  html.cl-printing .cl-syntax-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  html.cl-printing .cl-ref-card,
+  html.cl-printing .cl-syntax-card,
+  html.cl-printing .cl-ref-card h4,
+  html.cl-printing .cl-syntax-card h4 {
+    color: #000000 !important;
+    background: #ffffff !important;
+    break-inside: avoid;
+  }
+
+  html.cl-printing .cl-code-copy {
+    display: none !important;
   }
 
   html.cl-printing .cl-formula-card,

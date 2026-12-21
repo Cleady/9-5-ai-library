@@ -24,8 +24,17 @@
     mistakes: '<path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"></path><line x1="12" y1="9" x2="12" y2="13"></line><line x1="12" y1="17" x2="12.01" y2="17"></line>',
     examples: '<path d="M12 20h9"></path><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"></path>',
     practice: '<path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path><polyline points="22 4 12 14.01 9 11.01"></polyline>',
-    chapter_test: '<circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 16 14"></polyline>'
+    chapter_test: '<circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 16 14"></polyline>',
+    visual: '<rect x="3" y="3" width="18" height="18" rx="2"></rect><circle cx="8.5" cy="8.5" r="1.5"></circle><polyline points="21 15 16 10 5 21"></polyline>',
+    converter: '<polyline points="17 1 21 5 17 9"></polyline><path d="M3 11V9a4 4 0 0 1 4-4h14"></path><polyline points="7 23 3 19 7 15"></polyline><path d="M21 13v2a4 4 0 0 1-4 4H3"></path>',
+    syntax: '<polyline points="16 18 22 12 16 6"></polyline><polyline points="8 6 2 12 8 18"></polyline>',
+    code_examples: '<rect x="2" y="4" width="20" height="16" rx="2"></rect><polyline points="7 10 10 13 7 16"></polyline><line x1="12" y1="16" x2="17" y2="16"></line>',
+    debugging: '<path d="M8 2l1.88 1.88"></path><path d="M14.12 3.88L16 2"></path><path d="M9 7.13v-1a3 3 0 1 1 6 0v1"></path><path d="M12 20c-3.3 0-6-2.7-6-6v-3a4 4 0 0 1 4-4h4a4 4 0 0 1 4 4v3c0 3.3-2.7 6-6 6z"></path><path d="M12 20v-9"></path>',
+    predict_output: '<path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path><circle cx="12" cy="12" r="3"></circle>',
+    challenges: '<path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"></path><path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"></path><path d="M4 22h16"></path><path d="M18 2H6v7a6 6 0 0 0 12 0V2z"></path>'
   };
+
+  var DEBUG_LABELS = { syntax: 'Syntax error', runtime: 'Runtime error', logic: 'Logic error' };
 
   var MISTAKE_LABELS = {
     concept: 'Concept · Khái niệm',
@@ -45,7 +54,9 @@
     module: (params.get('m') || '').trim(),
     vocabQuery: '',
     vocabTopic: 'all',
-    mistakeFilter: 'all'
+    mistakeFilter: 'all',
+    debugFilter: 'all',
+    visualStep: {}
   };
 
   var el = {
@@ -271,6 +282,8 @@
 
   function renderFormulas(content, moduleType) {
     var items = content.formulas;
+    var refs = moduleType === 'quick_reference' ? (content.references || []) : [];
+    if (refs.length) return renderReferences(refs, items, moduleType);
     if (items.length === 0) return { html: emptyState('No formulas yet', 'Bảng tổng hợp nhanh của chương đang được biên soạn.'), toc: [] };
     var groups = [];
     var byName = {};
@@ -382,6 +395,275 @@
     return { html: html, toc: toc };
   }
 
+  /* ------------------------------------------------------------------ Phase 5: CSI106 modules */
+  function formulaCardHtml(f) {
+    var d = f.data;
+    return (
+      '<article class="cl-formula-card">' +
+        '<h4>' + esc(d.name) + R.statusBadge(f.status) + '</h4>' +
+        '<div class="cl-formula-math">' + esc('\\[' + d.latex + '\\]') + '</div>' +
+        (d.conditions ? '<div class="cl-formula-row"><span>Conditions</span><div class="cl-md">' + md(d.conditions) + '</div></div>' : '') +
+        (d.example ? '<div class="cl-formula-row"><span>Example</span><div class="cl-md">' + md(d.example) + '</div></div>' : '') +
+      '</article>'
+    );
+  }
+
+  // Quick Reference: tables / short lists (reference items) + any formulas, printable like the cheat sheet
+  function renderReferences(refs, formulas, moduleType) {
+    var groups = [];
+    var byName = {};
+    refs.concat(formulas).forEach(function (it) {
+      var g = it.data.group || 'General';
+      if (!byName[g]) { byName[g] = { name: g, items: [] }; groups.push(byName[g]); }
+      byName[g].items.push(it);
+    });
+    var toc = [];
+    var html =
+      '<div class="cl-toolbar cl-no-print">' +
+        '<p class="cl-muted">Bảng tra cứu nhanh của chương: in ra hoặc lưu PDF để mang theo khi ôn.</p>' +
+        '<button type="button" class="sub-btn-primary" id="cl-print-cheatsheet">⬇ Download PDF</button>' +
+      '</div>' +
+      '<h2 class="cl-print-title">' + esc(state.data.subject.code) + ' · Chapter ' + state.data.chapter.order + ' · ' + esc(state.data.chapter.titleEn) + ' – Quick Reference</h2>' +
+      groups.map(function (g) {
+        var gid = slug('ref', g.name);
+        toc.push({ id: gid, label: esc(g.name), level: 1 });
+        return (
+          '<section class="cl-topic" id="' + esc(gid) + '">' +
+            '<h2 class="cl-topic-title">' + esc(g.name) + '</h2>' +
+            '<div class="cl-ref-grid">' +
+              g.items.map(function (it) {
+                if (it.type === 'formula') return formulaCardHtml(it);
+                return '<article class="cl-ref-card"><h4>' + esc(it.data.title) + R.statusBadge(it.status) + '</h4><div class="cl-md">' + md(it.data.body_md) + '</div></article>';
+              }).join('') +
+            '</div>' +
+          '</section>'
+        );
+      }).join('') + sourceLine(refs[0]);
+    return { html: html, toc: toc };
+  }
+
+  function renderVisuals(content) {
+    var items = content.visuals || [];
+    if (items.length === 0) return { html: emptyState('No visual lessons yet', 'Hình minh họa và mô phỏng từng bước của chương đang được biên soạn.'), toc: [] };
+    var toc = [];
+    var html = items.map(function (it) {
+      var d = it.data;
+      var id = 'visual-' + it.id;
+      toc.push({ id: id, label: esc(d.title), level: 1 });
+      var steps = d.steps || [];
+      var cur = Math.min(state.visualStep[it.id] || 0, Math.max(0, steps.length - 1));
+      return (
+        '<article class="cl-visual" id="' + id + '">' +
+          '<header class="cl-block-head"><h3 class="cl-block-title">' + esc(d.title) + '</h3>' + R.statusBadge(it.status) + '</header>' +
+          (d.image_url ? '<figure class="cl-visual-figure"><img src="' + esc(d.image_url) + '" alt="' + esc(d.alt || '') + '" loading="lazy"></figure>' : '') +
+          (d.body_md ? '<div class="cl-md">' + md(d.body_md) + '</div>' : '') +
+          (steps.length
+            ? '<div class="cl-stepper" data-stepper="' + it.id + '">' +
+                '<div class="cl-stepper-head"><strong>Step ' + (cur + 1) + ' / ' + steps.length + '</strong>' +
+                  '<span class="cl-stepper-dots">' + steps.map(function (_, i) {
+                    return '<button type="button" class="' + (i === cur ? 'is-current' : (i < cur ? 'is-done' : '')) + '" data-step-go="' + i + '" aria-label="Step ' + (i + 1) + '"></button>';
+                  }).join('') + '</span></div>' +
+                '<div class="cl-stepper-body cl-md">' + md(steps[cur]) + '</div>' +
+                '<div class="cl-actions">' +
+                  '<button type="button" class="sub-btn-soft" data-step-go="' + (cur - 1) + '"' + (cur === 0 ? ' disabled' : '') + '>← Previous</button>' +
+                  '<button type="button" class="sub-btn-primary" data-step-go="' + (cur + 1) + '"' + (cur === steps.length - 1 ? ' disabled' : '') + '>Next step →</button>' +
+                '</div>' +
+              '</div>'
+            : '') +
+        '</article>'
+      );
+    }).join('') + sourceLine(items[0]);
+    return { html: html, toc: toc };
+  }
+
+  function renderConverter() {
+    if (!window.Lib95.numberConverter) return { html: emptyState('Converter unavailable', 'Không tải được công cụ đổi hệ cơ số.'), toc: [] };
+    return {
+      html:
+        '<p class="cl-muted">Nhập một số, chọn hệ nguồn và hệ đích. Công cụ hiện từng bước: khai triển theo vị trí, chia liên tiếp, nhóm bit, và bù 2 cho số âm.</p>' +
+        '<div id="cl-converter-root" class="cl-converter"></div>',
+      toc: [],
+      after: function () {
+        window.Lib95.numberConverter.mount(document.getElementById('cl-converter-root'));
+        R.typeset(el.body);
+      }
+    };
+  }
+
+  /* ------------------------------------------------------------------ Phase 5: PFP191 modules */
+  function code(src, opts) { return R.codeBlock(src, opts); }
+
+  function toggleBtn(targetId, show, hide, primary) {
+    return '<button type="button" class="' + (primary ? 'sub-btn-primary' : 'sub-btn-soft') + '" data-toggle="' + targetId + '" data-label-show="' + esc(show) + '" data-label-hide="' + esc(hide) + '" aria-expanded="false">' + esc(show) + '</button>';
+  }
+
+  function renderSyntax(content) {
+    var items = content.syntax || [];
+    if (items.length === 0) return { html: emptyState('No syntax notes yet', 'Bảng cú pháp của chương đang được biên soạn.'), toc: [] };
+    var groups = [];
+    var byName = {};
+    items.forEach(function (it) {
+      var g = it.data.group || 'General';
+      if (!byName[g]) { byName[g] = { name: g, items: [] }; groups.push(byName[g]); }
+      byName[g].items.push(it);
+    });
+    var toc = [];
+    var html =
+      '<div class="cl-toolbar cl-no-print"><p class="cl-muted">Cú pháp hay dùng trong chương. Bấm Copy để chép code vào editor của bạn.</p>' +
+      '<button type="button" class="sub-btn-primary" id="cl-print-cheatsheet">⬇ Download PDF</button></div>' +
+      '<h2 class="cl-print-title">' + esc(state.data.subject.code) + ' · Chapter ' + state.data.chapter.order + ' · ' + esc(state.data.chapter.titleEn) + ' – Syntax Reference</h2>' +
+      groups.map(function (g) {
+        var gid = slug('syntax', g.name);
+        toc.push({ id: gid, label: esc(g.name), level: 1 });
+        return '<section class="cl-topic" id="' + esc(gid) + '"><h2 class="cl-topic-title">' + esc(g.name) + '</h2><div class="cl-syntax-grid">' +
+          g.items.map(function (it) {
+            var d = it.data;
+            return '<article class="cl-syntax-card"><h4>' + esc(d.title) + R.statusBadge(it.status) + '</h4>' +
+              code(d.code, { lang: d.language }) +
+              (d.explanation_md ? '<div class="cl-md">' + md(d.explanation_md) + '</div>' : '') +
+              (d.notes ? '<p class="cl-small cl-muted">⚠ ' + R.renderInline(d.notes) + '</p>' : '') +
+            '</article>';
+          }).join('') + '</div></section>';
+      }).join('') + sourceLine(items[0]);
+    return { html: html, toc: toc };
+  }
+
+  function renderCodeExamples(content) {
+    var items = content.codeExamples || [];
+    if (items.length === 0) return { html: emptyState('No code examples yet', 'Ví dụ code có giải thích của chương đang được biên soạn.'), toc: [] };
+    var toc = [];
+    var html = items.map(function (it, i) {
+      var d = it.data;
+      var id = 'code-' + it.id;
+      toc.push({ id: id, label: 'Example ' + (i + 1) + ': ' + esc(d.title), level: 1 });
+      return (
+        '<article class="cl-example" id="' + id + '">' +
+          '<header class="cl-block-head"><span class="cl-kind-badge">Example ' + (i + 1) + '</span><h3 class="cl-block-title">' + esc(d.title) + '</h3>' +
+          '<span class="cl-level cl-level--' + esc(d.level) + '">' + esc(LEVEL_LABELS[d.level] || d.level) + '</span>' + R.statusBadge(it.status) + '</header>' +
+          (d.problem_md ? '<div class="cl-md">' + md(d.problem_md) + '</div>' : '') +
+          code(d.code, { lineNumbers: true }) +
+          '<div class="cl-actions">' +
+            (d.output ? toggleBtn('out-' + it.id, '▶ Show output', 'Hide output', true) : '') +
+            (d.explanation_md ? toggleBtn('exp-' + it.id, 'Explain the code', 'Hide explanation') : '') +
+          '</div>' +
+          (d.output ? '<div class="cl-reveal" id="out-' + it.id + '" hidden><pre class="cl-output">' + esc(d.output) + '</pre></div>' : '') +
+          (d.explanation_md ? '<div class="cl-reveal cl-md" id="exp-' + it.id + '" hidden>' + md(d.explanation_md) + '</div>' : '') +
+        '</article>'
+      );
+    }).join('') + sourceLine(items[0]);
+    return { html: html, toc: toc };
+  }
+
+  function renderDebugging(content) {
+    var all = content.debugging || [];
+    if (all.length === 0) return { html: emptyState('No debugging exercises yet', 'Bài tập tìm và sửa lỗi của chương đang được biên soạn.'), toc: [] };
+    var cats = Object.keys(DEBUG_LABELS).filter(function (c) { return all.some(function (m) { return m.data.category === c; }); });
+    var list = state.debugFilter === 'all' ? all : all.filter(function (m) { return m.data.category === state.debugFilter; });
+    var toc = [];
+    var chips =
+      '<div class="cl-chips" role="group" aria-label="Filter by error type">' +
+        '<button type="button" class="cl-chip' + (state.debugFilter === 'all' ? ' is-active' : '') + '" data-debug-filter="all">All (' + all.length + ')</button>' +
+        cats.map(function (c) {
+          var n = all.filter(function (m) { return m.data.category === c; }).length;
+          return '<button type="button" class="cl-chip' + (state.debugFilter === c ? ' is-active' : '') + '" data-debug-filter="' + c + '">' + esc(DEBUG_LABELS[c]) + ' (' + n + ')</button>';
+        }).join('') +
+      '</div>';
+    var html = chips + '<p class="cl-muted">Đọc code, tìm lỗi trước khi mở đáp án.</p>' + list.map(function (it) {
+      var d = it.data;
+      var id = 'debug-' + it.id;
+      toc.push({ id: id, label: esc(d.title), level: 1 });
+      return (
+        '<article class="cl-example cl-debug" id="' + id + '">' +
+          '<header class="cl-block-head"><span class="cl-kind-badge cl-kind-badge--' + esc(d.category) + '">' + esc(DEBUG_LABELS[d.category] || d.category) + '</span>' +
+          '<h3 class="cl-block-title">' + esc(d.title) + '</h3>' + R.statusBadge(it.status) + '</header>' +
+          code(d.buggy_code, { lineNumbers: true, title: 'Buggy code', className: 'cl-code--bug' }) +
+          (d.error_message ? '<pre class="cl-output cl-output--error">' + esc(d.error_message) + '</pre>' : '') +
+          '<div class="cl-actions">' + toggleBtn('fix-' + it.id, 'Show the fix', 'Hide the fix', true) + '</div>' +
+          '<div class="cl-reveal" id="fix-' + it.id + '" hidden>' +
+            code(d.fixed_code, { lineNumbers: true, title: 'Fixed code', className: 'cl-code--fix' }) +
+            '<div class="cl-md">' + md(d.explanation_md) + '</div>' +
+          '</div>' +
+        '</article>'
+      );
+    }).join('') + sourceLine(all[0]);
+    return { html: html, toc: toc };
+  }
+
+  function normalizeOutput(s) {
+    return String(s || '').replace(/\r\n/g, '\n').split('\n').map(function (l) { return l.replace(/\s+$/, ''); }).join('\n').trim();
+  }
+
+  function traceTable(text) {
+    var lines = String(text || '').split('\n').map(function (l) { return l.trim(); }).filter(Boolean);
+    if (lines.length < 2) return '';
+    var rows = lines.filter(function (l) { return !/^\|?\s*:?-{2,}/.test(l); }).map(function (l) {
+      return l.replace(/^\|/, '').replace(/\|$/, '').split('|').map(function (c) { return c.trim(); });
+    });
+    return '<div class="cl-table-wrap"><table class="cl-md-table cl-trace"><thead><tr>' + rows[0].map(function (c) { return '<th>' + esc(c) + '</th>'; }).join('') + '</tr></thead><tbody>' +
+      rows.slice(1).map(function (r) { return '<tr>' + r.map(function (c) { return '<td><code>' + esc(c) + '</code></td>'; }).join('') + '</tr>'; }).join('') +
+      '</tbody></table></div>';
+  }
+
+  function renderPredict(content) {
+    var items = content.predictions || [];
+    if (items.length === 0) return { html: emptyState('No predict-the-output exercises yet', 'Bài đoán kết quả chương trình đang được biên soạn.'), toc: [] };
+    var toc = [];
+    var html = '<p class="cl-muted">Đọc code, tự viết ra kết quả sẽ in ra màn hình, rồi bấm Check. Bảng trace cho thấy giá trị các biến qua từng bước.</p>' +
+      items.map(function (it, i) {
+        var d = it.data;
+        var id = 'predict-' + it.id;
+        toc.push({ id: id, label: 'Exercise ' + (i + 1) + ': ' + esc(d.title), level: 1 });
+        return (
+          '<article class="cl-example cl-predict" id="' + id + '" data-predict="' + it.id + '">' +
+            '<header class="cl-block-head"><span class="cl-kind-badge">Exercise ' + (i + 1) + '</span><h3 class="cl-block-title">' + esc(d.title) + '</h3>' + R.statusBadge(it.status) + '</header>' +
+            code(d.code, { lineNumbers: true }) +
+            '<label class="cl-predict-label">Your answer · Kết quả bạn đoán<textarea rows="3" spellcheck="false" data-predict-input="' + it.id + '" placeholder="Viết chính xác những gì chương trình in ra…"></textarea></label>' +
+            '<div class="cl-actions"><button type="button" class="sub-btn-primary" data-predict-check="' + it.id + '">Check</button>' +
+              toggleBtn('ans-' + it.id, 'Show answer & trace', 'Hide answer') + '</div>' +
+            '<p class="cl-predict-feedback" data-predict-feedback="' + it.id + '" aria-live="polite"></p>' +
+            '<div class="cl-reveal" id="ans-' + it.id + '" hidden>' +
+              '<div class="cl-answer"><span>Output</span><pre class="cl-output">' + esc(d.answer) + '</pre></div>' +
+              (d.trace ? '<h4 class="cl-test-subtitle">Trace table</h4>' + traceTable(d.trace) : '') +
+              (d.explanation_md ? '<div class="cl-md">' + md(d.explanation_md) + '</div>' : '') +
+            '</div>' +
+          '</article>'
+        );
+      }).join('') + sourceLine(items[0]);
+    return { html: html, toc: toc };
+  }
+
+  function renderChallenges(content) {
+    var items = content.challenges || [];
+    if (items.length === 0) return { html: emptyState('No coding challenges yet', 'Thử thách lập trình của chương đang được biên soạn.'), toc: [] };
+    var toc = [];
+    var html = '<p class="cl-muted">Viết code trong editor của bạn (VS Code, Thonny…) và tự kiểm tra với các test case. Code Playground chạy code ngay trên web sẽ được bổ sung sau.</p>' +
+      items.map(function (it, i) {
+        var d = it.data;
+        var id = 'challenge-' + it.id;
+        toc.push({ id: id, label: 'Challenge ' + (i + 1) + ': ' + esc(d.title), level: 1 });
+        return (
+          '<article class="cl-example cl-challenge" id="' + id + '">' +
+            '<header class="cl-block-head"><span class="cl-kind-badge">Challenge ' + (i + 1) + '</span><h3 class="cl-block-title">' + esc(d.title) + '</h3>' +
+            '<span class="cl-level cl-level--' + esc(d.level) + '">' + esc(LEVEL_LABELS[d.level] || d.level) + '</span>' + R.statusBadge(it.status) + '</header>' +
+            '<div class="cl-md">' + md(d.prompt_md) + '</div>' +
+            (d.function_name ? '<p class="cl-small">Function: <code>' + esc(d.function_name) + '</code></p>' : '') +
+            (d.starter_code ? code(d.starter_code, { title: 'Starter code' }) : '') +
+            '<h4 class="cl-test-subtitle">Test cases</h4>' +
+            '<div class="cl-table-wrap"><table class="cl-md-table cl-tests"><thead><tr><th>#</th><th>Input</th><th>Expected</th></tr></thead><tbody>' +
+              d.tests.map(function (t, k) { return '<tr><td>' + (k + 1) + '</td><td><code>' + esc(t.input) + '</code></td><td><code>' + esc(t.expected) + '</code></td></tr>'; }).join('') +
+            '</tbody></table></div>' +
+            '<div class="cl-actions">' +
+              (d.hints || []).map(function (h, k) { return toggleBtn('hint-' + it.id + '-' + k, '💡 Hint ' + (k + 1), 'Hide hint ' + (k + 1)); }).join('') +
+              (d.solution_code ? toggleBtn('solc-' + it.id, 'Show solution', 'Hide solution', true) : '') +
+            '</div>' +
+            (d.hints || []).map(function (h, k) { return '<div class="cl-reveal cl-hint cl-md" id="hint-' + it.id + '-' + k + '" hidden>' + md(h) + '</div>'; }).join('') +
+            (d.solution_code ? '<div class="cl-reveal" id="solc-' + it.id + '" hidden>' + code(d.solution_code, { title: 'Solution', lineNumbers: true }) + '</div>' : '') +
+          '</article>'
+        );
+      }).join('') + sourceLine(items[0]);
+    return { html: html, toc: toc };
+  }
+
   function renderPractice(content) {
     var quizzes = content.quizzes;
     if (quizzes.length === 0) return { html: emptyState('No practice sets yet', 'Bài tập của chương sẽ xuất hiện khi ngân hàng câu hỏi được gắn vào chương.'), toc: [] };
@@ -482,6 +764,13 @@
       case 'examples': out = renderExamples(d.content, d.topics); break;
       case 'practice': out = renderPractice(d.content); break;
       case 'chapter_test': out = renderChapterTest(); break;
+      case 'visual': out = renderVisuals(d.content); break;
+      case 'converter': out = renderConverter(); break;
+      case 'syntax': out = renderSyntax(d.content); break;
+      case 'code_examples': out = renderCodeExamples(d.content); break;
+      case 'debugging': out = renderDebugging(d.content); break;
+      case 'predict_output': out = renderPredict(d.content); break;
+      case 'challenges': out = renderChallenges(d.content); break;
       default: out = { html: '', toc: [] };
     }
 
@@ -532,7 +821,8 @@
         if (!target) return;
         target.hidden = !target.hidden;
         btn.setAttribute('aria-expanded', target.hidden ? 'false' : 'true');
-        if (/^sol-/.test(btn.getAttribute('data-toggle'))) btn.textContent = target.hidden ? 'Show solution' : 'Hide solution';
+        if (btn.hasAttribute('data-label-show')) btn.textContent = target.hidden ? btn.getAttribute('data-label-show') : btn.getAttribute('data-label-hide');
+        else if (/^sol-/.test(btn.getAttribute('data-toggle'))) btn.textContent = target.hidden ? 'Show solution' : 'Hide solution';
         if (/^hint-/.test(btn.getAttribute('data-toggle'))) btn.textContent = target.hidden ? '💡 Show hint' : '💡 Hide hint';
         if (!target.hidden) R.typeset(target);
       });
@@ -557,6 +847,40 @@
         btn.hidden = true;
       });
     });
+
+    Array.prototype.forEach.call(el.body.querySelectorAll('[data-debug-filter]'), function (btn) {
+      btn.addEventListener('click', function () {
+        state.debugFilter = btn.getAttribute('data-debug-filter');
+        renderModule();
+      });
+    });
+
+    Array.prototype.forEach.call(el.body.querySelectorAll('[data-step-go]'), function (btn) {
+      btn.addEventListener('click', function () {
+        var box = btn.closest('[data-stepper]');
+        var itemId = box.getAttribute('data-stepper');
+        state.visualStep[itemId] = Math.max(0, Number(btn.getAttribute('data-step-go')));
+        var scrollY = window.scrollY;
+        renderModule();
+        window.scrollTo(0, scrollY);
+      });
+    });
+
+    Array.prototype.forEach.call(el.body.querySelectorAll('[data-predict-check]'), function (btn) {
+      btn.addEventListener('click', function () {
+        var id = btn.getAttribute('data-predict-check');
+        var item = (state.data.content.predictions || []).find(function (p) { return String(p.id) === id; });
+        var input = el.body.querySelector('[data-predict-input="' + id + '"]');
+        var fb = el.body.querySelector('[data-predict-feedback="' + id + '"]');
+        if (!item || !input || !fb) return;
+        if (!input.value.trim()) { fb.textContent = 'Hãy viết kết quả bạn đoán trước đã.'; fb.className = 'cl-predict-feedback'; return; }
+        var ok = normalizeOutput(input.value) === normalizeOutput(item.data.answer);
+        fb.textContent = ok ? '✓ Chính xác!' : '✗ Chưa đúng. Thử lần theo bảng trace hoặc mở đáp án.';
+        fb.className = 'cl-predict-feedback ' + (ok ? 'is-right' : 'is-wrong');
+      });
+    });
+
+    R.bindCopyButtons(el.body);
 
     var printBtn = document.getElementById('cl-print-cheatsheet');
     if (printBtn) {

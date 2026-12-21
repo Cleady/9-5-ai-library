@@ -106,7 +106,9 @@ function quizBankScriptFor(courseCode) {
   const code = String(courseCode || '').toLowerCase().replace(/[^a-z0-9]/g, '');
   if (!code) return null;
   const file = `practice-data-${code}.js`;
-  return fs.existsSync(path.join(JS_DIR, file)) ? `/js/${file}` : null;
+  if (fs.existsSync(path.join(JS_DIR, file))) return `/js/${file}`;
+  // Subjects without their own file (e.g. CSI106, PFP191) live in the shared practice bank
+  return fs.existsSync(path.join(JS_DIR, 'practice-data.js')) ? '/js/practice-data.js' : null;
 }
 
 function mapAttemptRow(r) {
@@ -247,6 +249,9 @@ async function getSubjectChapterLearning(courseId, user) {
         formulas: counts.formula || 0,
         mistakes: counts.mistake || 0,
         examples: counts.example || 0,
+        visuals: counts.visual || 0,
+        codeItems: (counts.syntax || 0) + (counts.code_example || 0) + (counts.debug || 0) + (counts.predict || 0),
+        challenges: counts.challenge || 0,
         quizzes: quizzes.length,
         questions: questionCount
       },
@@ -355,6 +360,13 @@ async function getChapterDetail(chapterId, user) {
     mistakes: byType('mistake'),
     examples: byType('example'),
     questions: byType('question'),
+    references: byType('reference'),
+    visuals: byType('visual'),
+    syntax: byType('syntax'),
+    codeExamples: byType('code_example'),
+    debugging: byType('debug'),
+    predictions: byType('predict'),
+    challenges: byType('challenge'),
     quizzes
   };
 
@@ -374,7 +386,14 @@ async function getChapterDetail(chapterId, user) {
     videos: content.videos.length + content.lectures.length,
     vocabulary: content.vocabulary.length,
     cheatsheet: content.formulas.length,
-    quick_reference: content.formulas.length,
+    quick_reference: content.references.length + content.formulas.length,
+    visual: content.visuals.length,
+    converter: 0,
+    syntax: content.syntax.length,
+    code_examples: content.codeExamples.length,
+    debugging: content.debugging.length,
+    predict_output: content.predictions.length,
+    challenges: content.challenges.length,
     mistakes: content.mistakes.length,
     examples: content.examples.length,
     practice: quizzes.length,

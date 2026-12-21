@@ -131,6 +131,20 @@ html[data-theme="dark"] #page-chapters {
     font-size: 13px !important;
 }
 
+/* Code fields (Phase 5): keep indentation, dark editor look, no wrapping */
+.cms-code {
+    white-space: pre !important;
+    overflow-x: auto;
+    tab-size: 4;
+    background: #0f172a !important;
+    color: #e2e8f0 !important;
+    border-color: #334155 !important;
+}
+
+.cms-preview .cl-code {
+    margin: 4px 0 0;
+}
+
 /* ---------- Chapter list ---------- */
 .cms-chapter-list {
     list-style: none;

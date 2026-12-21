@@ -145,6 +145,11 @@ async function columnExists(db, table, column) {
 }
 
 async function ensureChapterLearningPhase4Schema(db) {
+  // Which default module set new chapters of a subject get (math / csi / pfp) — Phase 5
+  if (!(await columnExists(db, 'subject_learning_profiles', 'module_preset'))) {
+    await db.query("ALTER TABLE subject_learning_profiles ADD COLUMN module_preset VARCHAR(20) NOT NULL DEFAULT 'math' AFTER enabled");
+  }
+
   // Module settings (e.g. Chapter Test: question count, time limit, pass mark)
   if (!(await columnExists(db, 'chapter_modules', 'settings_json'))) {
     await db.query('ALTER TABLE chapter_modules ADD COLUMN settings_json TEXT NULL AFTER enabled');

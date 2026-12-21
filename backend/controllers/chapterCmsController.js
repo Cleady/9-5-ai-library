@@ -19,6 +19,7 @@ const { CONTENT_STATUSES } = require('../config/chapterLearningSchema');
 const {
   MODULES,
   SUBJECT_MODULE_PRESETS,
+  PRESET_LABELS,
   ITEM_TYPES,
   normalizeItemPayload,
   normalizeTestSettings,
@@ -186,6 +187,7 @@ exports.getMeta = handler(async (req, res) => {
     itemTypes: ITEM_TYPES,
     modules: Object.keys(MODULES).map((k) => ({ type: k, labelEn: MODULES[k].labelEn, labelVi: MODULES[k].labelVi, itemTypes: MODULES[k].itemTypes })),
     sourceTypes: SOURCE_TYPES,
+    presets: Object.keys(SUBJECT_MODULE_PRESETS).map((k) => ({ key: k, label: PRESET_LABELS[k] || k })),
     permissions: { canReview: isReviewer(req.user), role: role(req.user) }
   });
 });
@@ -234,6 +236,7 @@ exports.getSubject = handler(async (req, res) => {
     subject: { courseId: course.id, code: course.code, name: course.title || course.name },
     profile: {
       enabled: Boolean(profile && Number(profile.enabled)),
+      modulePreset: (profile && profile.module_preset) || 'math',
       overviewMd: (profile && profile.overview_md) || '',
       objectives: parseJson(profile && profile.objectives_json, []),
       prerequisites: parseJson(profile && profile.prerequisites_json, []),
@@ -262,9 +265,13 @@ exports.updateProfile = handler(async (req, res) => {
   const [[course]] = await db.query('SELECT id, code FROM courses WHERE id = ?', [courseId]);
   if (!course) throw new HttpError(404, 'Subject not found.');
   const b = req.body || {};
+  if (b.modulePreset !== undefined && !SUBJECT_MODULE_PRESETS[b.modulePreset]) throw new HttpError(400, 'Unknown module set.');
+  const [[current]] = await db.query('SELECT module_preset FROM subject_learning_profiles WHERE course_id = ?', [courseId]);
+  const preset = b.modulePreset || (current && current.module_preset) || 'math';
   const values = [
     courseId,
     b.enabled ? 1 : 0,
+    preset,
     text(b.overviewMd) || null,
     JSON.stringify(list(b.objectives)),
     JSON.stringify(list(b.prerequisites)),
@@ -273,9 +280,9 @@ exports.updateProfile = handler(async (req, res) => {
     req.user.id
   ];
   await db.query(
-    `INSERT INTO subject_learning_profiles (course_id, enabled, overview_md, objectives_json, prerequisites_json, exam_info_md, exam_info_verified, updated_by)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?)
-     ON DUPLICATE KEY UPDATE enabled = VALUES(enabled), overview_md = VALUES(overview_md), objectives_json = VALUES(objectives_json),
+    `INSERT INTO subject_learning_profiles (course_id, enabled, module_preset, overview_md, objectives_json, prerequisites_json, exam_info_md, exam_info_verified, updated_by)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+     ON DUPLICATE KEY UPDATE enabled = VALUES(enabled), module_preset = VALUES(module_preset), overview_md = VALUES(overview_md), objectives_json = VALUES(objectives_json),
        prerequisites_json = VALUES(prerequisites_json), exam_info_md = VALUES(exam_info_md),
        exam_info_verified = VALUES(exam_info_verified), updated_by = VALUES(updated_by)`,
     values
@@ -308,7 +315,9 @@ exports.createChapter = handler(async (req, res) => {
      VALUES (?, ?, ?, ?, ?, ?, ?, 'draft', ?)`,
     [courseId, code, order, titleEn, text(b.titleVi, 255), text(b.summary, 4000) || null, JSON.stringify(list(b.objectives)), req.user.id]
   );
-  const preset = SUBJECT_MODULE_PRESETS[b.preset] || SUBJECT_MODULE_PRESETS.math;
+  const [[prof]] = await db.query('SELECT module_preset FROM subject_learning_profiles WHERE course_id = ?', [courseId]);
+  const preset =
+    SUBJECT_MODULE_PRESETS[b.preset] || SUBJECT_MODULE_PRESETS[(prof && prof.module_preset) || 'math'] || SUBJECT_MODULE_PRESETS.math;
   for (let i = 0; i < preset.length; i++) {
     await db.query('INSERT INTO chapter_modules (chapter_id, module_type, sort_order, enabled) VALUES (?, ?, ?, ?)', [
       result.insertId,

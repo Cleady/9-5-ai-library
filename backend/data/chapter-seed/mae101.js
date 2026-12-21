@@ -319,6 +319,7 @@ const questions = [
 
 module.exports = {
   subjectCode: 'MAE101',
+  preset: 'math',
   source: SOURCE_CLUB,
   profile,
   chapters,

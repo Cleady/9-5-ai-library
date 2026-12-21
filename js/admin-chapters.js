@@ -42,8 +42,17 @@ document.addEventListener('DOMContentLoaded', function () {
     formula: 'Formula',
     mistake: 'Mistake',
     example: 'Worked example',
-    question: 'Test question'
+    question: 'Test question',
+    reference: 'Reference table',
+    visual: 'Visual lesson',
+    syntax: 'Syntax',
+    code_example: 'Code example',
+    debug: 'Debug exercise',
+    predict: 'Predict output',
+    challenge: 'Coding challenge'
   };
+
+  var LEVEL_OPTIONS = [['basic', 'Basic · Cơ bản'], ['medium', 'Medium · Trung bình'], ['advanced', 'Advanced · Nâng cao']];
 
   var OPTION_LETTERS = ['a', 'b', 'c', 'd', 'e', 'f'];
 
@@ -105,11 +114,88 @@ document.addEventListener('DOMContentLoaded', function () {
       { k: 'explanation', label: 'Explanation · Lời giải (Markdown)', type: 'textarea', rows: 4, md: true },
       { k: 'difficulty', label: 'Difficulty', type: 'select', options: [['easy', 'Easy · Dễ'], ['medium', 'Medium · Trung bình'], ['hard', 'Hard · Khó']] },
       { k: 'topic_slug', label: 'Topic (used for “what to review”)', type: 'topic-slug' }
+    ],
+    // Phase 5 — CSI106 (Quick Reference, Visual Learning)
+    reference: [
+      { k: 'group', label: 'Group · Nhóm' },
+      { k: 'title', label: 'Title', req: true },
+      { k: 'body_md', label: 'Content (Markdown; bảng dùng cú pháp | cột | cột |)', type: 'textarea', rows: 10, req: true, md: true }
+    ],
+    visual: [
+      { k: 'title', label: 'Title', req: true },
+      { k: 'topic_slug', label: 'Linked theory topic', type: 'topic-slug' },
+      { k: 'image_url', label: 'Image URL (https://… hoặc /uploads/…)', image: true },
+      { k: 'alt', label: 'Image description (alt text, required with an image)' },
+      { k: 'body_md', label: 'Explanation · Giải thích (Markdown)', type: 'textarea', rows: 5, md: true },
+      { k: 'steps', label: 'Step-by-step · Các bước (cách nhau bằng một dòng trống; mỗi bước được viết Markdown nhiều dòng)', type: 'textarea', rows: 10, blocks: true }
+    ],
+    // Phase 5 — PFP191 (Syntax, Code Examples, Debugging, Predict Output, Coding Challenges)
+    syntax: [
+      { k: 'group', label: 'Group · Nhóm' },
+      { k: 'title', label: 'Title', req: true },
+      { k: 'language', label: 'Language', type: 'select', options: [['python', 'Python'], ['text', 'Plain text']] },
+      { k: 'code', label: 'Code', type: 'textarea', rows: 6, req: true, code: true },
+      { k: 'explanation_md', label: 'Explanation (Markdown)', type: 'textarea', rows: 3, md: true },
+      { k: 'notes', label: 'Watch out · Lưu ý' }
+    ],
+    code_example: [
+      { k: 'title', label: 'Title', req: true },
+      { k: 'level', label: 'Level', type: 'select', options: LEVEL_OPTIONS },
+      { k: 'topic_slug', label: 'Linked theory topic', type: 'topic-slug' },
+      { k: 'problem_md', label: 'Problem · Đề bài (Markdown)', type: 'textarea', rows: 3, md: true },
+      { k: 'code', label: 'Code', type: 'textarea', rows: 10, req: true, code: true },
+      { k: 'output', label: 'Output · Kết quả in ra', type: 'textarea', rows: 3, output: true },
+      { k: 'explanation_md', label: 'Explanation (Markdown)', type: 'textarea', rows: 4, md: true }
+    ],
+    debug: [
+      { k: 'title', label: 'Title', req: true },
+      { k: 'category', label: 'Error type', type: 'select', options: [['syntax', 'Syntax error · Lỗi cú pháp'], ['runtime', 'Runtime error · Lỗi khi chạy'], ['logic', 'Logic error · Lỗi logic']] },
+      { k: 'topic_slug', label: 'Linked theory topic', type: 'topic-slug' },
+      { k: 'buggy_code', label: '✗ Buggy code', type: 'textarea', rows: 8, req: true, code: true },
+      { k: 'error_message', label: 'Error message / wrong output', type: 'textarea', rows: 2, output: true },
+      { k: 'fixed_code', label: '✓ Fixed code', type: 'textarea', rows: 8, req: true, code: true },
+      { k: 'explanation_md', label: 'What was wrong · Giải thích (Markdown)', type: 'textarea', rows: 4, req: true, md: true }
+    ],
+    predict: [
+      { k: 'title', label: 'Title', req: true },
+      { k: 'topic_slug', label: 'Linked theory topic', type: 'topic-slug' },
+      { k: 'code', label: 'Code', type: 'textarea', rows: 8, req: true, code: true },
+      { k: 'answer', label: 'Exact output · Kết quả chính xác', type: 'textarea', rows: 3, req: true, output: true },
+      { k: 'trace', label: 'Trace table (dòng đầu là tiêu đề, cột cách nhau bằng |, ví dụ: i | total)', type: 'textarea', rows: 6, table: true },
+      { k: 'explanation_md', label: 'Explanation (Markdown)', type: 'textarea', rows: 3, md: true }
+    ],
+    challenge: [
+      { k: 'title', label: 'Title', req: true },
+      { k: 'level', label: 'Level', type: 'select', options: LEVEL_OPTIONS },
+      { k: 'topic_slug', label: 'Linked theory topic', type: 'topic-slug' },
+      { k: 'prompt_md', label: 'Task · Đề bài (Markdown)', type: 'textarea', rows: 5, req: true, md: true },
+      { k: 'function_name', label: 'Function name (optional, e.g. count_vowels)' },
+      { k: 'starter_code', label: 'Starter code', type: 'textarea', rows: 5, code: true },
+      { k: 'tests', label: 'Test cases (mỗi dòng: input => expected)', type: 'textarea', rows: 5, req: true, tests: true },
+      { k: 'hints', label: 'Hints · Gợi ý (one per line)', type: 'textarea', rows: 3, steps: true },
+      { k: 'solution_code', label: 'Solution code', type: 'textarea', rows: 8, code: true }
     ]
   };
 
+  // Convert between stored arrays and the text a textarea shows
+  function blocksToList(value) {
+    return String(value || '').replace(/\r\n/g, '\n').split(/\n\s*\n/).map(function (s) { return s.trim(); }).filter(Boolean);
+  }
+  function testsFromText(value) {
+    return String(value || '').split('\n').map(function (l) { return l.trim(); }).filter(Boolean).map(function (l) {
+      var i = l.indexOf('=>');
+      return i === -1 ? { input: '', expected: l } : { input: l.slice(0, i).trim(), expected: l.slice(i + 2).trim() };
+    });
+  }
+  function fieldText(f, v) {
+    if (!Array.isArray(v)) return v;
+    if (f.tests) return v.map(function (t) { return (t.input || '') + ' => ' + (t.expected || ''); }).join('\n');
+    if (f.blocks) return v.join('\n\n');
+    return v.join('\n');
+  }
+
   // Item types that pick their topic through a topic_slug field instead of the generic topic select
-  var SLUG_TOPIC_TYPES = ['example', 'question'];
+  var SLUG_TOPIC_TYPES = ['example', 'question', 'visual', 'code_example', 'debug', 'predict', 'challenge'];
 
   // Stored payload → flat form values
   function payloadToForm(type, p) {
@@ -254,6 +340,13 @@ document.addEventListener('DOMContentLoaded', function () {
       case 'formula': return (p.group ? p.group + ' · ' : '') + p.name;
       case 'mistake': return p.title;
       case 'example': return p.title;
+      case 'reference':
+      case 'syntax': return (p.group ? p.group + ' · ' : '') + p.title;
+      case 'visual': return p.title + (p.steps && p.steps.length ? ' · ' + p.steps.length + ' steps' : '');
+      case 'code_example':
+      case 'predict': return p.title;
+      case 'debug': return p.title + ' · ' + (p.category || 'logic');
+      case 'challenge': return p.title + ' · ' + ((p.tests || []).length) + ' tests';
       case 'question': {
         var q = String(p.question || '').replace(/\s+/g, ' ');
         return (q.length > 110 ? q.slice(0, 110) + '…' : q) + ' · ' + String(p.difficulty || 'medium');
@@ -272,6 +365,7 @@ document.addEventListener('DOMContentLoaded', function () {
   function loadSubjects() {
     return api('GET', '/meta').then(function (meta) {
       state.canReview = meta.permissions.canReview;
+      state.meta = meta;
       el.roleNote.innerHTML = state.canReview
         ? '<strong>Reviewer mode.</strong> Bạn có thể duyệt, xuất bản, thu hồi và lưu trữ nội dung.'
         : '<strong>Editor mode.</strong> Bạn soạn và gửi duyệt; Admin/Owner sẽ duyệt và xuất bản.';
@@ -657,11 +751,27 @@ document.addEventListener('DOMContentLoaded', function () {
   }
 
   /* ------------------------------------------------------------------ content tab */
+  // Item types used by this chapter's enabled modules, plus any type that already has items.
+  // Turning a module on in the Modules tab makes its item types appear here.
+  function visibleItemTypes(counts) {
+    var metaMods = (state.meta && state.meta.modules) || [];
+    var wanted = {};
+    (state.chapter.modules || []).filter(function (m) { return m.enabled; }).forEach(function (m) {
+      var mm = metaMods.find(function (x) { return x.type === m.type; });
+      (mm ? mm.itemTypes : []).forEach(function (t) { wanted[t] = true; });
+    });
+    Object.keys(counts).forEach(function (t) { wanted[t] = true; });
+    var list = Object.keys(TYPE_LABEL).filter(function (t) { return wanted[t]; });
+    return list.length ? list : Object.keys(TYPE_LABEL);
+  }
+
   function renderContent(body) {
     if (state.editing) { renderItemForm(body); return; }
     var items = state.chapter.items;
     var counts = {};
     items.forEach(function (it) { counts[it.type] = (counts[it.type] || 0) + 1; });
+    var types = visibleItemTypes(counts);
+    if (types.indexOf(state.itemType) === -1) state.itemType = types[0] || 'theory';
     var list = items.filter(function (it) { return it.type === state.itemType; });
     var statusCount = function (s) { return items.filter(function (it) { return it.status === s; }).length; };
     var topicName = function (id) {
@@ -676,7 +786,7 @@ document.addEventListener('DOMContentLoaded', function () {
 
     body.innerHTML =
       '<div class="cms-type-bar">' +
-        Object.keys(TYPE_LABEL).map(function (t) {
+        types.map(function (t) {
           return '<button type="button" class="cms-chip' + (state.itemType === t ? ' is-active' : '') + '" data-item-type="' + t + '">' + esc(TYPE_LABEL[t]) + ' <b>' + (counts[t] || 0) + '</b></button>';
         }).join('') +
       '</div>' +
@@ -767,7 +877,7 @@ document.addEventListener('DOMContentLoaded', function () {
     var req = f.req ? ' required' : '';
     var label = esc(f.label) + (f.req ? ' <span class="cms-req">*</span>' : '');
     if (f.type === 'textarea') {
-      return '<label>' + label + '<textarea name="' + f.k + '" rows="' + (f.rows || 3) + '"' + req + (f.md || f.latex || f.steps ? ' class="cms-mono"' : '') + '>' + esc(v) + '</textarea></label>';
+      return '<label>' + label + '<textarea name="' + f.k + '" rows="' + (f.rows || 3) + '"' + req + (f.code || f.output || f.table || f.tests ? ' class="cms-mono cms-code" spellcheck="false"' : (f.md || f.latex || f.steps || f.blocks ? ' class="cms-mono"' : '')) + '>' + esc(v) + '</textarea></label>';
     }
     if (f.type === 'select') {
       return '<label>' + label + '<select name="' + f.k + '">' + f.options.map(function (o) {
@@ -787,7 +897,10 @@ document.addEventListener('DOMContentLoaded', function () {
     FIELDS[type].forEach(function (f) {
       var input = form.elements[f.k];
       if (!input) return;
-      p[f.k] = f.steps ? linesToList(input.value) : input.value;
+      if (f.steps) p[f.k] = linesToList(input.value);
+      else if (f.blocks) p[f.k] = blocksToList(input.value);
+      else if (f.tests) p[f.k] = testsFromText(input.value);
+      else p[f.k] = input.value;
     });
     return p;
   }
@@ -812,7 +925,16 @@ document.addEventListener('DOMContentLoaded', function () {
       var v = p[f.k];
       if (!v || (Array.isArray(v) && !v.length)) return;
       var inner;
+      if (f.code) {
+        html += '<div class="cms-preview-field"><span>' + esc(f.label.split(' (')[0]) + '</span>' + R.codeBlock(v, { lang: p.language || 'python', lineNumbers: true, copy: false }) + '</div>';
+        return;
+      }
       if (f.latex) inner = R.renderMarkdown('\\[' + v + '\\]');
+      else if (f.image) inner = /^(https:\/\/|\/)/.test(v) ? '<img src="' + esc(v) + '" alt="' + esc(p.alt || '') + '" style="max-width:100%;border-radius:10px">' : '<p>' + esc(v) + '</p>';
+      else if (f.output) inner = '<pre class="cl-output">' + esc(v) + '</pre>';
+      else if (f.table) inner = R.renderTable(String(v).split('\n').filter(function (l) { return l.trim(); }).map(function (l) { return /\|/.test(l) && !/^\s*\|/.test(l) ? '| ' + l + ' |' : l; }));
+      else if (f.tests) inner = '<table class="cl-md-table"><thead><tr><th>Input</th><th>Expected</th></tr></thead><tbody>' + v.map(function (t) { return '<tr><td><code>' + esc(t.input) + '</code></td><td><code>' + esc(t.expected) + '</code></td></tr>'; }).join('') + '</tbody></table>';
+      else if (f.blocks) inner = v.map(function (s, i) { return '<p><b>Step ' + (i + 1) + '</b></p>' + R.renderMarkdown(s); }).join('');
       else if (f.steps) inner = '<ol>' + v.map(function (s) { return '<li>' + R.renderMarkdown(s) + '</li>'; }).join('') + '</ol>';
       else if (f.md) inner = R.renderMarkdown(v);
       else inner = '<p>' + esc(v) + '</p>';
@@ -846,7 +968,7 @@ document.addEventListener('DOMContentLoaded', function () {
             }).join('') + '</select></label>') +
           FIELDS[type].map(function (f) {
             var v = p[f.k];
-            if (f.steps && Array.isArray(v)) v = v.join('\n');
+            v = fieldText(f, v);
             return fieldHtml(f, v);
           }).join('') +
           '<fieldset class="cms-source"><legend>Source · Nguồn</legend>' +
@@ -870,6 +992,16 @@ document.addEventListener('DOMContentLoaded', function () {
     var errorsBox = body.querySelector('#cms-item-errors');
     var timer = null;
     renderPreview(form, type, preview);
+    // Tab inside a code field inserts 4 spaces instead of leaving the field (Shift+Tab still moves focus)
+    form.addEventListener('keydown', function (e) {
+      var ta = e.target;
+      if (e.key !== 'Tab' || e.shiftKey || !ta.classList || !ta.classList.contains('cms-code')) return;
+      e.preventDefault();
+      var start = ta.selectionStart;
+      ta.value = ta.value.slice(0, start) + '    ' + ta.value.slice(ta.selectionEnd);
+      ta.selectionStart = ta.selectionEnd = start + 4;
+      form.dispatchEvent(new Event('input'));
+    });
     form.addEventListener('input', function () {
       clearTimeout(timer);
       timer = setTimeout(function () { renderPreview(form, type, preview); }, 250);
@@ -953,6 +1085,9 @@ document.addEventListener('DOMContentLoaded', function () {
       (locked ? '<div class="cms-lock">Chỉ Admin/Owner mới thay đổi được phần tổng quan môn học và công tắc bật/tắt.</div>' : '') +
       '<form class="lesson-form cms-form" id="cms-profile-form">' +
         '<label class="cms-inline-check"><input type="checkbox" name="enabled"' + (pr.enabled ? ' checked' : '') + '> Turn on chapter-based learning for this subject</label>' +
+        '<label>Module set · Bộ module<select name="modulePreset">' + ((state.meta && state.meta.presets) || []).map(function (o) {
+          return '<option value="' + esc(o.key) + '"' + ((pr.modulePreset || 'math') === o.key ? ' selected' : '') + '>' + esc(o.label) + '</option>';
+        }).join('') + '</select><small class="cms-muted">Áp dụng cho chương tạo mới. Chương đã có giữ nguyên module, chỉnh trong tab Modules.</small></label>' +
         '<label>Overview (Markdown)<textarea name="overviewMd" rows="6" class="cms-mono">' + esc(pr.overviewMd) + '</textarea></label>' +
         '<div class="cms-grid-2">' +
           '<label>Learning goals (one per line)<textarea name="objectives" rows="6">' + esc(pr.objectives.join('\n')) + '</textarea></label>' +
@@ -967,6 +1102,7 @@ document.addEventListener('DOMContentLoaded', function () {
       var f = e.target;
       api('PUT', '/subjects/' + state.courseId + '/profile', {
         enabled: f.enabled.checked,
+        modulePreset: f.modulePreset ? f.modulePreset.value : undefined,
         overviewMd: f.overviewMd.value,
         objectives: linesToList(f.objectives.value),
         prerequisites: linesToList(f.prerequisites.value),
