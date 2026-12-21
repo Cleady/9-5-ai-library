@@ -12,6 +12,7 @@
     <link rel="stylesheet" href="/css/notifications.css" />
     <link rel="stylesheet" href="/css/subjects.css" />
     <link rel="stylesheet" href="/css/custom-select.css" />
+    <link rel="stylesheet" href="/css/chapter-learning.css" />
     <link rel="icon" type="image/png" href="/assets/icon/favicon-32.png" />
 </head>
 
@@ -345,6 +346,23 @@
 
                     <!-- 2. THREE SUBJECT CONTENT TABS -->
                     <nav class="sub-tabs" role="tablist" aria-label="Subject content sections">
+                        <!-- Chapter-based Learning tabs (shown only for subjects that enabled it, e.g. MAE101 pilot) -->
+                        <button type="button" class="sub-tab-btn" role="tab" aria-selected="false" data-sub-tab="overview" data-cl-tab hidden>
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                <path d="M3 12l9-8 9 8"></path>
+                                <path d="M5 10v10h14V10"></path>
+                            </svg>
+                            <span>Overview</span>
+                        </button>
+
+                        <button type="button" class="sub-tab-btn" role="tab" aria-selected="false" data-sub-tab="chapters" data-cl-tab hidden>
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"></path>
+                                <path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"></path>
+                            </svg>
+                            <span>Chapters</span>
+                        </button>
+
                         <button type="button" class="sub-tab-btn is-active" role="tab" aria-selected="true" data-sub-tab="lectures">
                             <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
                                 <circle cx="12" cy="12" r="10" fill="currentColor" fill-opacity="0.18"></circle>
@@ -361,6 +379,14 @@
                             <span>Practice Quizzes</span>
                         </button>
 
+                        <button type="button" class="sub-tab-btn" role="tab" aria-selected="false" data-sub-tab="examprep" data-cl-tab hidden>
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                <path d="M9 11l3 3L22 4"></path>
+                                <path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"></path>
+                            </svg>
+                            <span>Exam Prep</span>
+                        </button>
+
                         <button type="button" class="sub-tab-btn" role="tab" aria-selected="false" data-sub-tab="resources">
                             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                                 <path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"></path>
@@ -368,6 +394,42 @@
                             <span>Resources</span>
                         </button>
                     </nav>
+
+                    <!-- 2a. CHAPTER LEARNING: OVERVIEW -->
+                    <section id="sub-panel-overview" class="sub-panel cl-panel" aria-labelledby="sub-overview-heading" hidden>
+                        <div class="sub-panel-head">
+                            <div class="sub-panel-title-wrap">
+                                <span class="sub-panel-icon" aria-hidden="true">
+                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12l9-8 9 8"></path><path d="M5 10v10h14V10"></path></svg>
+                                </span>
+                                <div>
+                                    <h3 class="sub-panel-title" id="sub-overview-heading">Subject Overview</h3>
+                                    <p class="sub-panel-subtitle">Mục tiêu môn học, kiến thức cần có và lộ trình theo chương.</p>
+                                </div>
+                            </div>
+                            <div class="sub-panel-right" id="sub-overview-actions"></div>
+                        </div>
+                        <div id="sub-overview-body"></div>
+                    </section>
+
+                    <!-- 2b. CHAPTER LEARNING: CHAPTER LIST -->
+                    <section id="sub-panel-chapters" class="sub-panel cl-panel" aria-labelledby="sub-chapters-heading" hidden>
+                        <div class="sub-panel-head">
+                            <div class="sub-panel-title-wrap">
+                                <span class="sub-panel-icon" aria-hidden="true">
+                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"></path><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"></path></svg>
+                                </span>
+                                <div>
+                                    <h3 class="sub-panel-title" id="sub-chapters-heading">Chapters</h3>
+                                    <p class="sub-panel-subtitle">Học theo thứ tự đề cương. Bấm vào chương để mở lý thuyết, video, bài mẫu và bài tập.</p>
+                                </div>
+                            </div>
+                            <div class="sub-panel-right">
+                                <span class="sub-count-pill" id="sub-chapters-count-pill">0 chapters</span>
+                            </div>
+                        </div>
+                        <div id="sub-chapters-body"></div>
+                    </section>
 
                     <!-- 3. LECTURES SECTION -->
                     <section id="sub-panel-lectures" class="sub-panel" aria-labelledby="sub-lectures-heading">
@@ -420,10 +482,33 @@
                                 <label for="sub-practice-search" class="visually-hidden">Filter practice chapters</label>
                                 <input type="search" id="sub-practice-search" placeholder="Filter chapters by title..." autocomplete="off" />
                             </div>
-                            <a href="../practice/practice.html" id="sub-practice-hub-link" class="sub-btn-soft">Open Practice Hub →</a>
+                            <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+                                <span id="sub-practice-chapter-filter-wrap" hidden>
+                                    <select id="sub-practice-chapter-filter" class="sub-select" aria-label="Filter by chapter">
+                                        <option value="all">All chapters</option>
+                                    </select>
+                                </span>
+                                <a href="../practice/practice.html" id="sub-practice-hub-link" class="sub-btn-soft">Open Practice Hub →</a>
+                            </div>
                         </div>
 
                         <div id="sub-practice-body"></div>
+                    </section>
+
+                    <!-- 4b. CHAPTER LEARNING: EXAM PREP -->
+                    <section id="sub-panel-examprep" class="sub-panel cl-panel" aria-labelledby="sub-examprep-heading" hidden>
+                        <div class="sub-panel-head">
+                            <div class="sub-panel-title-wrap">
+                                <span class="sub-panel-icon" aria-hidden="true">
+                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 11l3 3L22 4"></path><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"></path></svg>
+                                </span>
+                                <div>
+                                    <h3 class="sub-panel-title" id="sub-examprep-heading">Exam Prep</h3>
+                                    <p class="sub-panel-subtitle">Ôn công thức toàn môn, thi thử và hướng dẫn ôn tập.</p>
+                                </div>
+                            </div>
+                        </div>
+                        <div id="sub-examprep-body"></div>
                     </section>
 
                     <!-- 5. RELATED RESOURCES SECTION -->
@@ -521,6 +606,9 @@
     <script src="/js/sidebar-toggle.js?v=20261121v2" defer></script>
     <script src="/js/notifications-bell.js"></script>
     <script src="/js/syncProfile.js"></script>
+    <script src="/js/mathjax-config.js"></script>
+    <script src="/assets/vendor/mathjax/tex-svg.js" defer></script>
+    <script src="/js/chapter-learning-render.js"></script>
     <script src="/js/subjects.js"></script>
     <script src="/js/custom-select.js"></script>
 </body>

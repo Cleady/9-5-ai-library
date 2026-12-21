@@ -1,0 +1,1401 @@
+/**
+ * css/chapter-learning.css
+ * Chapter-based Learning — Subject Center tabs (Overview / Chapters / Exam Prep) and the Chapter page.
+ * Builds on css/subjects.css (panels, buttons, pills) and the theme tokens in css/style.css.
+ * Light + dark (html[data-theme="dark"]) + responsive + print (cheat sheet PDF).
+ */
+
+/* ==========================================================================
+   1. SHARED BUILDING BLOCKS
+   ========================================================================== */
+.cl-panel [hidden],
+.cl-page [hidden],
+.cl-page[hidden] {
+  display: none !important;
+}
+
+.cl-muted {
+  margin: 0;
+  color: var(--text-muted, #64748b);
+  font-size: 13px;
+  line-height: 1.55;
+}
+
+.cl-small {
+  font-size: 12px;
+}
+
+.cl-title-vi {
+  font-weight: 600;
+  color: var(--text-muted, #64748b);
+}
+
+.cl-card {
+  background: rgba(255, 255, 255, 0.72);
+  border: 1px solid rgba(148, 163, 184, 0.22);
+  border-radius: 16px;
+  padding: 16px 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+}
+
+.cl-card-title {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 800;
+  color: var(--text-primary, #0f172a);
+}
+
+.cl-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+
+.cl-block-btn {
+  width: 100%;
+  margin-top: 4px;
+  padding: 10px 14px;
+}
+
+.cl-check-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.cl-check-list li {
+  position: relative;
+  padding-left: 24px;
+  font-size: 13.5px;
+  line-height: 1.55;
+  color: var(--text-secondary, #334e7a);
+}
+
+.cl-check-list li::before {
+  content: '✓';
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 17px;
+  height: 17px;
+  border-radius: 6px;
+  background: rgba(59, 130, 246, 0.12);
+  color: #1d4ed8;
+  font-size: 11px;
+  font-weight: 800;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  margin-top: 2px;
+}
+
+/* Status / content-state badges */
+.cl-status-badge,
+.cl-state,
+.cl-kind-badge,
+.cl-level {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 700;
+  white-space: nowrap;
+  vertical-align: middle;
+}
+
+.cl-status-badge {
+  margin-left: 6px;
+  background: #fef3c7;
+  color: #92400e;
+  border: 1px solid rgba(217, 119, 6, 0.25);
+}
+
+.cl-status-badge--pending_review { background: #ffedd5; color: #9a3412; }
+.cl-status-badge--approved { background: #dcfce7; color: #166534; border-color: rgba(22, 163, 74, 0.25); }
+.cl-status-badge--archived { background: #e2e8f0; color: #475569; }
+
+.cl-state--ready { background: #dcfce7; color: #166534; }
+.cl-state--practice { background: #dbeafe; color: #1d4ed8; }
+.cl-state--empty { background: #f1f5f9; color: #64748b; }
+
+.cl-kind-badge {
+  background: rgba(59, 130, 246, 0.12);
+  color: #1d4ed8;
+}
+
+.cl-kind-badge--calculation { background: #fee2e2; color: #b91c1c; }
+.cl-kind-badge--reading { background: #ede9fe; color: #6d28d9; }
+.cl-kind-badge--condition { background: #ffedd5; color: #c2410c; }
+
+.cl-level--basic { background: #dcfce7; color: #166534; }
+.cl-level--medium { background: #dbeafe; color: #1d4ed8; }
+.cl-level--advanced { background: #fce7f3; color: #be185d; }
+
+/* Markdown + maths content */
+.cl-md {
+  font-size: 14.5px;
+  line-height: 1.7;
+  color: var(--text-primary, #0f172a);
+  overflow-wrap: anywhere;
+}
+
+.cl-md > :first-child { margin-top: 0; }
+.cl-md > :last-child { margin-bottom: 0; }
+
+.cl-md p,
+.cl-md ul,
+.cl-md ol,
+.cl-md blockquote {
+  margin: 0 0 10px;
+}
+
+.cl-md ul,
+.cl-md ol {
+  padding-left: 22px;
+}
+
+.cl-md li {
+  margin-bottom: 4px;
+}
+
+.cl-md code {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 0.92em;
+  background: rgba(15, 23, 42, 0.06);
+  padding: 1px 5px;
+  border-radius: 5px;
+}
+
+.cl-md blockquote {
+  padding: 10px 14px;
+  border-left: 3px solid #3b82f6;
+  border-radius: 0 10px 10px 0;
+  background: rgba(59, 130, 246, 0.07);
+  color: var(--text-secondary, #334e7a);
+}
+
+.cl-md a {
+  color: #1d4ed8;
+  font-weight: 600;
+}
+
+.cl-md mjx-container[display="true"] {
+  overflow-x: auto;
+  overflow-y: hidden;
+  padding: 4px 0;
+}
+
+.cl-source {
+  margin: 4px 0 0;
+  font-size: 11.5px;
+  color: var(--text-muted, #64748b);
+}
+
+.cl-source a {
+  color: inherit;
+}
+
+/* ==========================================================================
+   2. SUBJECT CENTER — OVERVIEW TAB
+   ========================================================================== */
+.cl-overview-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 280px;
+  gap: 16px;
+  align-items: start;
+}
+
+.cl-overview-main {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  min-width: 0;
+}
+
+.cl-overview-cols {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+}
+
+.cl-progress-card {
+  background: linear-gradient(160deg, rgba(239, 246, 255, 0.95) 0%, rgba(255, 255, 255, 0.85) 100%);
+  border-color: rgba(59, 130, 246, 0.22);
+}
+
+.cl-progress-big {
+  font-size: 34px;
+  font-weight: 800;
+  color: #1d4ed8;
+  line-height: 1;
+}
+
+.cl-progress-bar {
+  height: 8px;
+  border-radius: 999px;
+  background: rgba(59, 130, 246, 0.14);
+  overflow: hidden;
+}
+
+.cl-progress-bar span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: linear-gradient(90deg, #1d4ed8, #3b82f6);
+}
+
+.cl-roadmap {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px 14px;
+}
+
+.cl-roadmap-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+.cl-roadmap-num {
+  width: 28px;
+  height: 28px;
+  flex-shrink: 0;
+  border-radius: 9px;
+  background: rgba(59, 130, 246, 0.12);
+  color: #1d4ed8;
+  font-size: 12.5px;
+  font-weight: 800;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.cl-roadmap-item.is-visited .cl-roadmap-num {
+  background: linear-gradient(135deg, #1d4ed8, #3b82f6);
+  color: #ffffff;
+}
+
+.cl-roadmap-link {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  padding: 6px 8px;
+  border-radius: 10px;
+  text-decoration: none;
+  flex: 1;
+  transition: background 0.15s ease;
+}
+
+.cl-roadmap-link:hover {
+  background: rgba(59, 130, 246, 0.08);
+}
+
+.cl-roadmap-title {
+  font-size: 13.5px;
+  font-weight: 700;
+  color: var(--text-primary, #0f172a);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.cl-roadmap-title .cl-title-vi {
+  font-weight: 500;
+}
+
+.cl-roadmap-meta {
+  font-size: 11.5px;
+  color: var(--text-muted, #64748b);
+}
+
+/* ==========================================================================
+   3. SUBJECT CENTER — CHAPTERS TAB
+   ========================================================================== */
+.cl-chapter-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  gap: 14px;
+}
+
+.cl-chapter-card {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 16px;
+  border-radius: 16px;
+  background: rgba(255, 255, 255, 0.94);
+  border: 1px solid rgba(148, 163, 184, 0.22);
+  text-decoration: none;
+  color: inherit;
+  transition: transform 0.16s ease, border-color 0.16s ease, box-shadow 0.16s ease;
+}
+
+.cl-chapter-card:hover,
+.cl-chapter-card:focus-visible {
+  transform: translateY(-2px);
+  border-color: rgba(59, 130, 246, 0.45);
+  box-shadow: 0 10px 22px rgba(29, 78, 216, 0.1);
+}
+
+.cl-chapter-card.is-visited {
+  border-left: 3px solid #3b82f6;
+}
+
+.cl-chapter-card-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.cl-chapter-num {
+  font-size: 11.5px;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: #1d4ed8;
+}
+
+.cl-chapter-badges {
+  display: inline-flex;
+  gap: 4px;
+  flex-wrap: wrap;
+}
+
+.cl-chapter-badges .cl-status-badge {
+  margin-left: 0;
+}
+
+.cl-chapter-title {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 800;
+  color: var(--text-primary, #0f172a);
+  line-height: 1.35;
+}
+
+.cl-chapter-title-vi {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text-secondary, #334e7a);
+}
+
+.cl-chapter-summary {
+  margin: 2px 0 0;
+  font-size: 12.5px;
+  color: var(--text-muted, #64748b);
+  line-height: 1.5;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.cl-chapter-meta {
+  margin-top: auto;
+  padding-top: 6px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text-muted, #64748b);
+}
+
+/* ==========================================================================
+   4. SUBJECT CENTER — EXAM PREP TAB
+   ========================================================================== */
+.cl-exam-group {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding-top: 6px;
+}
+
+.cl-exam-group + .cl-exam-group {
+  border-top: 1px dashed rgba(148, 163, 184, 0.35);
+  padding-top: 14px;
+}
+
+.cl-exam-group-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.cl-exam-group-head h5 {
+  margin: 0;
+  font-size: 13.5px;
+  font-weight: 800;
+  color: var(--text-primary, #0f172a);
+}
+
+.cl-formula-mini-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: 10px;
+}
+
+.cl-formula-mini {
+  padding: 10px 12px;
+  border-radius: 12px;
+  border: 1px solid rgba(148, 163, 184, 0.22);
+  background: rgba(255, 255, 255, 0.9);
+  min-width: 0;
+}
+
+.cl-formula-mini-name {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--text-muted, #64748b);
+}
+
+.cl-formula-math {
+  overflow-x: auto;
+  overflow-y: hidden;
+  color: var(--text-primary, #0f172a);
+  font-size: 14px;
+}
+
+/* ==========================================================================
+   5. CHAPTER PAGE — SHELL
+   ========================================================================== */
+.cl-main {
+  min-width: 0;
+}
+
+.cl-page {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  min-width: 0;
+}
+
+.cl-header {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 12px;
+}
+
+.cl-breadcrumb {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--text-muted, #64748b);
+}
+
+.cl-breadcrumb a {
+  color: #1d4ed8;
+  text-decoration: none;
+}
+
+.cl-breadcrumb a:hover {
+  text-decoration: underline;
+}
+
+.cl-header-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 16px;
+}
+
+.cl-header-text {
+  min-width: 0;
+}
+
+.cl-header-kicker {
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: #1d4ed8;
+}
+
+.cl-title {
+  margin: 4px 0 2px;
+  font-size: 26px;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  color: var(--text-primary, #0f172a);
+  line-height: 1.2;
+}
+
+.cl-title-vi-line {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--text-secondary, #334e7a);
+}
+
+.cl-header-summary {
+  margin: 8px 0 0;
+  max-width: 760px;
+  font-size: 13.5px;
+  line-height: 1.6;
+  color: var(--text-muted, #64748b);
+}
+
+.cl-header-nav {
+  display: flex;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+.cl-objectives summary {
+  cursor: pointer;
+  font-size: 13px;
+  font-weight: 700;
+  color: #1d4ed8;
+  margin-bottom: 8px;
+}
+
+/* Module tabs */
+.cl-module-tabs {
+  position: sticky;
+  top: 0;
+  z-index: 5;
+  display: flex;
+  gap: 8px;
+  overflow-x: auto;
+  padding: 6px 2px;
+  scrollbar-width: thin;
+}
+
+.cl-module-tab {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  height: 38px;
+  padding: 0 14px;
+  flex-shrink: 0;
+  border-radius: 12px;
+  border: 1px solid rgba(59, 130, 246, 0.16);
+  background: rgba(255, 255, 255, 0.9);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  color: #334155;
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all 0.16s ease;
+}
+
+.cl-module-tab svg {
+  width: 15px;
+  height: 15px;
+  color: #3b82f6;
+}
+
+.cl-module-tab:hover {
+  border-color: rgba(59, 130, 246, 0.42);
+  color: #1d4ed8;
+}
+
+.cl-module-tab.is-active {
+  background: linear-gradient(135deg, #1d4ed8 0%, #3b82f6 100%);
+  border-color: transparent;
+  color: #ffffff;
+  box-shadow: 0 6px 16px rgba(29, 78, 216, 0.26);
+}
+
+.cl-module-tab.is-active svg {
+  color: #ffffff;
+}
+
+.cl-module-count {
+  min-width: 20px;
+  height: 18px;
+  padding: 0 6px;
+  border-radius: 999px;
+  background: rgba(59, 130, 246, 0.14);
+  color: #1d4ed8;
+  font-size: 11px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.cl-module-tab.is-active .cl-module-count {
+  background: rgba(255, 255, 255, 0.25);
+  color: #ffffff;
+}
+
+/* Three columns */
+.cl-layout {
+  display: grid;
+  grid-template-columns: 240px minmax(0, 1fr) 210px;
+  gap: 16px;
+  align-items: start;
+}
+
+.cl-layout.is-nav-collapsed {
+  grid-template-columns: minmax(0, 1fr) 210px;
+}
+
+.cl-layout.is-nav-collapsed .cl-chapter-nav {
+  display: none;
+}
+
+.cl-chapter-nav,
+.cl-toc {
+  position: sticky;
+  top: 56px;
+  max-height: calc(100vh - 72px);
+  overflow-y: auto;
+  background: var(--card-bg, rgba(255, 255, 255, 0.86));
+  backdrop-filter: var(--card-blur, blur(14px));
+  -webkit-backdrop-filter: var(--card-blur, blur(14px));
+  border: 1px solid rgba(59, 130, 246, 0.14);
+  border-radius: 16px;
+  padding: 12px;
+}
+
+.cl-toc.is-empty {
+  display: none;
+}
+
+.cl-layout.is-toc-empty {
+  grid-template-columns: 240px minmax(0, 1fr);
+}
+
+.cl-layout.is-toc-empty.is-nav-collapsed {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.cl-side-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--text-muted, #64748b);
+  margin-bottom: 8px;
+}
+
+.cl-icon-btn {
+  border: none;
+  background: rgba(59, 130, 246, 0.1);
+  color: #1d4ed8;
+  width: 26px;
+  height: 26px;
+  border-radius: 8px;
+  cursor: pointer;
+  font-weight: 800;
+}
+
+.cl-chapter-list,
+.cl-toc-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.cl-chapter-link {
+  display: flex;
+  gap: 9px;
+  align-items: flex-start;
+  padding: 7px 8px;
+  border-radius: 10px;
+  text-decoration: none;
+  color: var(--text-primary, #0f172a);
+  font-size: 12.5px;
+  font-weight: 600;
+  line-height: 1.35;
+}
+
+.cl-chapter-link:hover {
+  background: rgba(59, 130, 246, 0.08);
+}
+
+.cl-chapter-link.is-current {
+  background: linear-gradient(135deg, rgba(37, 99, 235, 0.14), rgba(59, 130, 246, 0.08));
+  color: #1d4ed8;
+}
+
+.cl-chapter-link-num {
+  flex-shrink: 0;
+  width: 22px;
+  height: 22px;
+  border-radius: 7px;
+  background: rgba(59, 130, 246, 0.12);
+  color: #1d4ed8;
+  font-size: 11px;
+  font-weight: 800;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.cl-chapter-link.is-current .cl-chapter-link-num {
+  background: #1d4ed8;
+  color: #ffffff;
+}
+
+.cl-chapter-link-text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.cl-chapter-link-text small {
+  font-size: 11px;
+  font-weight: 500;
+  color: var(--text-muted, #64748b);
+}
+
+.cl-toc-item a {
+  display: block;
+  padding: 5px 8px;
+  border-radius: 8px;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--text-secondary, #334e7a);
+  text-decoration: none;
+  line-height: 1.35;
+}
+
+.cl-toc-item.is-sub a {
+  padding-left: 18px;
+  font-weight: 500;
+  font-size: 12px;
+  color: var(--text-muted, #64748b);
+}
+
+.cl-toc-item a:hover {
+  background: rgba(59, 130, 246, 0.08);
+  color: #1d4ed8;
+}
+
+.cl-content {
+  background: var(--card-bg, rgba(255, 255, 255, 0.86));
+  backdrop-filter: var(--card-blur, blur(14px));
+  -webkit-backdrop-filter: var(--card-blur, blur(14px));
+  border: var(--card-border, 1px solid rgba(59, 130, 246, 0.14));
+  border-radius: 20px;
+  padding: 20px 24px 24px;
+  box-shadow: 0 10px 26px rgba(15, 23, 42, 0.05);
+  min-width: 0;
+}
+
+.cl-chapter-nav-open {
+  display: none;
+  margin-bottom: 12px;
+}
+
+.cl-layout.is-nav-collapsed .cl-chapter-nav-open {
+  display: inline-flex;
+}
+
+#cl-module-body {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.cl-module-head {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid rgba(148, 163, 184, 0.2);
+}
+
+.cl-module-title {
+  margin: 0;
+  font-size: 19px;
+  font-weight: 800;
+  color: var(--text-primary, #0f172a);
+}
+
+.cl-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.cl-toolbar .sub-inline-search {
+  flex: 1 1 240px;
+}
+
+/* ==========================================================================
+   6. CHAPTER PAGE — MODULE CONTENT
+   ========================================================================== */
+.cl-topic {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  scroll-margin-top: 64px;
+}
+
+.cl-topic-title {
+  margin: 6px 0 0;
+  font-size: 17px;
+  font-weight: 800;
+  color: var(--text-primary, #0f172a);
+  scroll-margin-top: 64px;
+}
+
+.cl-block,
+.cl-mistake,
+.cl-example {
+  padding: 14px 16px;
+  border-radius: 14px;
+  border: 1px solid rgba(148, 163, 184, 0.22);
+  background: rgba(255, 255, 255, 0.78);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  scroll-margin-top: 64px;
+}
+
+.cl-block--definition {
+  border-left: 4px solid #3b82f6;
+}
+
+.cl-block--theorem {
+  border-left: 4px solid #7c3aed;
+  background: rgba(245, 243, 255, 0.7);
+}
+
+.cl-block--note {
+  border-left: 4px solid #f59e0b;
+}
+
+.cl-block-head {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.cl-block-title {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 800;
+  color: var(--text-primary, #0f172a);
+}
+
+/* Videos */
+.cl-video-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  gap: 14px;
+}
+
+.cl-video-card {
+  display: flex;
+  flex-direction: column;
+  border-radius: 14px;
+  overflow: hidden;
+  border: 1px solid rgba(148, 163, 184, 0.22);
+  background: rgba(255, 255, 255, 0.9);
+  text-decoration: none;
+  color: inherit;
+}
+
+.cl-video-frame {
+  position: relative;
+  aspect-ratio: 16 / 9;
+  background: #0f172a;
+}
+
+.cl-video-frame img,
+.cl-video-frame iframe {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  border: 0;
+}
+
+.cl-video-info {
+  padding: 12px 14px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.cl-video-info h4 {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--text-primary, #0f172a);
+}
+
+/* Vocabulary */
+.cl-vocab-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  gap: 10px;
+}
+
+.cl-vocab-item {
+  padding: 12px 14px;
+  border-radius: 12px;
+  border: 1px solid rgba(148, 163, 184, 0.22);
+  background: rgba(255, 255, 255, 0.85);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.cl-vocab-term {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 10px;
+}
+
+.cl-vocab-term strong {
+  font-size: 15px;
+  color: #1d4ed8;
+}
+
+.cl-vocab-term span {
+  font-size: 13.5px;
+  font-weight: 700;
+  color: var(--text-primary, #0f172a);
+}
+
+.cl-vocab-expl,
+.cl-vocab-example {
+  margin: 0;
+  font-size: 12.5px;
+  line-height: 1.5;
+  color: var(--text-secondary, #334e7a);
+}
+
+.cl-vocab-example {
+  font-style: italic;
+  color: var(--text-muted, #64748b);
+}
+
+.cl-vocab-example span {
+  font-style: normal;
+  font-weight: 700;
+}
+
+/* Formulas */
+.cl-formula-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  gap: 12px;
+}
+
+.cl-formula-card {
+  padding: 12px 14px;
+  border-radius: 14px;
+  border: 1px solid rgba(148, 163, 184, 0.22);
+  background: rgba(255, 255, 255, 0.9);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+  break-inside: avoid;
+}
+
+.cl-formula-card h4 {
+  margin: 0;
+  font-size: 13.5px;
+  font-weight: 800;
+  color: var(--text-primary, #0f172a);
+}
+
+.cl-formula-row {
+  display: grid;
+  grid-template-columns: 82px minmax(0, 1fr);
+  gap: 8px;
+  align-items: baseline;
+}
+
+.cl-formula-row > span {
+  font-size: 11px;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--text-muted, #64748b);
+}
+
+.cl-formula-row .cl-md {
+  font-size: 13px;
+}
+
+.cl-print-title {
+  display: none;
+}
+
+/* Mistakes */
+.cl-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.cl-chip {
+  padding: 6px 12px;
+  border-radius: 999px;
+  border: 1px solid rgba(59, 130, 246, 0.2);
+  background: rgba(255, 255, 255, 0.9);
+  color: #334155;
+  font-family: inherit;
+  font-size: 12.5px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.cl-chip.is-active {
+  background: #1d4ed8;
+  border-color: #1d4ed8;
+  color: #ffffff;
+}
+
+.cl-mistake-compare {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.cl-mistake-wrong,
+.cl-mistake-right {
+  padding: 10px 12px;
+  border-radius: 12px;
+  min-width: 0;
+}
+
+.cl-mistake-wrong {
+  background: rgba(254, 226, 226, 0.6);
+  border: 1px solid rgba(220, 38, 38, 0.2);
+}
+
+.cl-mistake-right {
+  background: rgba(220, 252, 231, 0.6);
+  border: 1px solid rgba(22, 163, 74, 0.22);
+}
+
+.cl-mistake-wrong > span,
+.cl-mistake-right > span {
+  display: block;
+  font-size: 11.5px;
+  font-weight: 800;
+  margin-bottom: 4px;
+}
+
+.cl-mistake-wrong > span { color: #b91c1c; }
+.cl-mistake-right > span { color: #15803d; }
+
+.cl-mistake-note {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.55;
+  color: var(--text-secondary, #334e7a);
+}
+
+/* Worked examples */
+.cl-example-problem {
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: rgba(59, 130, 246, 0.06);
+}
+
+.cl-reveal {
+  padding: 12px 14px;
+  border-radius: 12px;
+  border: 1px dashed rgba(59, 130, 246, 0.35);
+}
+
+.cl-hint {
+  background: rgba(254, 243, 199, 0.5);
+  border-color: rgba(217, 119, 6, 0.35);
+}
+
+.cl-steps {
+  margin: 0 0 10px;
+  padding-left: 22px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.cl-answer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 12px;
+  border-radius: 10px;
+  background: rgba(220, 252, 231, 0.7);
+}
+
+.cl-answer > span {
+  font-size: 12px;
+  font-weight: 800;
+  color: #15803d;
+}
+
+/* ==========================================================================
+   7. DARK MODE
+   ========================================================================== */
+html[data-theme="dark"] .cl-card,
+html[data-theme="dark"] .cl-chapter-card,
+html[data-theme="dark"] .cl-formula-mini,
+html[data-theme="dark"] .cl-block,
+html[data-theme="dark"] .cl-mistake,
+html[data-theme="dark"] .cl-example,
+html[data-theme="dark"] .cl-video-card,
+html[data-theme="dark"] .cl-vocab-item,
+html[data-theme="dark"] .cl-formula-card,
+html[data-theme="dark"] .cl-module-tab,
+html[data-theme="dark"] .cl-chip {
+  background: rgba(15, 23, 42, 0.82);
+  border-color: rgba(148, 163, 184, 0.18);
+  color: #e2e8f0;
+}
+
+html[data-theme="dark"] .cl-content,
+html[data-theme="dark"] .cl-chapter-nav,
+html[data-theme="dark"] .cl-toc {
+  background: rgba(15, 23, 42, 0.78);
+  border-color: rgba(148, 163, 184, 0.16);
+}
+
+html[data-theme="dark"] .cl-progress-card {
+  background: linear-gradient(160deg, rgba(30, 58, 138, 0.45) 0%, rgba(15, 23, 42, 0.82) 100%);
+}
+
+html[data-theme="dark"] .cl-block--theorem {
+  background: rgba(46, 16, 101, 0.35);
+}
+
+html[data-theme="dark"] .cl-card-title,
+html[data-theme="dark"] .cl-chapter-title,
+html[data-theme="dark"] .cl-roadmap-title,
+html[data-theme="dark"] .cl-title,
+html[data-theme="dark"] .cl-module-title,
+html[data-theme="dark"] .cl-topic-title,
+html[data-theme="dark"] .cl-block-title,
+html[data-theme="dark"] .cl-video-info h4,
+html[data-theme="dark"] .cl-formula-card h4,
+html[data-theme="dark"] .cl-exam-group-head h5,
+html[data-theme="dark"] .cl-vocab-term span,
+html[data-theme="dark"] .cl-md,
+html[data-theme="dark"] .cl-formula-math,
+html[data-theme="dark"] .cl-chapter-link {
+  color: #f1f5f9;
+}
+
+html[data-theme="dark"] .cl-muted,
+html[data-theme="dark"] .cl-title-vi,
+html[data-theme="dark"] .cl-chapter-summary,
+html[data-theme="dark"] .cl-chapter-meta,
+html[data-theme="dark"] .cl-roadmap-meta,
+html[data-theme="dark"] .cl-source,
+html[data-theme="dark"] .cl-header-summary,
+html[data-theme="dark"] .cl-chapter-link-text small,
+html[data-theme="dark"] .cl-toc-item a,
+html[data-theme="dark"] .cl-vocab-example {
+  color: #94a3b8;
+}
+
+html[data-theme="dark"] .cl-chapter-title-vi,
+html[data-theme="dark"] .cl-title-vi-line,
+html[data-theme="dark"] .cl-check-list li,
+html[data-theme="dark"] .cl-vocab-expl,
+html[data-theme="dark"] .cl-mistake-note {
+  color: #cbd5e1;
+}
+
+html[data-theme="dark"] .cl-chapter-num,
+html[data-theme="dark"] .cl-header-kicker,
+html[data-theme="dark"] .cl-breadcrumb a,
+html[data-theme="dark"] .cl-vocab-term strong,
+html[data-theme="dark"] .cl-progress-big,
+html[data-theme="dark"] .cl-objectives summary,
+html[data-theme="dark"] .cl-md a {
+  color: #93c5fd;
+}
+
+html[data-theme="dark"] .cl-module-tab.is-active,
+html[data-theme="dark"] .cl-chip.is-active {
+  background: linear-gradient(135deg, #1d4ed8 0%, #3b82f6 100%);
+  color: #ffffff;
+}
+
+html[data-theme="dark"] .cl-chapter-link.is-current {
+  background: rgba(59, 130, 246, 0.22);
+  color: #bfdbfe;
+}
+
+html[data-theme="dark"] .cl-page .sub-btn-soft,
+html[data-theme="dark"] .cl-panel .sub-btn-soft {
+  background: rgba(59, 130, 246, 0.2);
+  border-color: rgba(96, 165, 250, 0.35);
+  color: #bfdbfe;
+}
+
+html[data-theme="dark"] .cl-md code { background: rgba(148, 163, 184, 0.16); }
+html[data-theme="dark"] .cl-md blockquote { background: rgba(59, 130, 246, 0.12); color: #cbd5e1; }
+html[data-theme="dark"] .cl-example-problem { background: rgba(59, 130, 246, 0.12); }
+html[data-theme="dark"] .cl-hint { background: rgba(120, 53, 15, 0.3); }
+html[data-theme="dark"] .cl-answer { background: rgba(20, 83, 45, 0.45); }
+html[data-theme="dark"] .cl-answer > span { color: #86efac; }
+html[data-theme="dark"] .cl-mistake-wrong { background: rgba(127, 29, 29, 0.35); }
+html[data-theme="dark"] .cl-mistake-right { background: rgba(20, 83, 45, 0.4); }
+html[data-theme="dark"] .cl-mistake-wrong > span { color: #fca5a5; }
+html[data-theme="dark"] .cl-mistake-right > span { color: #86efac; }
+html[data-theme="dark"] .cl-status-badge { background: rgba(146, 64, 14, 0.35); color: #fcd34d; }
+html[data-theme="dark"] .cl-state--ready,
+html[data-theme="dark"] .cl-level--basic { background: rgba(20, 83, 45, 0.5); color: #86efac; }
+html[data-theme="dark"] .cl-state--practice,
+html[data-theme="dark"] .cl-level--medium,
+html[data-theme="dark"] .cl-kind-badge { background: rgba(30, 64, 175, 0.4); color: #bfdbfe; }
+html[data-theme="dark"] .cl-state--empty { background: rgba(51, 65, 85, 0.6); color: #cbd5e1; }
+html[data-theme="dark"] .cl-level--advanced { background: rgba(131, 24, 67, 0.45); color: #fbcfe8; }
+
+/* ==========================================================================
+   8. RESPONSIVE
+   ========================================================================== */
+@media (max-width: 1280px) {
+  .cl-layout,
+  .cl-layout.is-nav-collapsed {
+    grid-template-columns: minmax(0, 1fr) 200px;
+  }
+
+  .cl-layout.is-toc-empty,
+  .cl-layout.is-toc-empty.is-nav-collapsed {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .cl-layout:not(.is-nav-collapsed) .cl-chapter-nav {
+    position: fixed;
+    top: 16px;
+    left: 16px;
+    bottom: 16px;
+    width: 280px;
+    max-height: none;
+    z-index: 60;
+    box-shadow: 0 20px 50px rgba(15, 23, 42, 0.25);
+  }
+}
+
+@media (max-width: 1100px) {
+  .cl-overview-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 1024px) {
+  .cl-layout,
+  .cl-layout.is-nav-collapsed,
+  .cl-layout.is-toc-empty {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .cl-toc {
+    display: none;
+  }
+}
+
+@media (max-width: 768px) {
+  .app.cl-app {
+    display: block !important;
+    padding: 0 12px 18px !important;
+  }
+
+  .cl-header-row {
+    flex-direction: column;
+  }
+
+  .cl-title {
+    font-size: 21px;
+  }
+
+  .cl-content {
+    padding: 14px;
+  }
+
+  .cl-overview-cols,
+  .cl-roadmap,
+  .cl-mistake-compare {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* ==========================================================================
+   9. PRINT — Cheat Sheet "Download PDF"
+   ========================================================================== */
+@media print {
+  html.cl-printing .sidebar,
+  html.cl-printing .topbar,
+  html.cl-printing .sub-mobile-nav,
+  html.cl-printing .cl-header,
+  html.cl-printing .cl-module-tabs,
+  html.cl-printing .cl-chapter-nav,
+  html.cl-printing .cl-toc,
+  html.cl-printing .cl-chapter-nav-open,
+  html.cl-printing .cl-module-head,
+  html.cl-printing .cl-no-print,
+  html.cl-printing .footer,
+  html.cl-printing .cl-status-badge {
+    display: none !important;
+  }
+
+  html.cl-printing,
+  html.cl-printing body {
+    background: #ffffff !important;
+  }
+
+  html.cl-printing .cl-layout {
+    display: block;
+  }
+
+  html.cl-printing .cl-content {
+    border: none;
+    box-shadow: none;
+    padding: 0;
+    background: #ffffff;
+  }
+
+  html.cl-printing .cl-print-title {
+    display: block;
+    font-size: 16px;
+    margin: 0 0 8px;
+  }
+
+  html.cl-printing .cl-formula-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  html.cl-printing .cl-formula-card,
+  html.cl-printing .cl-md,
+  html.cl-printing .cl-formula-card h4 {
+    color: #000000 !important;
+    background: #ffffff !important;
+  }
+}

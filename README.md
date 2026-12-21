@@ -332,6 +332,17 @@ Trang Quản trị Admin (`pages/admin/admin.html`) đã được nâng cấp to
 
 ---
 
+## 8. Học Theo Chương (Chapter-based Learning) – thử nghiệm MAE101
+
+Trang môn học có thêm chế độ học theo chương, bật riêng cho từng môn (hiện chỉ MAE101). Các môn khác vẫn giữ giao diện cũ.
+
+- **Dữ liệu:** `subject_learning_profiles` (bật/tắt + tổng quan môn), `subject_chapters`, `chapter_topics`, `chapter_modules` (bật/tắt, thứ tự module theo chương), `chapter_items` (mọi loại nội dung: theory, video, vocabulary, formula, mistake, example; có nguồn, giấy phép, trạng thái duyệt), `chapter_quiz_map` (nối chương với bộ đề có sẵn). Bảng tự tạo trong `initDb.js`.
+- **Trạng thái nội dung:** `draft → pending_review → approved → published → archived`. Member chỉ thấy `published`; Staff/Admin/Owner xem trước cả bản nháp (có nhãn "Draft · Nháp").
+- **Nạp dữ liệu thử nghiệm:** `cd backend && node seedChapterLearning.js` (thêm `--reset` để tạo lại). Tạo 11 chương MAE101 ở trạng thái nháp, gắn 30 bộ đề, và nội dung mẫu cho Chương 7 (Đạo hàm). Đây là dữ liệu minh họa, cần Ban Học thuật duyệt trước khi xuất bản.
+- **API:** `GET /api/subjects/:code` trả thêm `chapterLearning`; `GET /api/chapters/:id` trả toàn bộ nội dung một chương.
+- **Giao diện:** tab Overview | Chapters | Practice | Exam Prep | Resources trong `pages/subjects/subjects.html`; trang chương `pages/subjects/chapter.html?id=<id>&m=<module>`.
+- **Quy ước nội dung:** các trường văn bản là Markdown, công thức viết bằng `\( … \)` hoặc `\[ … \]`; riêng `formula.latex` là LaTeX thuần.
+
 ## 5. Quy Trình Vận Hành & Cập Nhật Code (Production 24/7)
 
 ### 1. Thông Tin Triển Khai Production

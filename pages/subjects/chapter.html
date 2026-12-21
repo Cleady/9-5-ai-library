@@ -1,0 +1,278 @@
+<!DOCTYPE html>
+<html lang="vi">
+
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="description" content="Chapter learning – theory, videos, vocabulary, formulas, worked examples and practice for each chapter on 9.5 AI CLUB." />
+    <title>Chapter – 9.5 AI CLUB</title>
+    <!-- Initialize Theme & Sidebar State before paint (anti-FOUC) -->
+    <script src="/js/theme-init.js"></script>
+    <link rel="stylesheet" href="/css/style.css" />
+    <link rel="stylesheet" href="/css/notifications.css" />
+    <link rel="stylesheet" href="/css/subjects.css" />
+    <link rel="stylesheet" href="/css/chapter-learning.css" />
+    <link rel="icon" type="image/png" href="/assets/icon/favicon-32.png" />
+</head>
+
+<body>
+    <div class="app sub-app cl-app">
+
+        <!-- ======================== A. EXISTING MAIN SIDEBAR ======================== -->
+        <aside class="sidebar" id="main-sidebar">
+
+            <!-- Logo + slogan -->
+            <a href="../../home_page/home_page.html" class="sidebar-brand">
+                <span class="brand-logo"></span>
+                <div class="brand-text">
+                    <strong>9.5 AI CLUB</strong>
+                    <small>Learn · Build · Grow</small>
+                </div>
+            </a>
+
+            <!-- Main Navigation -->
+            <nav class="sidebar-nav" aria-label="Main Navigation">
+                <ul>
+                    <li>
+                        <a href="../../home_page/home_page.html" class="nav-link">
+                            <span class="nav-icon home-icon"></span>
+                            <span class="nav-label">Home</span>
+                        </a>
+                    </li>
+                    <li>
+                        <a href="subjects.html" class="nav-link is-active">
+                            <span class="nav-icon subjects-icon"></span>
+                            <span class="nav-label">Subject</span>
+                        </a>
+                    </li>
+                    <li>
+                        <a href="../lectures/lectures.html" class="nav-link">
+                            <span class="nav-icon lectures-icon"></span>
+                            <span class="nav-label">Lectures</span>
+                        </a>
+                    </li>
+                    <li>
+                        <a href="../practice/practice.html" class="nav-link">
+                            <span class="nav-icon practice-icon"></span>
+                            <span class="nav-label">Practice</span>
+                        </a>
+                    </li>
+                    <li>
+                        <a href="../history.html" class="nav-link">
+                            <span class="nav-icon history-icon"></span>
+                            <span class="nav-label">History</span>
+                        </a>
+                    </li>
+                </ul>
+            </nav>
+
+            <!-- Secondary Navigation -->
+            <nav class="sidebar-nav sidebar-nav-secondary" aria-label="Secondary Navigation">
+                <ul>
+                    <li>
+                        <a href="../favorites.html" class="nav-link">
+                            <span class="nav-icon favorites-icon"></span>
+                            <span class="nav-label">Favorites</span>
+                        </a>
+                    </li>
+                    <li>
+                        <a href="../lectures/resources.html" class="nav-link">
+                            <span class="nav-icon resources-icon"></span>
+                            <span class="nav-label">Resources</span>
+                        </a>
+                    </li>
+                    <li>
+                        <a href="../community/community-feed.html" class="nav-link">
+                            <span class="nav-icon community-icon"></span>
+                            <span class="nav-label">Community</span>
+                        </a>
+                    </li>
+                    <li>
+                        <a href="../settings/settings.html" class="nav-link">
+                            <span class="nav-icon settings-icon"></span>
+                            <span class="nav-label">Settings</span>
+                        </a>
+                    </li>
+                </ul>
+            </nav>
+
+            <!-- Promo card -->
+            <a href="#" class="sidebar-promo">
+                <p>Knowledge for a better tomorrow</p>
+                <span class="promo-arrow" aria-hidden="true"></span>
+            </a>
+
+        </aside>
+
+        <main class="main cl-main">
+
+                <header class="topbar">
+                    <form class="search" role="search" action="#" method="get">
+                        <span class="search-icon" aria-hidden="true"></span>
+
+                        <label for="site-search" class="visually-hidden">Search lectures, topics, documents</label>
+                        <input type="search" id="site-search" name="q" class="search-input"
+                            placeholder="Search lectures, topics, or resources..." autocomplete="off" />
+
+                        <span class="search-shortcut" aria-hidden="true">
+                            <kbd>Ctrl</kbd>
+                            <kbd>K</kbd>
+                        </span>
+                    </form>
+
+                    <div class="topbar-actions">
+                        <!-- Notifications -->
+                        <div class="notification">
+                            <button type="button" class="icon-button" aria-label="Notifications"
+                                aria-expanded="false" aria-controls="notification-panel">
+                                <span class="bell-icon" aria-hidden="true"></span>
+                                <span class="notification-dot" aria-hidden="true" hidden></span>
+                            </button>
+
+                            <section class="notification-panel" id="notification-panel" aria-label="Notifications" hidden>
+                                <header class="notification-header">
+                                    <p class="notification-title">Notifications</p>
+                                    <button type="button" class="notification-clear">Mark all as read</button>
+                                </header>
+
+                                <ul class="notification-list"></ul>
+
+                                <a href="/pages/community/community-notifications.html" class="notification-footer">View all notifications</a>
+                            </section>
+                        </div>
+
+                        <!-- User menu -->
+                        <div class="user-menu">
+                            <button type="button" class="user-menu-toggle" aria-haspopup="menu" aria-expanded="false"
+                                aria-controls="user-menu-list">
+                                <span class="user-avatar" aria-hidden="true">A</span>
+                                <span class="user-name">Student</span>
+                                <span class="user-chevron" aria-hidden="true"></span>
+                                <span class="role-badge">Member</span>
+                            </button>
+
+                            <ul class="user-menu-list" id="user-menu-list" role="menu" hidden>
+                                <li role="none">
+                                    <a href="/pages/settings/settings.html#profile" role="menuitem"><span class="menu-icon profile-icon"
+                                            aria-hidden="true"></span>Profile</a>
+                                </li>
+                                <li role="none">
+                                    <a href="/pages/settings/settings.html#password" id="user-menu-change-pwd" role="menuitem"><span class="menu-icon password-icon"
+                                            aria-hidden="true"></span>Change Password</a>
+                                </li>
+                                <li role="none">
+                                    <a href="/pages/auth/login.html" id="user-logout-link" role="menuitem" data-com-logout><span class="menu-icon logout-icon"
+                                            aria-hidden="true"></span>Log Out</a>
+                                </li>
+                            </ul>
+                        </div>
+                    </div>
+                </header>
+
+                <nav class="sub-mobile-nav" aria-label="Quick Navigation">
+                    <a href="../../home_page/home_page.html">Home</a>
+                    <a href="subjects.html" class="is-active">Subject</a>
+                    <a href="../lectures/lectures.html">Lectures</a>
+                    <a href="../practice/practice.html">Practice</a>
+                    <a href="../lectures/resources.html">Resources</a>
+                </nav>
+
+            <!-- Status / Error Banner -->
+            <div id="cl-status" class="sub-status-banner" hidden>
+                <h2 id="cl-status-title">Loading chapter…</h2>
+                <p id="cl-status-desc"></p>
+                <a href="subjects.html" class="sub-btn-primary">Back to Subject Center</a>
+            </div>
+
+            <div id="cl-page" class="cl-page" hidden>
+
+                <!-- 1. CHAPTER HEADER -->
+                <section class="sub-hero-card cl-header" aria-labelledby="cl-title">
+                    <nav class="cl-breadcrumb" aria-label="Breadcrumb">
+                        <a href="subjects.html" id="cl-crumb-subjects">Subjects</a>
+                        <span aria-hidden="true">/</span>
+                        <a href="subjects.html" id="cl-crumb-subject">…</a>
+                        <span aria-hidden="true">/</span>
+                        <span id="cl-crumb-chapter" aria-current="page">…</span>
+                    </nav>
+                    <div class="cl-header-row">
+                        <div class="cl-header-text">
+                            <span class="cl-header-kicker" id="cl-kicker">Chapter</span>
+                            <h1 class="cl-title" id="cl-title">Loading…</h1>
+                            <p class="cl-title-vi-line" id="cl-title-vi"></p>
+                            <p class="cl-header-summary" id="cl-summary"></p>
+                        </div>
+                        <div class="cl-header-nav">
+                            <a class="sub-btn-soft" id="cl-prev" href="#" hidden>← Previous</a>
+                            <a class="sub-btn-soft" id="cl-next" href="#" hidden>Next →</a>
+                        </div>
+                    </div>
+                    <details class="cl-objectives" id="cl-objectives" hidden>
+                        <summary>Learning objectives · Mục tiêu học tập</summary>
+                        <ul class="cl-check-list" id="cl-objectives-list"></ul>
+                    </details>
+                </section>
+
+                <!-- 2. MODULE TABS (horizontal scroll on small screens) -->
+                <nav class="cl-module-tabs" id="cl-module-tabs" role="tablist" aria-label="Chapter modules"></nav>
+
+                <!-- 3. THREE-COLUMN LEARNING LAYOUT -->
+                <div class="cl-layout" id="cl-layout">
+                    <aside class="cl-chapter-nav" id="cl-chapter-nav" aria-label="Chapters of this subject">
+                        <div class="cl-side-head">
+                            <span>Chapters</span>
+                            <button type="button" class="cl-icon-btn" id="cl-chapter-nav-close" aria-label="Collapse chapter list">«</button>
+                        </div>
+                        <ol class="cl-chapter-list" id="cl-chapter-list"></ol>
+                    </aside>
+
+                    <section class="cl-content" id="cl-content" aria-live="polite">
+                        <button type="button" class="sub-btn-soft cl-chapter-nav-open" id="cl-chapter-nav-open" aria-controls="cl-chapter-nav">☰ Chapters</button>
+                        <div id="cl-module-body"></div>
+                    </section>
+
+                    <aside class="cl-toc" id="cl-toc" aria-label="On this page">
+                        <div class="cl-side-head"><span>On this page</span></div>
+                        <ul class="cl-toc-list" id="cl-toc-list"></ul>
+                    </aside>
+                </div>
+            </div>
+
+                <footer class="footer">
+                    <div class="footer-left">
+                        <a href="../../index.html" class="footer-brand">
+                            <span class="footer-logo" aria-hidden="true"></span>
+                            9.5 AI CLUB
+                        </a>
+                        <span class="footer-divider" aria-hidden="true"></span>
+                        <p class="footer-tagline">9.5 AI Club · FPT University</p>
+                    </div>
+                    <div class="footer-right">
+                        <nav class="footer-nav" aria-label="Footer Links">
+                            <ul>
+                                <li><a href="#">Privacy</a></li>
+                                <li><a href="#">Terms</a></li>
+                                <li><a href="#">Contact</a></li>
+                            </ul>
+                        </nav>
+                        <span class="footer-divider" aria-hidden="true"></span>
+                        <p class="footer-note">Members only</p>
+                    </div>
+                </footer>
+
+        </main>
+    </div>
+
+    <div id="sub-toast" class="sub-toast" role="status" aria-live="polite"></div>
+
+    <script src="/js/main.js"></script>
+    <script src="/js/sidebar-toggle.js?v=20261121v2" defer></script>
+    <script src="/js/notifications-bell.js"></script>
+    <script src="/js/syncProfile.js"></script>
+    <script src="/js/mathjax-config.js"></script>
+    <script src="/assets/vendor/mathjax/tex-svg.js" defer></script>
+    <script src="/js/chapter-learning-render.js"></script>
+    <script src="/js/chapter-learning.js"></script>
+</body>
+
+</html>

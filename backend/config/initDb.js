@@ -13,6 +13,7 @@ const {
   normalizeTermLabel,
   readQuizzesIndexFresh
 } = require('./subjectPresets');
+const { ensureChapterLearningSchema } = require('./chapterLearningSchema');
 
 const STORE_PATH = path.join(__dirname, '../data/lms-store.json');
 
@@ -1206,6 +1207,9 @@ async function initDatabase() {
 
     // 19. Đồng bộ toàn bộ 9 môn học chuẩn & các môn phát sinh từ quizzes-index.json vào bảng courses
     await syncCoursesFromQuizzesAndPresets();
+
+    // 20. Bảng cho hệ thống học theo chương (Chapter-based Learning): chương, chủ đề, module, nội dung
+    await ensureChapterLearningSchema(db);
 
     console.log('🎉 Database tables initialized and ready.');
   } catch (err) {

@@ -20,6 +20,7 @@ const {
   getCanonicalSubject,
   normalizeIconKey
 } = require('../config/subjectPresets');
+const { getSubjectChapterLearning } = require('../services/chapterLearningService');
 
 const QUIZZES_INDEX_PATH = path.resolve(__dirname, '../data/quizzes-index.json');
 let cachedQuizzesIndex = { generatedAt: null, subjects: [], quizzes: [] };
@@ -943,6 +944,14 @@ exports.getSubjectDetail = async (req, res) => {
         ? { type: 'practice_subject', id: Number(practiceSubjectId) }
         : null;
 
+    // Chapter-based Learning (only for subjects that opted in via subject_learning_profiles)
+    let chapterLearning = { enabled: false };
+    try {
+      chapterLearning = await getSubjectChapterLearning(courseId, req.user);
+    } catch (clErr) {
+      console.warn('[SubjectController] Chapter learning unavailable:', clErr.message);
+    }
+
     res.json({
       success: true,
       subject: {
@@ -973,7 +982,8 @@ exports.getSubjectDetail = async (req, res) => {
       lectures: flatLectures,
       lectureChapters,
       practiceChapters,
-      resources
+      resources,
+      chapterLearning
     });
   } catch (err) {
     console.error('[SubjectController] Error in getSubjectDetail:', err);
