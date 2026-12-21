@@ -342,6 +342,8 @@ Trang môn học có thêm chế độ học theo chương, bật riêng cho t�
 - **API:** `GET /api/subjects/:code` trả thêm `chapterLearning`; `GET /api/chapters/:id` trả toàn bộ nội dung một chương.
 - **Giao diện:** tab Overview | Chapters | Practice | Exam Prep | Resources trong `pages/subjects/subjects.html`; trang chương `pages/subjects/chapter.html?id=<id>&m=<module>`.
 - **Quy ước nội dung:** các trường văn bản là Markdown, công thức viết bằng `\( … \)` hoặc `\[ … \]`; riêng `formula.latex` là LaTeX thuần.
+- **CMS (Admin → Chapter Content):** soạn chương, chủ đề, nội dung từng module, bật/tắt module, gắn bộ đề, xem trước trực tiếp. API ở `/api/cms/*` (`backend/routes/chapterCmsRoutes.js`), giao diện `js/admin-chapters.js` + `css/admin-chapters.css`.
+- **Phân quyền duyệt:** Staff/Developer soạn và gửi duyệt (chỉ sửa được mục Nháp/Chờ duyệt); Admin/Owner duyệt, xuất bản, thu hồi, lưu trữ, xóa. Mục đã xuất bản không xóa được (phải lưu trữ trước). Nội dung từ nguồn ngoài phải có link hoặc tác giả; nội dung có giấy phép phải ghi chú giấy phép. Mọi thay đổi ghi vào `audit_logs`.
 
 ## 5. Quy Trình Vận Hành & Cập Nhật Code (Production 24/7)
 
