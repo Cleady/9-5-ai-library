@@ -27,6 +27,8 @@ const studyCommentRoutes = require('./routes/studyCommentRoutes');
 const feedbackRoutes = require('./routes/feedbackRoutes');
 const practiceRoutes = require('./routes/practiceRoutes');
 const subjectRoutes = require('./routes/subjectRoutes');
+const chapterRoutes = require('./routes/chapterRoutes');
+const chapterCmsRoutes = require('./routes/chapterCmsRoutes');
 const { initDatabase } = require('./config/initDb');
 
 const app = express();
@@ -67,6 +69,8 @@ app.use('/api/study-comments', studyCommentRoutes);
 app.use('/api/feedback', feedbackRoutes);
 app.use('/api/practice', practiceRoutes);
 app.use('/api/subjects', subjectRoutes);
+app.use('/api/chapters', chapterRoutes);
+app.use('/api/cms', chapterCmsRoutes);
 
 // 2. Lớp chặn bổ sung đặt trước static: trả 404 cho các đường dẫn nhạy cảm
 app.use((req, res, next) => {

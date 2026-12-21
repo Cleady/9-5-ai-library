@@ -420,6 +420,17 @@
     var panelLectures = document.getElementById('sub-panel-lectures');
     var panelPractice = document.getElementById('sub-panel-practice');
     var panelResources = document.getElementById('sub-panel-resources');
+    var panelOverview = document.getElementById('sub-panel-overview');
+    var panelChapters = document.getElementById('sub-panel-chapters');
+    var panelExamPrep = document.getElementById('sub-panel-examprep');
+    var overviewBody = document.getElementById('sub-overview-body');
+    var overviewActions = document.getElementById('sub-overview-actions');
+    var chaptersBody = document.getElementById('sub-chapters-body');
+    var chaptersCountPill = document.getElementById('sub-chapters-count-pill');
+    var examPrepBody = document.getElementById('sub-examprep-body');
+    var practiceChapterWrap = document.getElementById('sub-practice-chapter-filter-wrap');
+    var practiceChapterSelect = document.getElementById('sub-practice-chapter-filter');
+    var CL = window.Lib95.chapterRender || null;
 
     var lecturesCountPill = document.getElementById('sub-lectures-count-pill');
     var lecturesViewAll = document.getElementById('sub-lectures-viewall');
@@ -437,6 +448,8 @@
     var resourcesToolbar = document.getElementById('sub-resources-toolbar');
     var resourcesSearchInput = document.getElementById('sub-res-search-input');
     var resourcesExtSelect = document.getElementById('sub-res-ext-filter');
+    var resourcesChapterWrap = document.getElementById('sub-res-chapter-filter-wrap');
+    var resourcesChapterSelect = document.getElementById('sub-res-chapter-filter');
     var resourcesBody = document.getElementById('sub-resources-body');
 
     // Dialog wiring
@@ -460,7 +473,7 @@
     var urlParams = new URLSearchParams(window.location.search);
     var requestedId = (urlParams.get('id') || urlParams.get('code') || urlParams.get('subject') || '').trim();
     var requestedTab = (urlParams.get('tab') || 'lectures').trim().toLowerCase();
-    if (['lectures', 'practice', 'resources'].indexOf(requestedTab) === -1) {
+    if (['lectures', 'practice', 'resources', 'overview', 'chapters', 'examprep'].indexOf(requestedTab) === -1) {
       requestedTab = 'lectures';
     }
 
@@ -473,8 +486,10 @@
       currentDetail: null,
       detailController: null,
       practiceFilter: '',
+      practiceChapter: 'all',
       resourceFilter: '',
-      resourceExt: 'all'
+      resourceExt: 'all',
+      resourceChapter: 'all'
     };
 
     function syncUrl() {
@@ -576,22 +591,57 @@
     }
 
     /* --- Tab Visibility & Content Switching (Zero Page Reload) --- */
+    // Chapter-based Learning is on when the subject opted in AND the user can see at least one chapter.
+    function isChapterLearning(detail) {
+      var cl = detail && detail.chapterLearning;
+      return Boolean(CL && cl && cl.enabled && Array.isArray(cl.chapters) && cl.chapters.length > 0);
+    }
+
     function applyActiveTab() {
+      var chapterMode = isChapterLearning(state.currentDetail);
+      var allowedTabs = chapterMode
+        ? ['overview', 'chapters', 'practice', 'examprep', 'resources']
+        : ['lectures', 'practice', 'resources'];
+      if (allowedTabs.indexOf(state.activeTab) === -1) {
+        state.activeTab = chapterMode ? 'overview' : 'lectures';
+      }
       var tab = state.activeTab;
+
       tabButtons.forEach(function (btn) {
-        var isActive = btn.getAttribute('data-sub-tab') === tab;
+        var btnTab = btn.getAttribute('data-sub-tab');
+        var isActive = btnTab === tab;
+        btn.hidden = allowedTabs.indexOf(btnTab) === -1;
         btn.classList.toggle('is-active', isActive);
         btn.setAttribute('aria-selected', isActive ? 'true' : 'false');
       });
 
-      // Default "lectures" tab matches reference screenshot: Lectures + Practice preview + Resources preview.
-      // "practice" tab expands full Practice Quizzes view; "resources" tab expands full Resources view.
-      if (panelLectures) panelLectures.hidden = tab !== 'lectures';
-      if (panelPractice) panelPractice.hidden = tab === 'resources';
-      if (panelResources) panelResources.hidden = tab === 'practice';
+      if (chapterMode) {
+        // Overview | Chapters | Practice | Exam Prep | Resources — one panel per tab
+        if (panelOverview) panelOverview.hidden = tab !== 'overview';
+        if (panelChapters) panelChapters.hidden = tab !== 'chapters';
+        if (panelLectures) panelLectures.hidden = true;
+        if (panelPractice) panelPractice.hidden = tab !== 'practice';
+        if (panelExamPrep) panelExamPrep.hidden = tab !== 'examprep';
+        if (panelResources) panelResources.hidden = tab !== 'resources';
+      } else {
+        if (panelOverview) panelOverview.hidden = true;
+        if (panelChapters) panelChapters.hidden = true;
+        if (panelExamPrep) panelExamPrep.hidden = true;
+        // Default "lectures" tab matches reference screenshot: Lectures + Practice preview + Resources preview.
+        // "practice" tab expands full Practice Quizzes view; "resources" tab expands full Resources view.
+        if (panelLectures) panelLectures.hidden = tab !== 'lectures';
+        if (panelPractice) panelPractice.hidden = tab === 'resources';
+        if (panelResources) panelResources.hidden = tab === 'practice';
+      }
 
       if (state.currentDetail) {
-        renderLecturesPanel(state.currentDetail);
+        if (chapterMode) {
+          if (tab === 'overview') renderOverviewPanel(state.currentDetail);
+          if (tab === 'chapters') renderChaptersPanel(state.currentDetail);
+          if (tab === 'examprep') renderExamPrepPanel(state.currentDetail);
+        } else {
+          renderLecturesPanel(state.currentDetail);
+        }
         renderPracticePanel(state.currentDetail);
         renderResourcesPanel(state.currentDetail);
       }
@@ -747,9 +797,12 @@
       var isFullTab = state.activeTab === 'practice';
 
       if (practiceCountPill) {
+        var unitLabel = isChapterLearning(detail)
+          ? (chapters.length === 1 ? ' practice set' : ' practice sets')
+          : (chapters.length === 1 ? ' chapter' : ' chapters');
         practiceCountPill.textContent =
-          (stats.practiceChapterCount || chapters.length) +
-          (chapters.length === 1 ? ' chapter' : ' chapters') + ' · ' +
+          (isChapterLearning(detail) ? chapters.length : (stats.practiceChapterCount || chapters.length)) +
+          unitLabel + ' · ' +
           (stats.questionCount || 0) + ' questions';
       }
 
@@ -815,6 +868,26 @@
             return stripVietnamese(ch.title).indexOf(q) !== -1 || ('chapter ' + ch.order).indexOf(q) !== -1;
           })
         : chapters;
+
+      // Chapter-based Learning: filter quizzes by syllabus chapter
+      var chapterMode = isChapterLearning(detail);
+      if (practiceChapterWrap) practiceChapterWrap.hidden = !chapterMode;
+      if (chapterMode && practiceChapterSelect) {
+        var clChapters = detail.chapterLearning.chapters;
+        var prevChapter = state.practiceChapter;
+        practiceChapterSelect.innerHTML = '<option value="all">All chapters</option>' +
+          clChapters.map(function (c) {
+            return '<option value="' + c.id + '">Chapter ' + c.order + ' · ' + escapeHtml(c.titleEn) + '</option>';
+          }).join('');
+        var hasPrev = clChapters.some(function (c) { return String(c.id) === String(prevChapter); });
+        practiceChapterSelect.value = hasPrev ? String(prevChapter) : 'all';
+        state.practiceChapter = practiceChapterSelect.value;
+        if (state.practiceChapter !== 'all') {
+          var selectedCh = clChapters.find(function (c) { return String(c.id) === state.practiceChapter; });
+          var allowedQuizIds = (selectedCh && selectedCh.quizzes ? selectedCh.quizzes : []).map(function (qz) { return Number(qz.quizId); });
+          visible = visible.filter(function (ch) { return allowedQuizIds.indexOf(Number(ch.quizId)) !== -1; });
+        }
+      }
 
       if (visible.length === 0) {
         practiceBody.innerHTML =
@@ -892,6 +965,23 @@
         state.resourceExt = resourcesExtSelect.value;
       }
 
+      // Chapter filter (subjects with chapter-based learning)
+      var clChapters = isChapterLearning(detail) ? (detail.chapterLearning.chapters || []) : [];
+      if (resourcesChapterWrap && resourcesChapterSelect) {
+        resourcesChapterWrap.hidden = clChapters.length === 0;
+        if (clChapters.length) {
+          var prevCh = state.resourceChapter;
+          resourcesChapterSelect.innerHTML = '<option value="all">All chapters</option>' +
+            clChapters.map(function (c) {
+              return '<option value="' + Number(c.order) + '">Chapter ' + Number(c.order) + ' · ' + escapeHtml(c.titleEn) + '</option>';
+            }).join('');
+          resourcesChapterSelect.value = clChapters.some(function (c) { return String(c.order) === String(prevCh); }) ? String(prevCh) : 'all';
+        } else {
+          resourcesChapterSelect.value = 'all';
+        }
+        state.resourceChapter = resourcesChapterSelect.value || 'all';
+      }
+
       if (allRes.length === 0) {
         resourcesBody.innerHTML =
           '<div class="sub-inline-empty">' +
@@ -906,6 +996,7 @@
         var q = stripVietnamese(state.resourceFilter.trim());
         displayList = allRes.filter(function (r) {
           if (state.resourceExt !== 'all' && String(r.extension || '').toUpperCase() !== state.resourceExt) return false;
+          if (state.resourceChapter !== 'all' && String(r.chapterOrder) !== String(state.resourceChapter)) return false;
           if (q) {
             var hay = stripVietnamese((r.title || '') + ' ' + (r.description || '') + ' ' + (r.originalName || ''));
             if (hay.indexOf(q) === -1) return false;
@@ -918,7 +1009,7 @@
 
       if (displayList.length === 0) {
         resourcesBody.innerHTML =
-          '<div class="sub-inline-empty"><strong>No matching resources</strong><p>Try clearing your search keyword or file type filter.</p></div>';
+          '<div class="sub-inline-empty"><strong>No matching resources</strong><p>Try clearing your search keyword, chapter or file type filter.</p></div>';
         return;
       }
 
@@ -972,12 +1063,263 @@
       });
     }
 
+    /* --- Chapter-based Learning: Overview, Chapters, Exam Prep panels --- */
+    function chapterTitleHtml(c) {
+      return escapeHtml(c.titleEn) + (c.titleVi ? ' <span class="cl-title-vi">· ' + escapeHtml(c.titleVi) + '</span>' : '');
+    }
+
+    // Server-side progress (per account) merged with what this browser remembers
+    function chapterProgress(c) {
+      var cl = state.currentDetail && state.currentDetail.chapterLearning;
+      var server = (cl && cl.progress && cl.progress[c.id]) || null;
+      var localVisited = CL.visitedChapters().indexOf(Number(c.id)) !== -1;
+      return {
+        visited: localVisited || Boolean(server && server.modules && server.modules.length),
+        bestScore: server && server.bestScore !== null && server.bestScore !== undefined ? Number(server.bestScore) : null,
+        passed: Boolean(server && server.passed),
+        attempts: server ? Number(server.attempts || 0) : 0,
+        lastVisitedAt: server ? server.lastVisitedAt : null
+      };
+    }
+
+    function lastChapterFromServer(chaptersList) {
+      var best = null;
+      chaptersList.forEach(function (c) {
+        var p = chapterProgress(c);
+        if (p.lastVisitedAt && (!best || new Date(p.lastVisitedAt) > new Date(best.at))) best = { id: c.id, at: p.lastVisitedAt };
+      });
+      return best ? best.id : null;
+    }
+
+    function testChip(p) {
+      if (p.bestScore === null) return '';
+      return '<span class="cl-progress-chip ' + (p.passed ? 'is-pass' : 'is-fail') + '">Test ' + Math.round(p.bestScore) + '%</span>';
+    }
+
+    function computeSubjectProgress(chaptersList) {
+      var totalQuizzes = 0;
+      var doneQuizzes = 0;
+      chaptersList.forEach(function (c) {
+        (c.quizzes || []).forEach(function (qz) {
+          totalQuizzes++;
+          if (CL.quizProgress(qz.quizId, qz.questionCount).status === 'completed') doneQuizzes++;
+        });
+      });
+      var openedChapters = chaptersList.filter(function (c) { return chapterProgress(c).visited; }).length;
+      var testable = chaptersList.filter(function (c) { return (c.modules || []).indexOf('chapter_test') !== -1; });
+      var passedTests = testable.filter(function (c) { return chapterProgress(c).passed; }).length;
+      return { totalQuizzes: totalQuizzes, doneQuizzes: doneQuizzes, openedChapters: openedChapters, testable: testable.length, passedTests: passedTests };
+    }
+
+    function renderOverviewPanel(detail) {
+      if (!overviewBody) return;
+      var subj = detail.subject;
+      var cl = detail.chapterLearning;
+      var profile = cl.profile || {};
+      var chaptersList = cl.chapters || [];
+      var lastId = CL.lastChapter(subj.code) || lastChapterFromServer(chaptersList);
+      var lastCh = lastId ? chaptersList.find(function (c) { return Number(c.id) === Number(lastId); }) : null;
+      var startCh = lastCh || chaptersList[0];
+      var prog = computeSubjectProgress(chaptersList);
+      var pct = prog.totalQuizzes > 0 ? Math.round((prog.doneQuizzes / prog.totalQuizzes) * 100) : 0;
+
+      if (overviewActions) {
+        overviewActions.innerHTML = startCh
+          ? '<a class="sub-btn-primary" href="' + escapeHtml(CL.chapterUrl(startCh.id)) + '">' +
+              (lastCh ? 'Continue · Chapter ' + Number(lastCh.order) : 'Start learning') + ' →</a>'
+          : '';
+      }
+
+      function listHtml(items, emptyText) {
+        if (!Array.isArray(items) || items.length === 0) return '<p class="cl-muted">' + escapeHtml(emptyText) + '</p>';
+        return '<ul class="cl-check-list">' + items.map(function (it) { return '<li>' + CL.renderInline(it) + '</li>'; }).join('') + '</ul>';
+      }
+
+      var roadmap = chaptersList.map(function (c) {
+        var cp = chapterProgress(c);
+        var visited = cp.visited;
+        return (
+          '<li class="cl-roadmap-item' + (visited ? ' is-visited' : '') + '">' +
+            '<span class="cl-roadmap-num">' + Number(c.order) + '</span>' +
+            '<a class="cl-roadmap-link" href="' + escapeHtml(CL.chapterUrl(c.id)) + '">' +
+              '<span class="cl-roadmap-title">' + chapterTitleHtml(c) + '</span>' +
+              '<span class="cl-roadmap-meta">' +
+                (c.counts.topics ? c.counts.topics + ' topics · ' : '') +
+                c.counts.questions + ' questions' +
+                CL.statusBadge(c.status) + testChip(cp) +
+              '</span>' +
+            '</a>' +
+          '</li>'
+        );
+      }).join('');
+
+      overviewBody.innerHTML =
+        '<div class="cl-overview-grid">' +
+          '<div class="cl-overview-main">' +
+            (profile.overviewMd ? '<div class="cl-md">' + CL.renderMarkdown(profile.overviewMd) + '</div>' : '') +
+            '<div class="cl-overview-cols">' +
+              '<div class="cl-card"><h4 class="cl-card-title">Learning goals · Mục tiêu</h4>' + listHtml(profile.objectives, 'Chưa cập nhật mục tiêu môn học.') + '</div>' +
+              '<div class="cl-card"><h4 class="cl-card-title">Prerequisites · Kiến thức cần có</h4>' + listHtml(profile.prerequisites, 'Chưa cập nhật kiến thức cần có.') + '</div>' +
+            '</div>' +
+          '</div>' +
+          '<aside class="cl-card cl-progress-card">' +
+            '<h4 class="cl-card-title">Your progress · Tiến độ</h4>' +
+            '<div class="cl-progress-big">' + pct + '%</div>' +
+            '<div class="cl-progress-bar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="' + pct + '"><span style="width:' + pct + '%"></span></div>' +
+            '<p class="cl-muted">' + prog.doneQuizzes + '/' + prog.totalQuizzes + ' practice sets completed · ' + prog.openedChapters + '/' + chaptersList.length + ' chapters opened' +
+              (prog.testable ? ' · ' + prog.passedTests + '/' + prog.testable + ' chapter tests passed' : '') + '</p>' +
+            '<p class="cl-muted cl-small">Chương đã học và điểm kiểm tra chương được lưu theo tài khoản; tiến độ bộ đề luyện tập lưu trên trình duyệt này.</p>' +
+            (startCh ? '<a class="sub-btn-primary cl-block-btn" href="' + escapeHtml(CL.chapterUrl(startCh.id)) + '">' + (lastCh ? 'Continue Chapter ' + Number(lastCh.order) : 'Start with Chapter ' + Number(startCh.order)) + ' →</a>' : '') +
+          '</aside>' +
+        '</div>' +
+        '<div class="cl-card">' +
+          '<h4 class="cl-card-title">Roadmap · Lộ trình ' + chaptersList.length + ' chương</h4>' +
+          '<ol class="cl-roadmap">' + roadmap + '</ol>' +
+        '</div>';
+
+      CL.typeset(overviewBody);
+    }
+
+    function contentStateBadge(state) {
+      if (state === 'ready') return '<span class="cl-state cl-state--ready">Lessons ready</span>';
+      if (state === 'practice_only') return '<span class="cl-state cl-state--practice">Practice only</span>';
+      return '<span class="cl-state cl-state--empty">In preparation</span>';
+    }
+
+    function renderChaptersPanel(detail) {
+      if (!chaptersBody) return;
+      var chaptersList = detail.chapterLearning.chapters || [];
+      if (chaptersCountPill) chaptersCountPill.textContent = chaptersList.length + (chaptersList.length === 1 ? ' chapter' : ' chapters');
+
+      chaptersBody.innerHTML =
+        '<div class="cl-chapter-grid">' +
+          chaptersList.map(function (c) {
+            var n = c.counts || {};
+            var meta = [];
+            if (n.topics) meta.push(n.topics + (n.topics === 1 ? ' lesson' : ' lessons'));
+            meta.push(n.questions + ' questions');
+            if (n.examples) meta.push(n.examples + ' worked examples');
+            if (n.videos) meta.push(n.videos + ' videos');
+            var cp = chapterProgress(c);
+            return (
+              '<a class="cl-chapter-card' + (cp.visited ? ' is-visited' : '') + '" href="' + escapeHtml(CL.chapterUrl(c.id)) + '">' +
+                '<div class="cl-chapter-card-top">' +
+                  '<span class="cl-chapter-num">Chapter ' + Number(c.order) + '</span>' +
+                  '<span class="cl-chapter-badges">' + CL.statusBadge(c.status) + contentStateBadge(c.contentState) + testChip(cp) + '</span>' +
+                '</div>' +
+                '<h4 class="cl-chapter-title">' + escapeHtml(c.titleEn) + '</h4>' +
+                (c.titleVi ? '<p class="cl-chapter-title-vi">' + escapeHtml(c.titleVi) + '</p>' : '') +
+                (c.summary ? '<p class="cl-chapter-summary">' + escapeHtml(c.summary) + '</p>' : '') +
+                '<span class="cl-chapter-meta">' + escapeHtml(meta.join(' · ')) + '</span>' +
+              '</a>'
+            );
+          }).join('') +
+        '</div>';
+    }
+
+    function renderExamPrepPanel(detail) {
+      if (!examPrepBody) return;
+      var subj = detail.subject;
+      var cl = detail.chapterLearning;
+      var profile = cl.profile || {};
+      var formulas = cl.formulas || [];
+
+      var formulaHtml;
+      if (formulas.length === 0) {
+        formulaHtml = '<div class="sub-inline-empty"><strong>No formulas yet</strong><p>Công thức sẽ xuất hiện ở đây khi các chương có Cheat Sheet được duyệt.</p></div>';
+      } else {
+        var groups = [];
+        var byChapter = {};
+        formulas.forEach(function (f) {
+          if (!byChapter[f.chapterId]) {
+            byChapter[f.chapterId] = { chapterId: f.chapterId, order: f.chapterOrder, title: f.chapterTitleEn, items: [] };
+            groups.push(byChapter[f.chapterId]);
+          }
+          byChapter[f.chapterId].items.push(f);
+        });
+        formulaHtml = groups.map(function (g) {
+          return (
+            '<div class="cl-exam-group">' +
+              '<div class="cl-exam-group-head">' +
+                '<h5>Chapter ' + Number(g.order) + ' · ' + escapeHtml(g.title) + '</h5>' +
+                '<a class="sub-btn-soft" href="' + escapeHtml(CL.chapterUrl(g.chapterId, 'cheatsheet')) + '">Open cheat sheet →</a>' +
+              '</div>' +
+              '<div class="cl-formula-mini-grid">' +
+                g.items.map(function (f) {
+                  return '<div class="cl-formula-mini">' +
+                    '<span class="cl-formula-mini-name">' + escapeHtml(f.data.name) + CL.statusBadge(f.status) + '</span>' +
+                    '<div class="cl-formula-math">' + escapeHtml('\\[' + f.data.latex + '\\]') + '</div>' +
+                  '</div>';
+                }).join('') +
+              '</div>' +
+            '</div>'
+          );
+        }).join('');
+      }
+
+      var mockHref = subj.practiceSubjectId
+        ? '/pages/practice/practice-subject.html?subject=' + encodeURIComponent(subj.practiceSubjectId) + '#mock-exam'
+        : '/pages/practice/practice.html';
+
+      var testable = (cl.chapters || []).filter(function (c) { return (c.modules || []).indexOf('chapter_test') !== -1; });
+      var readinessHtml = '';
+      if (testable.length) {
+        var passedCount = testable.filter(function (c) { return chapterProgress(c).passed; }).length;
+        readinessHtml =
+          '<div class="cl-card">' +
+            '<h4 class="cl-card-title">Readiness · Mức sẵn sàng theo chương (' + passedCount + '/' + testable.length + ' chapter tests passed)</h4>' +
+            '<p class="cl-muted">Điểm cao nhất của bài kiểm tra từng chương. Ôn lại những chương chưa đạt trước khi làm đề thi thử.</p>' +
+            '<ul class="cl-readiness">' + testable.map(function (c) {
+              var p = chapterProgress(c);
+              var pct = p.bestScore === null ? 0 : Math.round(p.bestScore);
+              return '<li>' +
+                '<span>Chapter ' + Number(c.order) + ' · ' + escapeHtml(c.titleEn) + ' ' + (p.bestScore === null ? '<span class="cl-progress-chip">Not taken</span>' : testChip(p)) + '</span>' +
+                '<span class="cl-test-bk-bar"><i style="width:' + pct + '%"></i></span>' +
+                '<a class="sub-btn-soft" href="' + escapeHtml(CL.chapterUrl(c.id, 'chapter_test')) + '">' + (p.bestScore === null ? 'Take test →' : (p.passed ? 'Retake' : 'Try again') + ' →') + '</a>' +
+              '</li>';
+            }).join('') + '</ul>' +
+          '</div>';
+      }
+
+      examPrepBody.innerHTML =
+        readinessHtml +
+        '<div class="cl-card">' +
+          '<h4 class="cl-card-title">Formula review · Ôn công thức toàn môn</h4>' +
+          formulaHtml +
+        '</div>' +
+        '<div class="cl-overview-cols">' +
+          '<div class="cl-card">' +
+            '<h4 class="cl-card-title">Mock exam · Thi thử</h4>' +
+            '<p class="cl-muted">Làm đề tổng hợp có tính giờ từ ngân hàng câu hỏi của môn, xem đáp án và lời giải sau khi nộp.</p>' +
+            '<div class="cl-actions"><a class="sub-btn-primary" href="' + escapeHtml(mockHref) + '">Open mock exam →</a>' +
+            '<button type="button" class="sub-btn-soft" data-cl-goto-tab="practice">Practice by chapter</button></div>' +
+          '</div>' +
+          '<div class="cl-card">' +
+            '<h4 class="cl-card-title">Exam format · Cấu trúc thi</h4>' +
+            (profile.examInfoVerified && profile.examInfoMd
+              ? '<div class="cl-md">' + CL.renderMarkdown(profile.examInfoMd) + '</div>'
+              : '<p class="cl-muted">Cấu trúc đề FE/PE chưa được Ban Học thuật xác minh nên chưa hiển thị ở đây.</p>') +
+          '</div>' +
+        '</div>';
+
+      examPrepBody.querySelectorAll('[data-cl-goto-tab]').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          state.activeTab = btn.getAttribute('data-cl-goto-tab');
+          applyActiveTab();
+        });
+      });
+
+      CL.typeset(examPrepBody);
+    }
+
     /* --- Select Subject & Fetch Detail --- */
     async function selectSubject(code, forceRefresh) {
       state.selectedCode = code;
       state.practiceFilter = '';
+      state.practiceChapter = 'all';
       state.resourceFilter = '';
       state.resourceExt = 'all';
+      state.resourceChapter = 'all';
       if (practiceSearchInput) practiceSearchInput.value = '';
       if (resourcesSearchInput) resourcesSearchInput.value = '';
 
@@ -1172,9 +1514,23 @@
       });
     }
 
+    if (practiceChapterSelect) {
+      practiceChapterSelect.addEventListener('change', function () {
+        state.practiceChapter = practiceChapterSelect.value || 'all';
+        if (state.currentDetail) renderPracticePanel(state.currentDetail);
+      });
+    }
+
     if (resourcesSearchInput) {
       resourcesSearchInput.addEventListener('input', function () {
         state.resourceFilter = resourcesSearchInput.value || '';
+        if (state.currentDetail) renderResourcesPanel(state.currentDetail);
+      });
+    }
+
+    if (resourcesChapterSelect) {
+      resourcesChapterSelect.addEventListener('change', function () {
+        state.resourceChapter = resourcesChapterSelect.value || 'all';
         if (state.currentDetail) renderResourcesPanel(state.currentDetail);
       });
     }

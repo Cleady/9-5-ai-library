@@ -20,6 +20,7 @@ const {
   getCanonicalSubject,
   normalizeIconKey
 } = require('../config/subjectPresets');
+const { getSubjectChapterLearning } = require('../services/chapterLearningService');
 
 const QUIZZES_INDEX_PATH = path.resolve(__dirname, '../data/quizzes-index.json');
 let cachedQuizzesIndex = { generatedAt: null, subjects: [], quizzes: [] };
@@ -943,6 +944,38 @@ exports.getSubjectDetail = async (req, res) => {
         ? { type: 'practice_subject', id: Number(practiceSubjectId) }
         : null;
 
+    // Chapter-based Learning (only for subjects that opted in via subject_learning_profiles)
+    let chapterLearning = { enabled: false };
+    try {
+      chapterLearning = await getSubjectChapterLearning(courseId, req.user);
+    } catch (clErr) {
+      console.warn('[SubjectController] Chapter learning unavailable:', clErr.message);
+    }
+
+    // Resources linked to chapters in the CMS (chapter_resource_map) override the "Chương N" title guess
+    if (chapterLearning.enabled && Array.isArray(chapterLearning.chapters) && chapterLearning.chapters.length) {
+      try {
+        const chapterById = new Map(chapterLearning.chapters.map((c) => [c.id, c]));
+        const [mapRows] = await db.query(
+          'SELECT chapter_id, resource_id FROM chapter_resource_map WHERE chapter_id IN (?) ORDER BY sort_order',
+          [Array.from(chapterById.keys())]
+        );
+        const byResource = new Map();
+        for (const m of mapRows) {
+          if (!byResource.has(m.resource_id)) byResource.set(m.resource_id, []);
+          byResource.get(m.resource_id).push(m.chapter_id);
+        }
+        for (const r of resources) {
+          if (r.source !== 'library' || !byResource.has(r.id)) continue;
+          r.chapterIds = byResource.get(r.id);
+          const first = chapterById.get(r.chapterIds[0]);
+          if (first) r.chapterOrder = first.order;
+        }
+      } catch (mapErr) {
+        console.warn('[SubjectController] chapter resource map unavailable:', mapErr.message);
+      }
+    }
+
     res.json({
       success: true,
       subject: {
@@ -973,7 +1006,8 @@ exports.getSubjectDetail = async (req, res) => {
       lectures: flatLectures,
       lectureChapters,
       practiceChapters,
-      resources
+      resources,
+      chapterLearning
     });
   } catch (err) {
     console.error('[SubjectController] Error in getSubjectDetail:', err);

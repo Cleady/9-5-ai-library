@@ -39,6 +39,8 @@
     <link rel="stylesheet" href="../../css/lectures.css">
     <link rel="stylesheet" href="../../css/notifications.css">
     <link rel="stylesheet" href="/css/custom-select.css">
+    <link rel="stylesheet" href="/css/chapter-code.css">
+    <link rel="stylesheet" href="/css/admin-chapters.css">
     <style>
         /* Tinh chỉnh Placeholder: không in đậm, màu xám nhạt dịu mắt */
         input::placeholder,
@@ -319,6 +321,8 @@
                                 class="nav-label">Overview</span></a></li>
                     <li><a href="#page-lms" class="nav-link" data-page-target="lms"><span class="nav-icon lms-icon"
                                 aria-hidden="true"></span><span class="nav-label">LMS Management</span></a></li>
+                    <li><a href="#page-chapters" class="nav-link" data-page-target="chapters"><span class="nav-icon lms-icon"
+                                aria-hidden="true"></span><span class="nav-label">Chapter Content</span></a></li>
                     <li><a href="#page-community" class="nav-link" data-page-target="community"><span
                                 class="nav-icon community-icon" aria-hidden="true"></span><span
                                 class="nav-label">Community Moderation</span></a></li>
@@ -812,6 +816,41 @@
                             <ol class="lesson-list" id="lms-lecture-list">
                                 <!-- Rendered by js/admin-lms.js -->
                             </ol>
+                        </article>
+                    </div>
+                </section>
+
+                <!-- CHAPTER CONTENT CMS (Chapter-based Learning) -->
+                <section class="admin-page" id="page-chapters" data-page-panel="chapters" aria-labelledby="cms-title" hidden>
+                    <div class="page-heading">
+                        <div>
+                            <p class="eyebrow">CHAPTER-BASED LEARNING</p>
+                            <h1 id="cms-title">Chapter Content</h1>
+                            <p class="page-subtitle">Soạn lý thuyết, video, từ vựng, công thức, cạm bẫy và bài mẫu theo chương. Nội dung chỉ hiện cho thành viên sau khi Admin/Owner xuất bản.</p>
+                        </div>
+                        <div class="cms-heading-actions">
+                            <label class="cms-subject-pick">Subject
+                                <select id="cms-subject-select" aria-label="Choose subject"></select>
+                            </label>
+                            <button class="select-button" id="cms-btn-profile" type="button">Subject overview</button>
+                            <button class="select-button" id="cms-btn-import" type="button">Import CSV</button>
+                            <a class="select-button" id="cms-btn-view-site" href="/pages/subjects/subjects.html" target="_blank" rel="noopener">View on site ↗</a>
+                        </div>
+                    </div>
+                    <div class="cms-role-note" id="cms-role-note"></div>
+                    <div class="cms-layout">
+                        <article class="panel cms-chapter-panel">
+                            <div class="panel-heading">
+                                <div>
+                                    <h2>Chapters</h2>
+                                    <p id="cms-chapter-count">–</p>
+                                </div>
+                                <button type="button" class="mini-select" id="cms-btn-new-chapter">＋ New</button>
+                            </div>
+                            <ol class="cms-chapter-list" id="cms-chapter-list"></ol>
+                        </article>
+                        <article class="panel cms-editor-panel" id="cms-editor">
+                            <div class="cms-empty">Chọn một chương ở bên trái để bắt đầu soạn nội dung.</div>
                         </article>
                     </div>
                 </section>
@@ -1865,6 +1904,8 @@
     <script src="../../js/youtube-utils.js"></script>
     <script src="/js/subject-theme.js"></script>
     <script src="../../js/admin-lms.js"></script>
+    <script src="/js/chapter-learning-render.js"></script>
+    <script src="/js/admin-chapters.js"></script>
     <script src="../../js/admin-dashboard.js"></script>
     <!-- Moderation & Feedback Modal (Community Moderation) -->
     <div id="mod-action-modal" class="mod-modal-overlay" hidden role="dialog" aria-modal="true" aria-labelledby="mod-modal-title">

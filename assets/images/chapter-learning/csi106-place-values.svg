@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 230" role="img" aria-labelledby="t d">
+  <title id="t">Place values of the binary number 10011100</title>
+  <desc id="d">Eight bit boxes with weights 128, 64, 32, 16, 8, 4, 2, 1. Bits 1 0 0 1 1 1 0 0. The bits that are 1 add up to 128 + 16 + 8 + 4 = 156.</desc>
+  <style>
+    text { font-family: "Segoe UI", Arial, sans-serif; }
+    .w { font-size: 14px; fill: #475569; }
+    .p { font-size: 12px; fill: #64748b; }
+    .b { font-size: 26px; font-weight: 700; font-family: Consolas, monospace; }
+    .sum { font-size: 17px; fill: #0f172a; font-weight: 600; }
+  </style>
+  <rect width="640" height="230" rx="16" fill="#f8fafc"/>
+  <g transform="translate(24,28)">
+    <g><text class="p" x="34" y="0" text-anchor="middle">2⁷</text><text class="w" x="34" y="20" text-anchor="middle">128</text><rect x="4" y="30" width="60" height="60" rx="10" fill="#2563eb"/><text class="b" x="34" y="70" text-anchor="middle" fill="#fff">1</text></g>
+    <g transform="translate(74,0)"><text class="p" x="34" y="0" text-anchor="middle">2⁶</text><text class="w" x="34" y="20" text-anchor="middle">64</text><rect x="4" y="30" width="60" height="60" rx="10" fill="#e2e8f0"/><text class="b" x="34" y="70" text-anchor="middle" fill="#64748b">0</text></g>
+    <g transform="translate(148,0)"><text class="p" x="34" y="0" text-anchor="middle">2⁵</text><text class="w" x="34" y="20" text-anchor="middle">32</text><rect x="4" y="30" width="60" height="60" rx="10" fill="#e2e8f0"/><text class="b" x="34" y="70" text-anchor="middle" fill="#64748b">0</text></g>
+    <g transform="translate(222,0)"><text class="p" x="34" y="0" text-anchor="middle">2⁴</text><text class="w" x="34" y="20" text-anchor="middle">16</text><rect x="4" y="30" width="60" height="60" rx="10" fill="#2563eb"/><text class="b" x="34" y="70" text-anchor="middle" fill="#fff">1</text></g>
+    <g transform="translate(296,0)"><text class="p" x="34" y="0" text-anchor="middle">2³</text><text class="w" x="34" y="20" text-anchor="middle">8</text><rect x="4" y="30" width="60" height="60" rx="10" fill="#2563eb"/><text class="b" x="34" y="70" text-anchor="middle" fill="#fff">1</text></g>
+    <g transform="translate(370,0)"><text class="p" x="34" y="0" text-anchor="middle">2²</text><text class="w" x="34" y="20" text-anchor="middle">4</text><rect x="4" y="30" width="60" height="60" rx="10" fill="#2563eb"/><text class="b" x="34" y="70" text-anchor="middle" fill="#fff">1</text></g>
+    <g transform="translate(444,0)"><text class="p" x="34" y="0" text-anchor="middle">2¹</text><text class="w" x="34" y="20" text-anchor="middle">2</text><rect x="4" y="30" width="60" height="60" rx="10" fill="#e2e8f0"/><text class="b" x="34" y="70" text-anchor="middle" fill="#64748b">0</text></g>
+    <g transform="translate(518,0)"><text class="p" x="34" y="0" text-anchor="middle">2⁰</text><text class="w" x="34" y="20" text-anchor="middle">1</text><rect x="4" y="30" width="60" height="60" rx="10" fill="#e2e8f0"/><text class="b" x="34" y="70" text-anchor="middle" fill="#64748b">0</text></g>
+  </g>
+  <text class="sum" x="320" y="160" text-anchor="middle">10011100₂ = 128 + 16 + 8 + 4 = 156₁₀</text>
+  <text class="p" x="320" y="190" text-anchor="middle">Bit 1 → cộng trọng số của vị trí đó · Bit 0 → bỏ qua</text>
+</svg>

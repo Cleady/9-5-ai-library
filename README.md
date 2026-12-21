@@ -332,6 +332,24 @@ Trang Quản trị Admin (`pages/admin/admin.html`) đã được nâng cấp to
 
 ---
 
+## 8. Học Theo Chương (Chapter-based Learning) – thử nghiệm MAE101, CSI106, PFP191
+
+Trang môn học có thêm chế độ học theo chương, bật riêng cho từng môn (hiện MAE101, CSI106, PFP191). Các môn khác vẫn giữ giao diện cũ.
+
+- **Dữ liệu:** `subject_learning_profiles` (bật/tắt + tổng quan môn), `subject_chapters`, `chapter_topics`, `chapter_modules` (bật/tắt, thứ tự module theo chương), `chapter_items` (mọi loại nội dung: theory, video, vocabulary, formula, mistake, example; có nguồn, giấy phép, trạng thái duyệt), `chapter_quiz_map` (nối chương với bộ đề có sẵn). Bảng tự tạo trong `initDb.js`.
+- **Trạng thái nội dung:** `draft → pending_review → approved → published → archived`. Member chỉ thấy `published`; Staff/Admin/Owner xem trước cả bản nháp (có nhãn "Draft · Nháp").
+- **Nạp dữ liệu thử nghiệm:** `cd backend && node seedChapterLearning.js [MAE101|CSI106|PFP191|all]` (mặc định MAE101; thêm `--reset` để tạo lại môn đó). MAE101: 11 chương, 30 bộ đề, nội dung mẫu Chương 7 (Đạo hàm). CSI106: 12 chương, 13 bộ đề, nội dung mẫu Chương 2 (Numbering Systems). PFP191: 5 chương, 5 bộ đề, nội dung mẫu Chương 2 (Control Flow & Loops). Dữ liệu seed nằm ở `backend/data/chapter-seed/`. Tất cả ở trạng thái Nháp, là dữ liệu minh họa, cần Ban Học thuật duyệt trước khi xuất bản.
+- **API:** `GET /api/subjects/:code` trả thêm `chapterLearning`; `GET /api/chapters/:id` trả toàn bộ nội dung một chương.
+- **Giao diện:** tab Overview | Chapters | Practice | Exam Prep | Resources trong `pages/subjects/subjects.html`; trang chương `pages/subjects/chapter.html?id=<id>&m=<module>`.
+- **Quy ước nội dung:** các trường văn bản là Markdown, công thức viết bằng `\( … \)` hoặc `\[ … \]`; riêng `formula.latex` là LaTeX thuần.
+- **CMS (Admin → Chapter Content):** soạn chương, chủ đề, nội dung từng module, bật/tắt module, gắn bộ đề, xem trước trực tiếp. API ở `/api/cms/*` (`backend/routes/chapterCmsRoutes.js`), giao diện `js/admin-chapters.js` + `css/admin-chapters.css`.
+- **Phân quyền duyệt:** Staff/Developer soạn và gửi duyệt (chỉ sửa được mục Nháp/Chờ duyệt); Admin/Owner duyệt, xuất bản, thu hồi, lưu trữ, xóa. Mục đã xuất bản không xóa được (phải lưu trữ trước). Nội dung từ nguồn ngoài phải có link hoặc tác giả; nội dung có giấy phép phải ghi chú giấy phép. Mọi thay đổi ghi vào `audit_logs`.
+- **Import CSV (Admin → Chapter Content → Import CSV):** nhập hàng loạt từ vựng, công thức hoặc câu hỏi kiểm tra. Có file mẫu cho từng loại. Hệ thống kiểm tra từng dòng (mã chương, chủ đề, đáp án đúng phải khớp một lựa chọn và chỉ có một đáp án, URL, nguồn/giấy phép, dòng trùng) và chỉ nhập khi cả file hợp lệ; mục nhập vào luôn ở trạng thái Nháp. Hỗ trợ dấu phân cách `,` `;` hoặc tab. API: `POST /api/cms/subjects/:courseId/import`, mẫu `GET /api/cms/import-template/:type`.
+- **Chapter Test:** cấu hình số câu, thời gian, ngưỡng đạt ở tab Modules của chương. Đề lấy ngẫu nhiên từ câu hỏi của chương (loại `question`) và, nếu bật, từ các bộ đề luyện tập đã gắn (file `js/practice-data-<mã môn>.js`, nếu không có thì `js/practice-data.js`, chỉ tải khi bắt đầu làm bài, có áp dụng bản sửa câu hỏi của Staff). Sau khi nộp: điểm, đạt/chưa đạt, kết quả theo chủ đề/bộ đề và gợi ý phần nên ôn.
+- **Bộ module theo môn (`subject_learning_profiles.module_preset`):** `math` (MAE101: Cheat Sheet, Worked Examples…), `csi` (CSI106: Visual Learning, Quick Reference, Number Converter), `pfp` (PFP191: Syntax Reference, Code Examples, Debugging, Predict Output, Coding Challenges). Chọn ở Admin → Chapter Content → Subject overview; áp dụng cho chương tạo mới, chương cũ chỉnh ở tab Modules.
+- **Loại nội dung mới (GĐ 5):** `reference` (bảng tra cứu, Markdown có bảng `| … |`), `visual` (ảnh + các bước), `syntax`, `code_example`, `debug` (syntax/runtime/logic), `predict` (đáp án + trace table), `challenge` (test case `input => expected`, gợi ý, lời giải). Code hiển thị có tô màu Python và nút Copy (`js/chapter-learning-render.js`, `css/chapter-code.css`). Công cụ đổi hệ cơ số: `js/number-converter.js` (hệ 2/8/10/16, bù 2 cho số âm 8/16/32 bit). Code Playground (chạy code trên web) chưa làm vì cần sandbox riêng.
+- **Tiến độ theo tài khoản:** bảng `chapter_progress` (module đã mở) và `chapter_test_attempts` (điểm kiểm tra chương). API: `POST /api/chapters/:id/progress`, `GET|POST /api/chapters/:id/test-attempts`. Exam Prep hiện mức sẵn sàng theo chương; tab Resources lọc được theo chương (gắn tài liệu ở tab Resources của chương trong CMS, bảng `chapter_resource_map`).
+
 ## 5. Quy Trình Vận Hành & Cập Nhật Code (Production 24/7)
 
 ### 1. Thông Tin Triển Khai Production
